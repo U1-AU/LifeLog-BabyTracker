@@ -1,0 +1,55 @@
+{
+  "name": "lifelog-private-family-care",
+  "version": "0.1.0",
+  "description": "LifeLog · Private Family Care — Security-first Australian pregnancy & child care workspace with AES-256-GCM SQLite storage, 3D Pregnancy Studio, doctor linking, Feeding Lab, Sleep Studio and AU Baby Catalogue.",
+  "license": "MIT",
+  "homepage": "https://github.com/U1-OS/LifeLog-#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/U1-OS/LifeLog-.git"
+  },
+  "bugs": {
+    "url": "https://github.com/U1-OS/LifeLog-/issues"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "node server/main.js",
+    "build": "vite build",
+    "test:ui": "playwright test",
+    "start:trusted": "node server/trusted.js"
+  },
+  "keywords": [
+    "family-care",
+    "parenting",
+    "pregnancy",
+    "privacy-first",
+    "australia",
+    "react",
+    "threejs",
+    "sqlite",
+    "aes-256-gcm"
+  ],
+  "author": "U1-OS",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@zxing/browser": "^0.2.1",
+    "lucide-react": "^1.89.0",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tesseract.js": "^7.0.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
+    "vite": "^8.4.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

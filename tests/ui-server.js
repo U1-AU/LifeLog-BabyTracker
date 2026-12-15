@@ -1,0 +1,2 @@
+import {mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';import {createApp} from '../server/main.js';
+const dir=mkdtempSync(join(tmpdir(),'lifelog-ui-')),app=createApp(dir,undefined,{camera:true,demoLimit:100});app.server.listen(4198,'127.0.0.1');function stop(){app.server.close(()=>{rmSync(dir,{recursive:true,force:true});process.exit(0);});}process.on('SIGTERM',stop);process.on('SIGINT',stop);

@@ -1,0 +1,32 @@
+import {chromium,devices} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+const base=process.env.LIFELOG_AUDIT_ORIGIN||'http://127.0.0.1:4173';
+if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) throw Error('Audit requires a loopback demo.');
+const routes=['Overview','Daily log','Growth & profile','Care planner','Health visits',
+  'Feeding lab','Sleep tracker','Sleep sounds','Baby catalogue','Connected devices','Pregnancy studio',
+  'LifeLog assistant','Health reports','Care team','Privacy & access'];
+const variants=[
+  ['desktop light',{viewport:{width:1440,height:1000}},'light'],
+  ['phone dark',devices['iPhone 13'],'dark'],
+];
+const browser=await chromium.launch();
+try{
+  const results=await Promise.all(variants.map(async([profile,options,theme])=>{
+    const context=await browser.newContext({...options,reducedMotion:'reduce'});
+    const page=await context.newPage();
+    await page.addInitScript(t=>localStorage.setItem('lifelog-theme',t),theme);
+    try {
+      const scans=[];
+      for (const route of routes) {
+        await page.goto(base+'/#'+encodeURIComponent(route));
+        await page.locator('main h1').waitFor();
+        const scan=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
+        const overflow=await page.locator('html').evaluate(el=>el.scrollWidth>innerWidth);
+        scans.push({profile,route,overflow,issues:scan.violations.map(i=>({id:i.id,targets:i.nodes.map(n=>n.target.join(' '))}))});
+      }
+      return scans;
+    } finally {await context.close();}
+  }));
+  for (const row of results.flat()) console.log(JSON.stringify(row));
+} finally {await browser.close();}

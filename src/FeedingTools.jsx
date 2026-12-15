@@ -1,0 +1,409 @@
+import React, {useEffect, useState} from 'react';
+import {ArrowUpRight, Clock3, Milk, RefreshCw, ScanBarcode, Search, ShoppingBag, Watch} from 'lucide-react';
+import {AsyncForm, BottleFields, bottleFields, DatePick, Tile} from './ui.jsx';
+import {clock, deviceTime, localDay} from './domain.js';
+import {measure, nutrients, nutritionFor, nutritionSummary, products} from './feeding.js';
+import Scanner from './Scanner.jsx';
+import {productByBarcode} from './scanReading.js';
+import LiveRetail from './LiveRetail.jsx';
+
+import {MAIN_SHOPS,stores,chemistWarehouseSearchUrl,woolworthsSearchUrl,colesSearchUrl,mainShopSearchUrl,retailProducts} from './retail.js';
+import {AUSTRALIAN_FORMULAS,lowestKnownPrice,normText,searchAustralianCatalogue} from './australianCatalogue.js';
+
+const retailFormulaIds = new Set(retailProducts.filter(p=>p.category==='Formula').map(p=>p.id));
+const metaOf = id => AUSTRALIAN_FORMULAS.find(f=>f.id===id);
+const formulaCatalogueOptions=[
+  {key:'fictional:little-meadow',brand:'Little Meadow',stage:'demo',name:products[0].name,detail:products[0].detail,image:'/products/little-meadow.svg',per100:products[0].per100,refPrices:null,verifiedLabel:true},
+  ...retailProducts.filter(p=>p.category==='Formula').map(p=>{
+    const meta = metaOf(p.id);
+    const refPrices = p.refPrices || meta?.refPrices || null;
+    const minP = lowestKnownPrice({...p, refPrices});
+    const priceLabel = minP != null ? ` · from $${minP.toFixed(2)} AUD` : '';
+    return {key:'retail:'+p.id,brand:p.brand||p.name.split(' ')[0],stage:meta?.stage||'1',name:p.name,detail:p.detail+priceLabel,keywords:p.keywords,image:'/products/'+p.image,per100:null,refPrices,verifiedLabel:false};
+  }),
+  ...AUSTRALIAN_FORMULAS.filter(f=>!retailFormulaIds.has(f.id)).map(f=>{
+    const minP = lowestKnownPrice(f);
+    const priceLabel = minP != null ? ` · from $${minP.toFixed(2)} AUD` : '';
+    return {key:'au:'+f.id,brand:f.brand,stage:f.stage,name:f.name,detail:f.detail+priceLabel,keywords:f.keywords,image:'/products/'+f.image,per100:null,refPrices:f.refPrices||null,verifiedLabel:false};
+  }),
+];
+const formulaGroups = [
+  ['Stage 1 · Newborn (0–6 months)', opt => opt.stage === '1'],
+  ['Stage 2 · Follow-On (6–12 months)', opt => opt.stage === '2'],
+  ['Stage 3 & 4 · Toddler & Junior', opt => opt.stage === '3' || opt.stage === '4'],
+  ['Goat, A2, Organic & Specialty Formulas', opt => opt.stage === 'specialty'],
+  ['Workspace & Saved Labels', opt => opt.stage === 'demo' || opt.stage === 'saved'],
+];
+
+export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setDay}) {
+  const [code, setCode] = useState('');
+  const [matched, setMatched] = useState(null);
+  const [labelReading, setLabelReading] = useState(null);
+  const [searched, setSearched] = useState(false);
+  const [volume, setVolume] = useState('');
+  const [formulaQuery, setFormulaQuery] = useState('');
+  const [selectedFormulaKey, setSelectedFormulaKey] = useState('custom');
+  const [liveStoreSearch, setLiveStoreSearch] = useState({query:'',busy:false,results:[],error:'',target:''});
+  const [now, setNow] = useState(Date.now);
+  const savedHistoryFormulas = [];
+  const seenLabels = new Set(formulaCatalogueOptions.map(o => o.name.toLowerCase()));
+  for (const row of entries) {
+    if (row.type === 'feed' && row.formula?.label && !seenLabels.has(row.formula.label.toLowerCase())) {
+      seenLabels.add(row.formula.label.toLowerCase());
+      savedHistoryFormulas.push({
+        key: 'saved:' + row.formula.label,
+        brand: row.formula.label,
+        stage: 'saved',
+        name: row.formula.label,
+        detail: 'Saved label from your log',
+        image: '/products/little-meadow.svg',
+        per100: row.formula.per100,
+        verifiedLabel: true,
+      });
+    }
+  }
+  const allFormulaChoices = [...formulaCatalogueOptions, ...savedHistoryFormulas];
+  const formulaNorm = normText(formulaQuery);
+  const formulaTokens = formulaNorm ? formulaNorm.split(' ').filter(Boolean) : [];
+  const formulaAutoMatches = formulaTokens.length && formulaNorm.length >= 2
+    ? allFormulaChoices.filter(item => {
+        const hay = normText([item.brand, item.name, item.detail, item.keywords].filter(Boolean).join(' '));
+        const compact = hay.replace(/\s+/g, '');
+        return formulaTokens.every(tok => hay.includes(tok) || compact.includes(tok));
+      }).slice(0, 10)
+    : [];
+  const selectedPreset = allFormulaChoices.find(o => o.key === selectedFormulaKey) || null;
+  const demoFormula = selectedPreset ? selectedPreset.per100 : null;
+  const previewImage = selectedPreset ? selectedPreset.image : null;
+  const previewName = selectedPreset ? selectedPreset.name : '';
+  const previewDetail = selectedPreset ? selectedPreset.detail : '';
+  const [revision, setRevision] = useState(0);
+  const timer = state.feedTimers?.[p.id];
+  useEffect(() => {
+    if (!timer) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [timer?.id]);
+  const elapsedSec = timer ? Math.max(0, Math.floor((now - Date.parse(timer.at)) / 1000)) : 0;
+  const summary = nutritionSummary(entries.filter(row => localDay(row.at) === day));
+  function lookup(digits) {
+    const found = productByBarcode(digits) || null;
+    setCode(digits);
+    setMatched(found);
+    setLabelReading(null);
+    setSearched(true);
+    if (found?.code === products[0].code) setSelectedFormulaKey('fictional:little-meadow');
+    else if (found?.id) setSelectedFormulaKey('retail:' + found.id);
+    setRevision(n => n + 1);
+  }
+  function reviewLabel(result) {
+    setCode('');
+    setSearched(true);
+    setMatched(result.product || null);
+    setLabelReading(result);
+    if (result.product?.id) setSelectedFormulaKey('retail:' + result.product.id);
+    setRevision(n=>n+1);
+  }
+  function choosePreset(key) {
+    setSelectedFormulaKey(key);
+    setRevision(n => n + 1);
+  }
+  async function runLiveStoreSearch(term, target) {
+    const clean = term.trim();
+    if (clean.length < 2) return;
+    setLiveStoreSearch({query: clean, busy: true, results: [], error: '', target});
+    try {
+      const response = await fetch('/api/retail-search', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': state.csrf},
+        body: JSON.stringify({query: clean}),
+      });
+      const data = await response.json();
+      if (!response.ok) throw Error(data.error || 'Store search unavailable right now.');
+      setLiveStoreSearch({query: clean, busy: false, results: data.results || [], error: '', target});
+    } catch (error) {
+      setLiveStoreSearch({query: clean, busy: false, results: [], error: error.message, target});
+    }
+  }
+  const cleanSearch = code.trim();
+  const isDigits = /^\d+$/.test(cleanSearch);
+  const localDemoMatches = cleanSearch.length >= 2 ? products.map(item => ({
+    key: 'local:' + item.code, name: item.name, detail: item.detail, code: item.code,
+    category: item.category, image: item.code === products[0].code ? '/products/little-meadow.svg' : null,
+    formulaKey: item.code === products[0].code ? 'fictional:little-meadow' : null,
+  })).filter(item => normText([item.name, item.detail, item.category, item.code].join(' ')).includes(normText(cleanSearch))) : [];
+  const autoMatches = cleanSearch.length >= 2 ? [
+    ...localDemoMatches,
+    ...searchAustralianCatalogue(cleanSearch, {limit: 8}).map(item => ({
+      key: (item.live ? 'retail:' : 'au:') + item.id,
+      name: item.name,
+      detail: `${item.brand ? item.brand + ' · ' : ''}${item.detail}${item.minPrice != null ? ' · from $' + item.minPrice.toFixed(2) : ''}`,
+      code: item.gtin || item.brand,
+      category: item.category,
+      image: '/products/' + item.image,
+      formulaKey: item.category === 'Formula' ? ((item.live ? 'retail:' : 'au:') + item.id) : null,
+    })),
+  ].slice(0, 8) : [];
+
+  function handleSearchChange(raw) {
+    const next = raw.slice(0, 80);
+    setCode(next);
+    const trimmed = next.trim();
+    if (/^\d{8,14}$/.test(trimmed)) {
+      const hit = productByBarcode(trimmed);
+      if (hit) {
+        lookup(trimmed);
+        return;
+      }
+    }
+    if (!trimmed) {
+      setMatched(null);
+      setLabelReading(null);
+      setSearched(false);
+    }
+  }
+  function pickSuggestion(item) {
+    setCode(item.code || item.name);
+    setMatched(productByBarcode(item.code) || item);
+    setLabelReading(null);
+    setSearched(true);
+    if (item.formulaKey) setSelectedFormulaKey(item.formulaKey);
+    setRevision(n => n + 1);
+  }
+  const googleProductQuery = cleanSearch
+    ? `${cleanSearch} ${isDigits && cleanSearch.length >= 8 ? 'barcode ' : ''}baby product Australia`
+    : '';
+  const googleSearchUrl = googleProductQuery
+    ? 'https://www.google.com/search?' + new URLSearchParams({ q: googleProductQuery })
+    : '';
+  async function save(values) {
+    const ml = Number(values.volume);
+    const per100 = Object.fromEntries(nutrients.map(([key]) => [key, Number(values[key])]));
+    await mutate('entry', {
+      profile:p.id, type:'feed', at:new Date(values.at).toISOString(), value:ml,
+      detail:values.product, formula:{label:values.product, per100},
+      bottle:bottleFields({...values,formulaName:values.product}),
+    });
+    setVolume('');
+    toast('Formula feed saved');
+  }
+  return <div className="stack">
+    <section className="card stack">
+      <div className="spread"><div><h2>Feeding totals</h2><p className="contextline">{p.name} · {summary.count} feeds · {measure(summary.volume)} mL recorded</p></div><DatePick value={day} onChange={setDay}/></div>
+      <p className="contextline">Nutrition estimates cover {measure(summary.covered)} mL with a prepared-formula label.</p>
+      <div className="nutritiongrid">{nutrients.map(([key,label,unit]) => <div className="nutrient" key={key}><small>{label}</small><strong>{summary.covered ? measure(summary.totals[key])+' '+unit : '—'}</strong></div>)}</div>
+    </section>
+    {canEdit && p.kind === 'born' && <section className="card stack">
+      <div className="control-label"><Tile icon={Clock3} colour="peach"/><h2>Nursing &amp; pumping timer</h2></div>
+      {timer ? <>
+        <p><strong>{timer.kind === 'pump' ? 'Pumping' : 'Breastfeeding'} · {timer.side} side</strong> · started at {clock(timer.at)} (<span aria-label="Elapsed feeding">{Math.floor(elapsedSec / 60)}:{String(elapsedSec % 60).padStart(2, '0')}</span>)</p>
+        <div className="wrap">
+          {['left','right','both'].map(side => <button key={side} type="button" className={'btn ' + (timer.side === side ? 'track-selected' : '')} onClick={() => mutate('feed-start', {profile: p.id, kind: timer.kind, side}).then(() => toast('Switched to ' + side + ' side'))}>{side[0].toUpperCase() + side.slice(1)}</button>)}
+          <button type="button" className="primary" onClick={() => mutate('feed-end', {profile: p.id, id: timer.id}).then(() => toast('Feeding session saved'))}>End &amp; save session</button>
+        </div>
+      </> : <AsyncForm button="Start feeding timer" save={v => mutate('feed-start', {profile: p.id, kind: v.kind, side: v.side}).then(() => toast('Feeding timer started'))}>
+        <div className="formgrid">
+          <label>Session type<select name="kind"><option value="breastfeed">Breastfeeding</option><option value="pump">Pumping</option></select></label>
+          <label>Side<select name="side"><option value="left">Left side</option><option value="right">Right side</option><option value="both">Both sides</option></select></label>
+        </div>
+      </AsyncForm>}
+    </section>}
+    <section className="card stack">
+      <div className="control-label"><Tile icon={ScanBarcode} colour="violet"/><h2>Identify a product</h2></div>
+      <p>Start typing a barcode or product name for instant local matches, scan with the camera, or identify unknown items with Google Search.</p>
+      <Scanner enabled={state.features?.camera} onRead={lookup} onLabel={reviewLabel}/>
+      <form className="ask" onSubmit={e=>{e.preventDefault();if(autoMatches.length===1&&!isDigits)pickSuggestion(autoMatches[0]);else lookup(cleanSearch);}}>
+        <input aria-label="Product barcode" type="search" value={code} onChange={e=>handleSearchChange(e.target.value)} maxLength={80} placeholder="Barcode or product name (e.g. NAN Comfort)" required/>
+        <button className="btn">Look up</button>
+      </form>
+      <button className="link" onClick={()=>lookup(products[0].code)}>Try a fictional formula barcode</button>
+      {autoMatches.length > 0 && <div className="autosearch-list" role="region" aria-label="Instant local matches">
+        {autoMatches.map(item=><button key={item.key} type="button" className="profileChoice" onClick={()=>pickSuggestion(item)}>
+          {item.image && <img src={item.image} alt="" width="34" height="34" style={{borderRadius:8,objectFit:'contain',background:'#fff'}}/>}
+          <span><strong>{item.name}</strong><small>{item.category} · {item.detail}</small></span>
+          <span className="pill">Select</span>
+        </button>)}
+      </div>}
+      {cleanSearch.length >= 2 && <div className="scanresult stack" style={{gap:8}}>
+        <small className="contextline">Auto-search ready · {googleProductQuery} (Chemist Warehouse, Woolworths &amp; Coles · keep personal child info out)</small>
+        <div className="wrap">
+          <button type="button" className="btn" disabled={liveStoreSearch.busy} onClick={()=>runLiveStoreSearch(cleanSearch,'identify')}><RefreshCw className={liveStoreSearch.busy&&liveStoreSearch.target==='identify'?'rotating':''} size={14}/>{liveStoreSearch.busy&&liveStoreSearch.target==='identify'?'Searching…':'Search live Australian stores'}</button>
+          <a className="btn cw-primary" href={chemistWarehouseSearchUrl(cleanSearch)} target="_blank" rel="noreferrer"><ShoppingBag size={14}/>Chemist Warehouse <ArrowUpRight size={14}/></a>
+          <a className="btn woolies-btn" href={woolworthsSearchUrl(cleanSearch)} target="_blank" rel="noreferrer">Woolworths <ArrowUpRight size={14}/></a>
+          <a className="btn coles-btn" href={colesSearchUrl(cleanSearch)} target="_blank" rel="noreferrer">Coles <ArrowUpRight size={14}/></a>
+          <a className="btn" href={googleSearchUrl} target="_blank" rel="noreferrer"><Search size={14}/>Search Google <ArrowUpRight size={14}/></a>
+          {[['Baby Bunting','babybunting.com.au'],['BIG W','bigw.com.au']].map(([store,domain])=>
+            <a key={store} className="btn" href={'https://www.google.com/search?'+new URLSearchParams({q:`${cleanSearch} site:${domain}`})} target="_blank" rel="noreferrer">{store} <ArrowUpRight size={14}/></a>)}
+        </div>
+        {liveStoreSearch.target==='identify' && liveStoreSearch.error && <p role="alert">{liveStoreSearch.error}</p>}
+        {liveStoreSearch.target==='identify' && !liveStoreSearch.busy && !liveStoreSearch.error && liveStoreSearch.query && <div className="autodetect-chips">
+          {liveStoreSearch.results.map(r=><a key={r.id} className="autodetect-chip" href={r.url} target="_blank" rel="noreferrer">
+            <span><strong>{r.title}</strong><small>{r.storeName}{r.price!=null?' · $'+r.price.toFixed(2)+' AUD':''}</small></span>
+            <span className="pill cw-badge">View <ArrowUpRight size={12}/></span>
+          </a>)}
+          {!liveStoreSearch.results.length && <small className="contextline">No live pharmacy suggestions returned — use Chemist Warehouse or Google above.</small>}
+        </div>}
+      </div>}
+      {searched && <div role="status" className="scanresult">
+        {matched && <strong>{matched.name} · {matched.detail}</strong>}
+        {!matched && <strong>{labelReading?.kind==='formula'?'Formula label detected':labelReading?.kind==='bottle'?'Bottle markings detected':'No matching item in the local catalogue'}</strong>}
+        {!!labelReading?.marks?.length && <p>Printed markings · {labelReading.marks.join(', ')} mL</p>}
+        {(matched?.category==='Bottles'||labelReading?.kind==='bottle') && <p>Check the markings against the bottle. Enter the amount actually drunk in the feed form.</p>}
+        {(matched?.category==='Formula'||labelReading?.kind==='formula') && !demoFormula && <p>Confirm the product and transcribe the label values for prepared formula below.</p>}
+      </div>}
+    </section>
+    {canEdit && <section className="card stack">
+      <div className="control-label"><Tile icon={Milk} colour="mint"/><h2>Log a formula feed</h2></div>
+      <p className="contextline">Use the label values per 100 mL of prepared formula and the volume actually drunk. Bottle capacity is listed separately. Use fictional entries in this workspace.</p>
+      <div className="formula-finder stack">
+        <label>Auto-search formula brand ({formulaCatalogueOptions.length} Coles, Woolworths &amp; Chemist Warehouse formulas)
+          <input
+            aria-label="Search formula brand"
+            type="search"
+            value={formulaQuery}
+            onChange={e=>{
+              const v=e.target.value.slice(0,80);
+              setFormulaQuery(v);
+              const nq=normText(v);
+              const tokens=nq?nq.split(' ').filter(Boolean):[];
+              if(tokens.length && nq.length>=2){
+                const exact=allFormulaChoices.find(item=>{
+                  const hay=normText([item.brand,item.name,item.keywords].filter(Boolean).join(' '));
+                  const compact=hay.replace(/\s+/g,'');
+                  return tokens.every(t=>hay.includes(t)||compact.includes(t));
+                });
+                if(exact){setSelectedFormulaKey(exact.key);setRevision(n=>n+1);}
+              }
+            }}
+            placeholder="Type formula name (e.g. a2, Aptamil, NAN, Karicare Goat, Oli6, Novalac)"
+          />
+        </label>
+        {formulaNorm.length >= 2 && <div className="stack" style={{gap:8}} role="region" aria-label="Detected formula options">
+          <div className="wrap">
+            {formulaAutoMatches.map(item=><button key={item.key} type="button" className={'btn '+(selectedFormulaKey===item.key?'track-selected':'')} onClick={()=>{choosePreset(item.key);setFormulaQuery(item.name);}}>
+              {item.name} · {item.detail.split('·')[0].trim()}
+            </button>)}
+            <button type="button" className="btn" disabled={liveStoreSearch.busy} onClick={()=>runLiveStoreSearch(`${formulaQuery.trim()} formula`,'formula')}><RefreshCw className={liveStoreSearch.busy&&liveStoreSearch.target==='formula'?'rotating':''} size={14}/>{liveStoreSearch.busy&&liveStoreSearch.target==='formula'?'Searching…':'Check live Australian stores'}</button>
+            <a className="btn cw-primary" href={chemistWarehouseSearchUrl(`${formulaQuery.trim()} infant formula`)} target="_blank" rel="noreferrer">Chemist Warehouse <ArrowUpRight size={14}/></a>
+            <a className="btn woolies-btn" href={woolworthsSearchUrl(`${formulaQuery.trim()} infant formula`)} target="_blank" rel="noreferrer">Woolworths <ArrowUpRight size={14}/></a>
+            <a className="btn coles-btn" href={colesSearchUrl(`${formulaQuery.trim()} infant formula`)} target="_blank" rel="noreferrer">Coles <ArrowUpRight size={14}/></a>
+            <a className="btn" href={'https://www.google.com/search?'+new URLSearchParams({q:`${formulaQuery.trim()} infant formula Australia`})} target="_blank" rel="noreferrer"><Search size={13}/>Compare web <ArrowUpRight size={13}/></a>
+          </div>
+          {liveStoreSearch.target==='formula' && liveStoreSearch.error && <p role="alert">{liveStoreSearch.error}</p>}
+          {liveStoreSearch.target==='formula' && !liveStoreSearch.busy && !liveStoreSearch.error && liveStoreSearch.results.length > 0 && <div className="autodetect-chips">
+            {liveStoreSearch.results.map(r=><a key={r.id} className="autodetect-chip" href={r.url} target="_blank" rel="noreferrer">
+              <span><strong>{r.title}</strong><small>{r.storeName}{r.price!=null?' · $'+r.price.toFixed(2)+' AUD':''}</small></span>
+              <span className="pill cw-badge">View <ArrowUpRight size={12}/></span>
+            </a>)}
+          </div>}
+        </div>}
+      </div>
+      <label>Select formula
+        <select value={selectedFormulaKey} onChange={e=>choosePreset(e.target.value)}>
+          <option value="custom">Custom / enter formula manually</option>
+          {formulaGroups.map(([groupLabel, pred])=>{
+            const opts = allFormulaChoices.filter(pred);
+            return opts.length ? <optgroup key={groupLabel} label={groupLabel}>{opts.map(item=><option key={item.key} value={item.key}>{item.name} · {item.detail}</option>)}</optgroup> : null;
+          })}
+        </select>
+      </label>
+      {previewImage && <div className="formula-selected-card">
+        <img src={previewImage} alt={previewName} width="76" height="76"/>
+        <div className="stack" style={{gap:4}}>
+          <strong>{previewName}</strong>
+          <small>{previewDetail}</small>
+          {!demoFormula && <small>Confirm prepared nutrition values per 100 mL against your tin below.</small>}
+          <div className="main-shop-prices">
+            {MAIN_SHOPS.map(shopId=>{
+              const shopPrice = selectedPreset?.refPrices?.[shopId] ?? null;
+              const pillCls = shopId==='chemistwarehouse'?'shop-cw':shopId==='woolworths'?'shop-woolworths':'shop-coles';
+              return <a key={shopId} className={'shop-price-pill '+pillCls} href={mainShopSearchUrl(shopId, previewName)} target="_blank" rel="noreferrer">
+                {stores[shopId].name}{shopPrice!=null?` · $${shopPrice.toFixed(2)}`:''} <ArrowUpRight size={12}/>
+              </a>;
+            })}
+          </div>
+        </div>
+      </div>}
+      <AsyncForm key={revision} button="Save formula feed" save={save}>
+        <label>Feed time · device time<input name="at" type="datetime-local" defaultValue={deviceTime()} required max={deviceTime()}/></label>
+        <label>Formula label<input name="product" maxLength={80} required defaultValue={previewName}/></label>
+        <label>Volume drunk (mL)<input name="volume" type="number" min=".01" max="5000" step="any" value={volume} onChange={e=>setVolume(e.target.value)} required/></label>
+        <BottleFields showFormula={false}/>
+        <div className="formgrid">{nutrients.map(([key,label,unit,max]) =>
+          <label key={key}>{label} ({unit} per 100 mL)<input name={key} type="number" step="any" min={key==='energy'?'.01':0} max={max} required defaultValue={demoFormula?.[key]}/></label>)}</div>
+        <label className="checkline"><input type="checkbox" required/>I checked the values against the prepared-formula column.</label>
+      </AsyncForm>
+      {demoFormula && <p className="contextline">Sample label · {nutrients.map(([key,label,unit])=>measure(nutritionFor(1,demoFormula)[key])+' '+unit+' '+label.toLowerCase()).join(' · ')} per mL.</p>}
+      <a className="link" href="https://www.foodstandards.gov.au/consumer/special-purpose-foods/infant-formula-products" target="_blank" rel="noreferrer">How to read a formula label <ArrowUpRight size={15}/></a>
+    </section>}
+  </div>;
+}
+
+const aud = new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'});
+const shops = ['Fern & Finch','Nursery Corner','Little Lane'];
+const retailers = [
+  ['Chemist Warehouse', 'chemistwarehouse.com.au'],
+  ['Baby Bunting', 'babybunting.com.au'],
+  ['Woolworths', 'woolworths.com.au'],
+  ['Coles', 'coles.com.au'],
+  ['BIG W', 'bigw.com.au'],
+  ['Kmart', 'kmart.com.au'],
+  ['Target', 'target.com.au'],
+  ['ALDI', 'aldi.com.au'],
+  ['Priceline', 'priceline.com.au'],
+  ['Baby Kingdom', 'babykingdom.com.au'],
+];
+const categories = ['All', ...products.map(p=>p.category)];
+const searchUrl = (query, domain) => 'https://www.google.com/search?'+new URLSearchParams({
+  q: [query, domain?'site:'+domain:'Australia'].join(' '),
+});
+
+export function Catalogue({state}) {
+  const [category, setCategory] = useState('All');
+  const [query, setQuery] = useState('');
+  const [publicQuery, setPublicQuery] = useState('');
+  const [preparedQuery, setPreparedQuery] = useState('');
+  const results = products.filter(p => (category==='All'||p.category===category) &&
+    (p.name+' '+p.code+' '+p.detail).toLowerCase().includes(query.trim().toLowerCase()));
+  return <div className="stack">
+    <LiveRetail csrf={state.csrf}/>
+    <details className="card catalogue-demo">
+    <summary>Browse the fictional demo catalogue</summary>
+    <div className="stack">
+      <div className="control-label"><Tile icon={ShoppingBag} colour="peach"/><h2>Compare baby products</h2></div>
+      <p className="contextline">Fictional products and AUD prices show how same-item comparison works.</p>
+      <label>Search demo catalogue<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Name or barcode"/></label>
+      <div className="wrap">{categories.map(value => <button className={'btn '+(value===category?'track-selected':'')} aria-pressed={value===category} key={value} onClick={()=>setCategory(value)}>{value}</button>)}</div>
+      <div className="cataloggrid">{results.map(p => <article className="product" key={p.code}>
+        <small className="pill">{p.category}</small><h3>{p.name}</h3><p>{p.detail}</p>
+        <dl>{p.prices.map((price,i)=>({shop:shops[i],price})).sort((a,b)=>a.price-b.price).map(({shop,price},i) =>
+          <div key={shop}><dt>{shop}{i===0?' · lowest sample':''}</dt><dd>{aud.format(price)}</dd></div>)}</dl>
+      </article>)}</div>
+      {!results.length && <p>No demo products match.</p>}
+    </div>
+    </details>
+    <section className="card stack">
+      <h2>Search Australian retailers</h2>
+      <p className="contextline">Enter a public product name, size or barcode. Opening a result sends the displayed query to Google. Prices and availability are shown by the retailer.</p>
+      <form className="ask" onSubmit={e=>{e.preventDefault();setPreparedQuery(publicQuery.trim());}}>
+        <input aria-label="Public product search" value={publicQuery} type="search" maxLength={100} onChange={e=>{setPublicQuery(e.target.value);setPreparedQuery('');}} placeholder="e.g. fitted cot sheet 70 × 130" required/>
+        <button className="btn"><Search size={16}/>Prepare search</button>
+      </form>
+      {preparedQuery && <><p>Search query · {preparedQuery}</p><div className="wrap">{[['Google',null],...retailers].map(([name,domain]) =>
+        <a key={name} className="btn" href={searchUrl(preparedQuery,domain)} rel="noreferrer" target="_blank">{name} <ArrowUpRight size={14}/></a>)}</div></>}
+    </section>
+  </div>;
+}
+
+export function Devices() {
+  return <section className="card stack device-card">
+    <div className="spread">
+      <div className="control-label"><Tile icon={Watch} colour="blue"/><div><h2>Owlet Dream Sock</h2><small className="contextline">Nursery wearable status</small></div></div>
+      <span className="pill">Not connected</span>
+    </div>
+    <p>Account linking is unavailable in this build. Open Owlet’s official app for readings and notifications.</p>
+    <p className="contextline">Observations and care notes can still be logged manually inside Hazel’s daily timeline without connecting external cloud accounts.</p>
+    <a className="btn" href="https://support.owletcare.com/hc/en-us/articles/36307322862093-Owlet360-FAQ" rel="noreferrer" target="_blank">Owlet support <ArrowUpRight size={15}/></a>
+  </section>;
+}

@@ -1,0 +1,367 @@
+/* LifeLog Animated Aurora UI Rebuild — Glassmorphic Top-to-Bottom Polish */
+
+@keyframes aurora-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(2%, -2%, 0) scale(1.04); }
+}
+
+@keyframes aurora-rise {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes pill-sheen {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes bell-ping {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(124, 77, 255, 0.55); }
+  60% { box-shadow: 0 0 0 7px rgba(124, 77, 255, 0); }
+}
+
+@keyframes dialog-spring {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes toast-spring {
+  from { opacity: 0; transform: translate(-50%, 14px) scale(0.95); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@keyframes womb-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.65; }
+  50% { transform: scale(1.035); opacity: 0.95; }
+}
+
+/* Living Ambient Pastel Aurora Canvas */
+body {
+  position: relative;
+  overflow-x: clip;
+  background-color: var(--bg);
+}
+
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: 0.52;
+  animation: aurora-drift 18s ease-in-out infinite;
+}
+
+body::before {
+  width: 56vw;
+  height: 56vw;
+  max-width: 680px;
+  max-height: 680px;
+  top: -14vw;
+  left: -8vw;
+  background: radial-gradient(circle, rgba(214, 193, 255, 0.52), rgba(186, 236, 215, 0.34), transparent 72%);
+}
+
+body::after {
+  width: 52vw;
+  height: 52vw;
+  max-width: 640px;
+  max-height: 640px;
+  bottom: -16vw;
+  right: -10vw;
+  background: radial-gradient(circle, rgba(255, 213, 194, 0.42), rgba(190, 219, 255, 0.35), transparent 72%);
+  animation-delay: -9s;
+}
+
+:root[data-theme=dark] body::before {
+  opacity: 0.32;
+  background: radial-gradient(circle, rgba(132, 86, 219, 0.44), rgba(50, 126, 108, 0.25), transparent 72%);
+}
+
+:root[data-theme=dark] body::after {
+  opacity: 0.30;
+  background: radial-gradient(circle, rgba(168, 79, 134, 0.36), rgba(59, 98, 168, 0.28), transparent 72%);
+}
+
+/* Frosted Glass Sidebar & Sticky Topbar */
+.side {
+  background: color-mix(in srgb, var(--paper) 84%, transparent);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow: 4px 0 28px rgba(48, 30, 82, 0.05);
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: color-mix(in srgb, var(--paper) 84%, transparent);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  box-shadow: 0 2px 18px rgba(48, 30, 82, 0.04);
+}
+
+.side .nav {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.side .nav:hover {
+  transform: translateX(3px);
+}
+
+.side .nav.active {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--violet) 82%, var(--paper)), color-mix(in srgb, var(--tint) 75%, var(--paper)));
+  box-shadow: 0 4px 14px rgba(102, 66, 178, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.ai {
+  background: linear-gradient(120deg, #6941c6, #9e77ed, #5f3dc4);
+  background-size: 200% 200%;
+  color: #fff;
+  font-weight: 760;
+  animation: pill-sheen 6s ease infinite;
+}
+
+.bell i {
+  animation: bell-ping 2.2s ease-out infinite;
+}
+
+.top-pill {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+}
+
+.top-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(56, 36, 98, 0.12);
+}
+
+/* Tactile Glass Surfaces & Staggered Animated Entrances */
+main {
+  animation: aurora-rise 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.card,
+.metric,
+.retail-product,
+.directory-card,
+.doctor-card,
+.clinic-card,
+.priority-card {
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, rgba(255, 255, 255, 0.7));
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 24px rgba(42, 26, 74, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.24s ease, border-color 0.2s ease;
+  animation: aurora-rise 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+:root[data-theme=dark] .card,
+:root[data-theme=dark] .metric,
+:root[data-theme=dark] .retail-product,
+:root[data-theme=dark] .directory-card,
+:root[data-theme=dark] .doctor-card,
+:root[data-theme=dark] .clinic-card,
+:root[data-theme=dark] .priority-card {
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+@media (hover: hover) {
+  .metric:hover,
+  .retail-product:hover,
+  .directory-card:hover,
+  .doctor-card:hover,
+  .clinic-card:hover,
+  .priority-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(68, 42, 120, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  }
+}
+
+.stack > section:nth-child(2) { animation-delay: 45ms; }
+.stack > section:nth-child(3) { animation-delay: 90ms; }
+.stack > section:nth-child(4) { animation-delay: 135ms; }
+
+/* Vibrant Radiant Primary Buttons & Bubbly Chips */
+.primary {
+  background: linear-gradient(135deg, #7449c7, #5b33a8);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(102, 62, 184, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #673cb9, #4e2996);
+  transform: translateY(-1px);
+  box-shadow: 0 9px 22px rgba(102, 62, 184, 0.36);
+}
+
+.btn,
+.profileChoice,
+.offer,
+.event-row {
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+@media (hover: hover) {
+  .btn:hover:not(:disabled),
+  .profileChoice:hover,
+  .offer:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.btn:active:not(:disabled),
+.primary:active:not(:disabled),
+.profileChoice:active {
+  transform: scale(0.97);
+}
+
+/* Modals, Toast & Floating Mobile Dock */
+dialog[open] {
+  border-radius: 24px;
+  animation: dialog-spring 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.toast {
+  background: linear-gradient(135deg, #2d1f44, #422b66);
+  box-shadow: 0 12px 34px rgba(24, 12, 46, 0.34);
+  animation: toast-spring 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.mobiletabs {
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+}
+
+.mobiletabs .central-log > span {
+  background: linear-gradient(135deg, #7f53d4, #5c33aa);
+  box-shadow: 0 6px 18px rgba(100, 58, 179, 0.38);
+}
+
+/* Pregnancy+ Studio Womb Stage Seamless Polish */
+.pregnancy-studio .fetal-view {
+  background: radial-gradient(ellipse at 50% 46%, #4e2747 0%, #2c1730 58%, #261428 100%);
+}
+
+.fetal-view .modelcanvas::before {
+  animation: womb-breathe 5.5s ease-in-out infinite;
+  border-color: rgba(255, 224, 240, 0.16);
+}
+
+.fetal-still {
+  background: #261428;
+}
+
+/* Health Visits: Linked Doctors & Clinics Search Cards */
+.doctor-grid,
+.clinic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.clinic-search-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.doctor-card,
+.clinic-card {
+  display: grid;
+  gap: 10px;
+  align-content: space-between;
+  padding: 15px 16px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--rose) 28%, var(--paper)), var(--paper) 78%);
+}
+
+.clinic-card {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--violet) 26%, var(--paper)), var(--paper) 78%);
+}
+
+.doctor-card h3,
+.clinic-card h3 {
+  margin: 5px 0 3px;
+  font-size: 15.5px;
+}
+
+.doctor-card small.contextline,
+.clinic-card small.contextline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 10px;
+}
+
+.doctor-role-pill {
+  display: inline-block;
+  font-weight: 700;
+  font-size: 11px;
+  background: var(--violet);
+  color: var(--accent);
+}
+
+.linked-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--mint);
+  color: #13543d;
+  font-weight: 700;
+  border: 1px solid #96dfc0;
+}
+
+:root[data-theme=dark] .linked-badge {
+  color: #e6fff4;
+  border-color: #2f6c53;
+}
+
+/* Fix Auto-detected Chips Squeeze on Baby Catalogue */
+.autodetect-chips {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+/* Preserve Tight Height Guardrails on Small Controls & 320px */
+.topbar .demo {
+  line-height: 1.2;
+}
+
+label.quiet-toggle {
+  line-height: 1.2;
+}
+
+@media (max-width: 780px) {
+  .doctor-grid,
+  .clinic-grid,
+  .clinic-search-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after,
+  .ai,
+  .bell i,
+  .fetal-view .modelcanvas::before,
+  .card,
+  .metric,
+  .retail-product,
+  .directory-card,
+  .doctor-card,
+  .clinic-card,
+  .priority-card,
+  dialog[open],
+  .toast,
+  main {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
