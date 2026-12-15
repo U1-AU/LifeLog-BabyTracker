@@ -16,7 +16,9 @@
     "start": "node server/main.js",
     "build": "vite build",
     "test:ui": "playwright test",
-    "start:trusted": "node server/trusted.js"
+    "start:trusted": "node server/trusted.js",
+    "sync:github": "node scripts/auto-sync-github.mjs --once",
+    "watch:github": "node scripts/auto-sync-github.mjs"
   },
   "keywords": [
     "family-care",

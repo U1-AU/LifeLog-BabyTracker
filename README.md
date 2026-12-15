@@ -38,6 +38,7 @@ Open **`http://127.0.0.1:4173/`**. Opening the demo automatically provisions an 
 
 - **On-device camera scanning demo:** `LIFELOG_DEMO_CAMERA=1 npm start` (keeps all frames in browser memory only).
 - **Mutual-TLS Private LAN Transport:** `npm run start:trusted` with `LIFELOG_LAN_IP`, `LIFELOG_TLS_CERT`, `LIFELOG_TLS_KEY`, `LIFELOG_CLIENT_CA`, and `LIFELOG_DEVICE_ALLOWLIST`.
+- **Automatic GitHub Sync:** `npm run watch:github` watches the workspace and automatically commits/pushes non-sensitive source & doc changes to `origin/main` (ignoring `.private/`, `*.sqlite`, `*.key`, `node_modules/`, and `dist/`). Run `npm run sync:github` for a one-shot sync, and `.git/hooks/post-commit` pushes manual commits automatically.
 
 ---
 
