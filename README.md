@@ -5,6 +5,10 @@
 > [!IMPORTANT]
 > This repository is an offline/local prototype using fictional demonstration data only. It requires independent security, privacy, and clinical validation before public deployment or production family use. See [SECURITY.md](SECURITY.md) and [`docs/release-validation.md`](docs/release-validation.md).
 
+## Product Walkthrough Video
+
+Watch the narrated 720p product walkthrough of the fictional workspace: **[LifeLog · Private Family Care Presentation (MP4)](docs/LifeLog-Presentation.mp4)** (`1:22`, 1280×720 H.264/AAC).
+
 ---
 
 ## Core Capabilities
