@@ -1,5 +1,5 @@
 import React,{useEffect,useId,useRef,useState} from 'react';
-import {ArrowRight,ArrowUpRight,Bell,Check,ChevronRight,Database,Download,Footprints,History,ImageOff,KeyRound,LockKeyhole,Plus,Send,ShieldCheck,Sparkles,Upload,UsersRound} from 'lucide-react';
+import {Activity,ArrowRight,ArrowUpRight,Bell,CalendarDays,Check,ChevronRight,Database,Download,FileText,Footprints,History,ImageOff,KeyRound,LockKeyhole,Milk,Plus,Send,ShieldCheck,Sparkles,Upload,UsersRound} from 'lucide-react';
 import {kinds,profileInfo,dateLabel,clock,guides} from './domain.js';
 import {Avatar,Tile,Empty} from './ui.jsx';
 import Pregnancy from './Pregnancy.jsx';import Report from './Report.jsx';import {answer} from './assistant.js';
@@ -64,6 +64,10 @@ function Growth({p,entries,canEdit,add}){
         {latestHeight&&<div className="growth-kpi kpi-blue"><small>Latest height</small><strong>{latestHeight.value} cm</strong></div>}
       </div>}
     </section>
+    <div className="guidance-banner static-banner">
+      <span className="guidance-ic" aria-hidden="true"><Sparkles size={16}/></span>
+      <span className="guidance-copy"><strong>The app adapts as {p.name.split(' ')[0]} grows</strong><small>Your tools, guidance and dashboards update automatically for each stage.</small></span>
+    </div>
     <section className="card stack growth-panel">
       <div className="spread"><SectionHeading icon={Footprints} title="Growth chart"/>
         <div className="seg" role="group" aria-label="Growth measurement">
@@ -92,7 +96,15 @@ function SectionHeading({icon,colour='violet',title,children}){
 
 function Planner({reminders,openRem,tick,state}){
   const [done,setDone]=useState(false);
-  const rows=reminders.filter(reminder=>reminder.done===done);
+  const [cat,setCat]=useState('All');
+  const catGroups={
+    All:()=>true,
+    Feeding:r=>r.category==='Feeding',
+    Health:r=>['Health','Medication','Vaccination','Appointment'].includes(r.category),
+    Tasks:r=>!['Feeding','Health','Medication','Vaccination','Appointment'].includes(r.category),
+  };
+  const statusRows=reminders.filter(reminder=>reminder.done===done);
+  const rows=statusRows.filter(catGroups[cat]||catGroups.All);
   const counts=reminders.reduce((acc,row)=>{
     acc[row.done?'complete':'upcoming']++;
     return acc;
@@ -105,6 +117,9 @@ function Planner({reminders,openRem,tick,state}){
         <button className={!done?'sel':''} aria-pressed={!done} onClick={()=>setDone(false)}>Upcoming <span aria-hidden="true">{counts.upcoming}</span></button>
         <button className={done?'sel':''} aria-pressed={done} onClick={()=>setDone(true)}>Completed <span aria-hidden="true">{counts.complete}</span></button>
       </div>
+    </div>
+    <div className="planner-cat-tabs" role="group" aria-label="Reminder categories">
+      {['All','Feeding','Health','Tasks'].map(name=><button key={name} type="button" aria-pressed={cat===name} className={cat===name?'pill sim-jump active':'pill sim-jump'} onClick={()=>setCat(name)}>{name}</button>)}
     </div>
     <p className="contextline">Reminder alerts appear while LifeLog is open. Times use Melbourne time.</p>
     <div className="planner-list">
@@ -144,7 +159,7 @@ function CalmBreathBubble(){
   </div>;
 }
 
-function Assistant({p,entries,reminders,openEntry,openRem}){
+function Assistant({p,entries,reminders,openEntry,openRem,add,go,canEdit}){
   const [chat,setChat]=useState([]),[q,setQ]=useState(''),end=useRef();
   function submit(question){
     if(!question.trim())return;
@@ -153,7 +168,35 @@ function Assistant({p,entries,reminders,openEntry,openRem}){
   }
   useEffect(()=>{if(chat.length)end.current?.scrollIntoView({block:'nearest'});},[chat]);
   return <section className="card stack assistant">
-    <div className="market-banner assistant-hero"><span className="ai-orb" aria-hidden="true"><Sparkles size={22}/></span><h2>Ask about {p.name.split(' ')[0]}’s care</h2><p>Look up a logged feed, recap the week or find an Australian health resource.</p></div>
+    <div className="market-banner assistant-hero">
+      <div className="ai-bot-wrap" aria-hidden="true">
+        <svg className="ai-bot-svg" viewBox="0 0 88 88" fill="none">
+          <defs>
+            <linearGradient id="botShell" x1="12" y1="8" x2="76" y2="78" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#ffffff"/>
+              <stop offset="100%" stopColor="#ddd6fe"/>
+            </linearGradient>
+            <linearGradient id="botVisor" x1="20" y1="28" x2="68" y2="62" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#1e1b4b"/>
+              <stop offset="100%" stopColor="#312e81"/>
+            </linearGradient>
+          </defs>
+          <circle cx="44" cy="46" r="34" fill="rgba(167,139,250,0.22)"/>
+          <rect x="41" y="6" width="6" height="10" rx="3" fill="#c4b5fd"/>
+          <circle cx="44" cy="6" r="4" fill="#a7f3d0"/>
+          <rect x="14" y="16" width="60" height="50" rx="24" fill="url(#botShell)" stroke="rgba(255,255,255,0.8)" strokeWidth="2"/>
+          <circle cx="13" cy="42" r="5" fill="#c4b5fd"/>
+          <circle cx="75" cy="42" r="5" fill="#c4b5fd"/>
+          <rect x="22" y="27" width="44" height="27" rx="13" fill="url(#botVisor)"/>
+          <circle cx="35" cy="40" r="4.2" fill="#67e8f9"/>
+          <circle cx="53" cy="40" r="4.2" fill="#67e8f9"/>
+          <path d="M38 47c2.4 2.2 9.6 2.2 12 0" stroke="#a5f3fc" strokeWidth="2.4" strokeLinecap="round"/>
+          <rect x="29" y="68" width="30" height="10" rx="5" fill="rgba(255,255,255,0.75)"/>
+        </svg>
+      </div>
+      <h2>Ask about {p.name.split(' ')[0]}’s care</h2>
+      <p>Look up a logged feed, recap the week or find an Australian health resource.</p>
+    </div>
     <CalmBreathBubble/>
     <div className="assistant-prompts" role="group" aria-label="Suggested questions">{['Summarise today’s log','When was the last feed?','Summarise sleep in the last 7 days','Help me prepare for a visit','I feel overwhelmed'].map(prompt=><button key={prompt} className="btn assistant-prompt-chip" onClick={()=>submit(prompt)}>{prompt}</button>)}</div>
     <div className="chat" aria-live="polite">{chat.map((message,i)=>{
@@ -166,6 +209,12 @@ function Assistant({p,entries,reminders,openEntry,openRem}){
         {reminder&&<button className="link" onClick={()=>openRem(reminder)}>Open {reminder.title} <ArrowRight size={14}/></button>}
       </div></div>
     </React.Fragment>;})}<div ref={end}/></div>
+    <div className="assistant-actions" role="group" aria-label="Quick care shortcuts">
+      <button type="button" className="btn" onClick={()=>canEdit?add('feed'):go('Feeding lab')}><Milk size={15}/>Log Feed</button>
+      <button type="button" className="btn" onClick={()=>canEdit?add('symptom'):go('Daily log')}><Activity size={15}/>Log Symptom</button>
+      <button type="button" className="btn" onClick={()=>go('Care planner')}><CalendarDays size={15}/>Set Reminder</button>
+      <button type="button" className="btn" onClick={()=>go('Health reports')}><FileText size={15}/>View Report</button>
+    </div>
     <form onSubmit={e=>{e.preventDefault();submit(q);}} className="ask">
       <input aria-label="Assistant question" value={q} maxLength={400} onChange={e=>setQ(e.target.value)} placeholder="Ask a parenting or log question…"/>
       <button className="primary" aria-label="Send question" disabled={!q.trim()}><Send size={16}/></button>

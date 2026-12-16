@@ -1,4 +1,4 @@
-import React,{useState} from 'react';import {Download,FileText,Printer} from 'lucide-react';import {kinds,localDay,shiftDay,dateLabel,clock,profileInfo,duration} from './domain.js';
+import React,{useState} from 'react';import {Download,FileText,Printer,ShieldCheck} from 'lucide-react';import {kinds,localDay,shiftDay,dateLabel,clock,profileInfo,duration} from './domain.js';
 import {measure, nutrients, nutritionFor} from './feeding.js';
 export const reportRows=es=>es.map(e=>{
   const detail = [e.value!=null?e.value+' '+kinds[e.type].unit:'',e.detail];
@@ -38,6 +38,9 @@ export default function Report({p,entries}) {
      <span className="report-mark"><FileText size={26}/></span>
      <h2>{p.name}</h2>
      <p>{profileInfo(p).age} · {label}</p>
+     <div className="seg screenonly" role="group" aria-label="Report period">
+       {[['7','This week'],['30','This month'],['all','All time']].map(([val,text])=><button key={val} type="button" className={period===val?'sel':''} aria-pressed={period===val} onClick={()=>setPeriod(val)}>{text}</button>)}
+     </div>
      <label className="screenonly">Report period<select value={period} onChange={e=>setPeriod(e.target.value)}>
        <option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="all">Lifetime</option>
      </select></label>
@@ -51,6 +54,10 @@ export default function Report({p,entries}) {
        <button className="primary" disabled={busy} onClick={exportReport}><Download size={16}/>Export PDF</button>
        <button className="btn" onClick={()=>window.print()}><Printer size={15}/>Print report</button>
        <a className="btn" href="/LifeLog-Presentation.mp4" download="LifeLog-Presentation.mp4"><Download size={15}/>Download demo video (MP4)</a>
+     </div>
+     <div className="privacy-reassurance-card">
+       <span className="guidance-ic" aria-hidden="true"><ShieldCheck size={18}/></span>
+       <div><strong>No child photos stored</strong><small>Your family’s data stays private and secure.</small></div>
      </div>
      {error&&<p role="alert">{error}</p>}
    </section>

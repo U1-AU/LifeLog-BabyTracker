@@ -68,8 +68,11 @@ function Hero({p,entries,go}) {
   const prenatal=p.kind==='pregnancy';
   const weight=entries.find(e=>e.type==='weight')?.value;
   const height=entries.find(e=>e.type==='height')?.value;
+  const hour=new Date().getHours();
+  const greeting=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
   return <section className={'hero care-hero'+(prenatal?' care-hero-pregnancy':'')}>
     <div className="care-hero-copy">
+      <p className="hero-greeting">{greeting} · Here’s how {p.name.split(' ')[0]} is doing today.</p>
       <span className="care-stage"><span/>{info.stage}</span>
       <h2>{p.name}</h2>
       <div className="herostats"><span>{info.age}</span>{prenatal
@@ -277,6 +280,11 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
           <><button onClick={repeat}><Tile type="feed"/>{lastBottle?'Repeat bottle':'Log bottle'}</button><button onClick={()=>add('nappy')}><Tile type="nappy"/>Log nappy</button><button onClick={()=>go('Sleep tracker')}><Tile type="sleep"/>Time sleep</button></>}
     </div>}
     <Hero p={p} entries={entries} go={go}/>
+    <button type="button" className="guidance-banner" onClick={()=>go(prenatal?'Pregnancy studio':'Growth & profile')}>
+      <span className="guidance-ic" aria-hidden="true"><Sparkles size={16}/></span>
+      <span className="guidance-copy"><strong>Age-based guidance active</strong><small>{profileInfo(p).stage} care insights tailored for {profileInfo(p).age}</small></span>
+      <ChevronRight size={16} aria-hidden="true"/>
+    </button>
     {!prenatal&&<CareRhythmStrip p={p} entries={today} day={day} tick={tick} openEntry={openEntry} add={add} canEdit={canEdit}/>}
     {!prenatal&&<section className="today-snapshot"><div className="sectionhead"><h2>Day at a glance</h2><DatePick value={day} onChange={setDay}/></div><Stats entries={today} allEntries={entries} day={day} open={filterLog}/></section>}
     <section className="card today-activity">
