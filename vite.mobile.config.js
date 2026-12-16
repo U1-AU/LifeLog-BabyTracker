@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, renameSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
@@ -37,13 +37,17 @@ export default defineConfig({
     {
       name: 'lifelog-mobile-bundle',
       apply: 'build',
-      generateBundle(_, bundle) {
+      generateBundle() {
         for (const [target, source] of Object.entries(assets)) {
           const bytes = readFileSync(new URL('./node_modules/' + source, import.meta.url));
           this.emitFile({ type: 'asset', fileName: 'ocr/' + target, source: bytes });
         }
-        if (bundle['mobile.html']) {
-          bundle['mobile.html'].fileName = 'index.html';
+      },
+      closeBundle() {
+        const srcHtml = resolve(rootDir, 'dist-mobile/mobile.html');
+        const dstHtml = resolve(rootDir, 'dist-mobile/index.html');
+        if (existsSync(srcHtml)) {
+          renameSync(srcHtml, dstHtml);
         }
       },
     },
