@@ -1,0 +1,31 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/bricolage-grotesque';
+import '../style.css';
+import '../care-tools.css';
+import '../studios.css';
+import '../aurora-ui.css';
+import './mobile.css';
+import MobileApp from './MobileApp.jsx';
+
+createRoot(document.getElementById('root')).render(<MobileApp />);
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    window.__lifelogInstallPrompt = event;
+    window.dispatchEvent(new Event('lifelog-install-ready'));
+  });
+  if (
+    !navigator.webdriver &&
+    'serviceWorker' in navigator &&
+    (location.protocol === 'https:' ||
+      location.hostname === '127.0.0.1' ||
+      location.hostname === 'localhost')
+  ) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
+}
