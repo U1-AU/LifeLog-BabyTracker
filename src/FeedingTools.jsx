@@ -434,7 +434,8 @@ export function Devices() {
           </div>
         </div>
         <div className="wrap">
-          {canInstall && <button type="button" className="primary" onClick={installApp}><Download size={15}/>Install LifeLog App</button>}
+          <a className="primary" href="/mobile/"><Smartphone size={15}/>Open Mobile App Build (/mobile/)</a>
+          {canInstall && <button type="button" className="btn" onClick={installApp}><Download size={15}/>Install LifeLog App</button>}
           <a className="btn" href="/LifeLog-Presentation.mp4" download="LifeLog-Presentation.mp4"><Download size={14}/>Download demo video (MP4)</a>
         </div>
       </div>

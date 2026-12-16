@@ -1,10 +1,14 @@
 # Installing & Building LifeLog Apps (iPhone, iPad, Android & PC)
 
-LifeLog supports instant installation as a standalone **Progressive Web App (PWA)** as well as **Electron PC desktop** and **Capacitor native iOS/Android** wrappers.
+LifeLog maintains **two distinct builds** tailored to their form factors, plus desktop and native wrappers:
+
+- **Browser / PC Build (`npm run build:web` -> `dist/`, served at `/`):** Full multi-column family workspace with persistent left navigation rail and studio panels.
+- **Mobile App Build (`npm run build:mobile` -> `dist-mobile/`, served at `/mobile/`):** Native mobile-first shell with a fixed 4-tab bottom bar (`Home`, `Log`, `Insights`, `More`), back-button top header, pastel cards, vertical timeline rail, compact charts, and direct Capacitor sync.
+- Run `npm run build` to compile both `dist/` and `dist-mobile/`.
 
 ## 1. Instant App Install (Zero Extra Tools Required)
 
-Start the local app (`npm run build && npm start`), then open `http://127.0.0.1:4173/`:
+Start the local app (`npm run build && npm start`), then open `http://127.0.0.1:4173/mobile/` on phone/tablet or `http://127.0.0.1:4173/` on PC:
 
 - **iPhone & iPad (Safari):** Open in Safari, tap the **Share** button, and choose **Add to Home Screen**. Uses `public/icons/icon-180.png`, safe-area viewport inset support, and standalone iOS web-app metadata.
 - **Android Phone & Tablet (Chrome / Edge):** Tap **Install App** (or in-app under **Connected devices -> Install LifeLog on iPhone, iPad, Android & PC**) or choose **Install app** from the browser menu. Uses adaptive maskable icon `public/icons/icon-maskable-512.png`.
@@ -30,7 +34,7 @@ npm run build:desktop
 
 ## 3. Native iPhone, iPad & Android Packaging (Capacitor)
 
-`capacitor.config.json` (`appId: au.lifelog.familycare`) configures Capacitor 6 for `dist/`. On a workstation with **Xcode** (for iPhone/iPad) and/or **Android Studio** (for Android phones & tablets):
+`capacitor.config.json` (`appId: au.lifelog.familycare`) configures Capacitor 6 for the dedicated mobile output directory `dist-mobile/`. On a workstation with **Xcode** (for iPhone/iPad) and/or **Android Studio** (for Android phones & tablets):
 
 ```bash
 npm install @capacitor/core @capacitor/cli @capacitor/ios @capacitor/android

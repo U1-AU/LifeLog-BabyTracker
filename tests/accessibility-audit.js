@@ -6,20 +6,23 @@ if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) throw Error('Audit requires a loo
 const routes=['Overview','Daily log','Growth & profile','Care planner','Health visits',
   'Feeding lab','Sleep tracker','Sleep sounds','Baby catalogue','Connected devices','Pregnancy studio',
   'LifeLog assistant','Health reports','Care team','Privacy & access','iPhone & Android sim'];
+const mobileRoutes=['Overview','Growth & profile','Daily log','LifeLog assistant','Care planner','Health reports','More'];
 const variants=[
-  ['desktop light',{viewport:{width:1440,height:1000}},'light'],
-  ['phone dark',devices['iPhone 13'],'dark'],
+  ['desktop light',{viewport:{width:1440,height:1000}},'light','',routes],
+  ['phone dark',devices['iPhone 13'],'dark','',routes],
+  ['mobile-build light',devices['iPhone 13'],'light','/mobile/',mobileRoutes],
+  ['mobile-build dark',devices['iPhone 13'],'dark','/mobile/',mobileRoutes],
 ];
 const browser=await chromium.launch();
 try{
-  const results=await Promise.all(variants.map(async([profile,options,theme])=>{
+  const results=await Promise.all(variants.map(async([profile,options,theme,prefix,routeSet])=>{
     const context=await browser.newContext({...options,reducedMotion:'reduce'});
     const page=await context.newPage();
     await page.addInitScript(t=>localStorage.setItem('lifelog-theme',t),theme);
     try {
       const scans=[];
-      for (const route of routes) {
-        await page.goto(base+'/#'+encodeURIComponent(route));
+      for (const route of routeSet) {
+        await page.goto(base+(prefix||'/')+'#'+encodeURIComponent(route));
         await page.locator('main h1').waitFor();
         const scan=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
         const overflow=await page.locator('html').evaluate(el=>el.scrollWidth>innerWidth);

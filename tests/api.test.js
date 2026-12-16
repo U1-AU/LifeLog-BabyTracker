@@ -223,3 +223,13 @@ test('linked doctors save encrypted per profile, enforce https and reject viewer
   const after=(await call('state',undefined,owner)).data;
   assert.ok(!after.doctors.some(d=>d.id===doc.id));
 });
+
+test('dedicated mobile build is served separately at /mobile/', async () => {
+  const redir = await fetch(base + '/mobile', { redirect: 'manual' });
+  assert.equal(redir.status, 302);
+  assert.equal(redir.headers.get('location'), '/mobile/');
+  const mobileRes = await fetch(base + '/mobile/');
+  assert.equal(mobileRes.status, 200);
+  const html = await mobileRes.text();
+  assert.match(html, /LifeLog Mobile/);
+});

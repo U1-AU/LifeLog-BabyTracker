@@ -179,8 +179,8 @@ function DeviceFrame({ device, route, reloadKey, scaleDesktop, scaleMobile, labe
         <div className="sim-screen-clip">
           <iframe
             key={`${device.key}-${route}-${reloadKey}`}
-            src={`/?sim=${device.key}#${encodeURIComponent(route)}`}
-            title={`${device.name} · ${route} live LifeLog simulator`}
+            src={`/mobile/?sim=${device.key}#${encodeURIComponent(route)}`}
+            title={`${device.name} · ${route} live LifeLog mobile app`}
             className="sim-iframe"
           />
         </div>
@@ -217,10 +217,14 @@ export default function DeviceSimulator({ go }) {
             <Tile icon={Smartphone} colour="violet" />
             <div>
               <h2>Live 2026 flagship device simulators</h2>
-              <p className="subnote">Interact with the live encrypted LifeLog app inside iPhone 18 Pro Max, Galaxy S26 Ultra, Pixel 11 Pro XL and iPad Pro (M5) frames.</p>
+              <p className="subnote">Runs the dedicated Mobile App build (/mobile/) live inside iPhone 18 Pro Max, Galaxy S26 Ultra, Pixel 11 Pro XL and iPad Pro (M5).</p>
             </div>
           </div>
           <div className="wrap">
+            <a className="btn" href="/mobile/" target="_blank" rel="noreferrer">
+              <ExternalLink size={15} />
+              Open Mobile Build (/mobile/)
+            </a>
             <button
               type="button"
               className="btn"
