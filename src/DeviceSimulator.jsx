@@ -332,7 +332,7 @@ export default function DeviceSimulator({ go }) {
                 device={DEVICES.iphone}
                 route={screen.route}
                 reloadKey={reloadKey}
-                scaleDesktop={0.37}
+                scaleDesktop={0.35}
                 scaleMobile={0.54}
                 labelBelow={screen}
               />

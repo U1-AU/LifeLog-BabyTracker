@@ -1,4 +1,4 @@
-const CACHE = 'lifelog-shell-v1';
+const CACHE = 'lifelog-shell-v2';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',
