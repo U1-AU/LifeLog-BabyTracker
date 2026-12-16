@@ -961,3 +961,11 @@
 :root .m-filter-chip.active,:root .m-stage-pill.active {background:var(--tint);color:var(--accent);border-color:var(--border)}
 :root .m-q-bubble {background:var(--tint);color:var(--ink)}
 :root .m-a-bubble {background:var(--paper);color:var(--ink);border-color:var(--border)}
+
+.m-header-route {display:flex;align-items:center;gap:6px;min-width:0;font-weight:700}
+.m-header-route>span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.78rem}
+.m-header-route .iconbtn,.m-header-actions {flex:none}
+.m-tabbar {grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.m-tab {justify-content:center;min-height:46px;border-radius:11px}
+.m-tab-add-icon {display:grid;place-items:center;width:28px;height:26px;border-radius:9px;background:#6b3cba;color:#fff}
+.m-child-art .avatar {outline:3px solid var(--paper);outline-offset:2px}

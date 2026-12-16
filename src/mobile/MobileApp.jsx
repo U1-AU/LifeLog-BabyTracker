@@ -1182,9 +1182,12 @@ export default function MobileApp() {
             <span>LifeLog</span>
           </div>
         ) : (
-          <button type="button" className="iconbtn" aria-label="Go back" onClick={() => go(backTarget)}>
-            <ChevronLeft size={20} />
-          </button>
+          <div className="m-header-route">
+            <button type="button" className="iconbtn" aria-label="Go back" onClick={() => go(backTarget)}>
+              <ChevronLeft size={20} />
+            </button>
+            <span>{ROUTE_TITLES[page]}</span>
+          </div>
         )}
 
         <div className="m-header-actions">
@@ -1232,8 +1235,16 @@ export default function MobileApp() {
           ['Overview', 'Home', Home],
           ['Daily log', 'Log', BookOpen],
           ['Growth & profile', 'Insights', ChartNoAxesCombined],
+          [canEdit ? 'new-entry' : 'Care planner', canEdit ? 'Add' : 'Plan', canEdit ? Plus : CalendarDays],
           ['More', 'More', Sparkles],
         ].map(([target, label, Icon]) => {
+          if (target === 'new-entry') return (
+            <button key={target} type="button" className="m-tab m-tab-add"
+              aria-label="Add care entry" onClick={() => setModal({ kind: 'logpicker' })}>
+              <span className="m-tab-add-icon"><Icon size={20} /></span>
+              <span>{label}</span>
+            </button>
+          );
           const active = page === target || (target === 'More' && !['Overview', 'Daily log', 'Growth & profile'].includes(page));
           return (
             <button
