@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
-  Baby, BatteryFull, BookOpen, CalendarDays, ChartNoAxesCombined, Columns2,
-  ExternalLink, FileText, LayoutGrid, RefreshCw, ShieldCheck, Signal,
+  BatteryFull, BookOpen, CalendarDays, ChartNoAxesCombined, Columns2,
+  ExternalLink, FileText, LayoutGrid, RefreshCw, Signal,
   Smartphone, Sparkles, Tablet, Wifi,
 } from 'lucide-react';
 import { Tile } from './ui.jsx';
@@ -128,22 +128,6 @@ const SHOWCASE_SCREENS = [
   },
 ];
 
-const STAGE_TRACK = [
-  ['Newborn', '(0–1 m)'],
-  ['Baby', '(1–12 m)'],
-  ['Toddler', '(1–3 y)'],
-  ['Child', '(4–12 y)'],
-  ['Teen', '(13–18 y)'],
-];
-
-const PILLARS = [
-  [BookOpen, 'violet', 'Track everything', 'Age, weight, height, feeding, symptoms, milestones and reminders in one place.'],
-  [Sparkles, 'mint', 'Age-aligned insights', 'Guidance and dashboards that automatically update as your child grows.'],
-  [ChartNoAxesCombined, 'blue', 'Growth & weight monitoring', 'Follow your child’s growth with clear charts and dated measurements.'],
-  [ShieldCheck, 'violet', 'Private by design', 'Your family’s data is encrypted and never shared or sold.'],
-  [FileText, 'peach', 'Doctor-ready reports', 'Export a clear, shareable summary for healthcare visits.'],
-];
-
 function DeviceFrame({ device, route, reloadKey, scaleDesktop, scaleMobile, labelBelow }) {
   return (
     <div
@@ -199,9 +183,7 @@ function DeviceFrame({ device, route, reloadKey, scaleDesktop, scaleMobile, labe
 }
 
 export default function DeviceSimulator({ go }) {
-  const [mode, setMode] = useState(() => (
-    typeof window !== 'undefined' && window.innerWidth >= 1100 ? 'showcase' : 'both'
-  ));
+  const [mode, setMode] = useState('showcase');
   const [simRoute, setSimRoute] = useState('Overview');
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -218,14 +200,13 @@ export default function DeviceSimulator({ go }) {
           <div className="heading">
             <Tile icon={Smartphone} colour="violet" />
             <div>
-              <h2>Live 2026 flagship device simulators</h2>
-              <p className="subnote">Runs the dedicated Mobile App build (/mobile/) live inside iPhone 18 Pro Max, Galaxy S26 Ultra, Pixel 11 Pro XL and iPad Pro (M5).</p>
+              <h2>Preview controls</h2>
             </div>
           </div>
           <div className="wrap">
             <a className="btn" href="/mobile/" target="_blank" rel="noreferrer">
               <ExternalLink size={15} />
-              Open Mobile Build (/mobile/)
+              Open mobile app
             </a>
             <button
               type="button"
@@ -293,38 +274,12 @@ export default function DeviceSimulator({ go }) {
         )}
 
         <p className="contextline">
-          Live interactive previews share your local encrypted demo session. Tap, scroll or log entries directly inside any device.
+          The previews share your current local demo session.
         </p>
       </section>
 
       {mode === 'showcase' ? (
         <div className="stack">
-          <section className="card sim-showcase-banner">
-            <div className="sim-showcase-brand">
-              <img src="/icon.svg" width="52" height="52" alt="" />
-              <div>
-                <strong>LifeLog</strong>
-                <small>Private family care</small>
-              </div>
-            </div>
-            <div className="sim-showcase-copy">
-              <h3>The all-in-one parenting app that grows with your child</h3>
-              <p>Track care, growth and development — with age-aligned guidance and private, family-first design.</p>
-            </div>
-            <div className="sim-stage-track" aria-label="Child growth stages supported by LifeLog">
-              <div className="sim-stage-note"><Sparkles size={13} aria-hidden="true" /> Automatically adapts to your child’s age and stage</div>
-              <div className="sim-stage-steps">
-                {STAGE_TRACK.map(([name, range]) => (
-                  <div className="sim-stage-node" key={name}>
-                    <span className="sim-stage-dot" aria-hidden="true"><Baby size={14} /></span>
-                    <strong>{name}</strong>
-                    <small>{range}</small>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-
           <div className="sim-showcase-grid">
             {SHOWCASE_SCREENS.map((screen) => (
               <DeviceFrame
@@ -339,17 +294,6 @@ export default function DeviceSimulator({ go }) {
             ))}
           </div>
 
-          <section className="card sim-pillars" aria-label="Key LifeLog pillars">
-            {PILLARS.map(([Icon, colour, title, copy]) => (
-              <div className="sim-pillar-item" key={title}>
-                <Tile icon={Icon} colour={colour} size={17} />
-                <div>
-                  <strong>{title}</strong>
-                  <small>{copy}</small>
-                </div>
-              </div>
-            ))}
-          </section>
         </div>
       ) : (
         <div className="sim-stage">
