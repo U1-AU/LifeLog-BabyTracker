@@ -1,14 +1,14 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   Activity, ArrowRight, ArrowUpRight, Baby, Bell, BookOpen, CalendarDays,
-  ChartNoAxesCombined, Check, ChevronLeft, ChevronRight, ChevronsUpDown,
-  Clock3, Download, FileText, Flag, Heart, Home, LockKeyhole, Milk,
-  Monitor, Moon, MoonStar, NotebookPen, Orbit, Pill, Plus, RefreshCw,
-  Send, ShieldCheck, ShoppingBag, Sparkles, Sun, Syringe, UsersRound,
+  ChartNoAxesCombined, Check, ChevronLeft, ChevronRight, Clock3, Download,
+  Droplets, FileText, Flag, Heart, Home, LockKeyhole, Milk, Monitor, Moon,
+  MoonStar, NotebookPen, Orbit, Pill, Plus, RefreshCw, Send, ShieldCheck,
+  ShoppingBag, Sparkles, Square, CheckSquare, Sun, Syringe, UsersRound,
 } from 'lucide-react';
 import {
   clock, dateLabel, duration, guides, kinds, localDay, profileInfo,
-  shiftDay, stamp, sleepMinutesOnDay,
+  shiftDay, sleepMinutesOnDay,
 } from '../domain.js';
 import { answer } from '../assistant.js';
 import { AsyncForm, Avatar, DatePick, Empty, Tile } from '../ui.jsx';
@@ -64,29 +64,29 @@ async function api(path, body, csrf) {
 
 function MobileBotIllustration() {
   return (
-    <div className="m-bot-wrap" aria-hidden="true">
+    <div className="m-ai-halo" aria-hidden="true">
       <svg className="ai-bot-svg" viewBox="0 0 88 88" fill="none">
         <defs>
           <linearGradient id="mBotShell" x1="12" y1="8" x2="76" y2="78" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="100%" stopColor="#ddd6fe" />
+            <stop offset="100%" stopColor="#e9d5ff" />
           </linearGradient>
           <linearGradient id="mBotVisor" x1="20" y1="28" x2="68" y2="62" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#1e1b4b" />
             <stop offset="100%" stopColor="#312e81" />
           </linearGradient>
         </defs>
-        <circle cx="44" cy="46" r="34" fill="rgba(139,92,246,0.16)" />
+        <circle cx="44" cy="46" r="35" fill="rgba(167,139,250,0.22)" />
         <rect x="41" y="6" width="6" height="10" rx="3" fill="#c4b5fd" />
         <circle cx="44" cy="6" r="4" fill="#6ee7b7" />
-        <rect x="14" y="16" width="60" height="50" rx="24" fill="url(#mBotShell)" stroke="rgba(167,139,250,0.45)" strokeWidth="2" />
+        <rect x="14" y="16" width="60" height="50" rx="24" fill="url(#mBotShell)" stroke="rgba(196,181,253,0.9)" strokeWidth="2" />
         <circle cx="13" cy="42" r="5" fill="#c4b5fd" />
         <circle cx="75" cy="42" r="5" fill="#c4b5fd" />
         <rect x="22" y="27" width="44" height="27" rx="13" fill="url(#mBotVisor)" />
         <circle cx="35" cy="40" r="4.2" fill="#67e8f9" />
         <circle cx="53" cy="40" r="4.2" fill="#67e8f9" />
         <path d="M38 47c2.4 2.2 9.6 2.2 12 0" stroke="#a5f3fc" strokeWidth="2.4" strokeLinecap="round" />
-        <rect x="29" y="68" width="30" height="9" rx="4.5" fill="rgba(167,139,250,0.4)" />
+        <rect x="29" y="68" width="30" height="9" rx="4.5" fill="rgba(196,181,253,0.55)" />
       </svg>
     </div>
   );
@@ -121,13 +121,6 @@ function MobileHome({ p, entries, reminders, day, tick, add, canEdit, go, openEn
         : `in ${duration(remDeltaMin)}`)
     : 'All caught up';
 
-  const melbTime = new Intl.DateTimeFormat('en-AU', {
-    timeZone: 'Australia/Melbourne',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  }).format(tick);
-
   const spark = Array.from({ length: 7 }, (_, i) => {
     const target = shiftDay(day, i - 6);
     return entries
@@ -151,22 +144,22 @@ function MobileHome({ p, entries, reminders, day, tick, add, canEdit, go, openEn
 
   return (
     <div className="m-screen-stack">
-      <div className="m-home-top">
-        <div>
-          <h1 className="m-h1">{greeting}</h1>
-          <p className="m-subcopy">Here’s how {firstName} is doing today.</p>
-        </div>
-        <span className="m-time-pill">{melbTime} · AU</span>
+      <div className="m-greeting-block">
+        <h1 className="m-h1">{greeting}</h1>
+        <p className="m-subcopy">Here’s how {firstName} is doing today.</p>
       </div>
 
       <button type="button" className="m-child-card" onClick={() => setModal({ kind: 'switch' })}>
-        <Avatar id={p.avatar || (prenatal ? 'moon' : 'bear')} />
+        <span className="m-child-art" aria-hidden="true">
+          <Avatar id={p.avatar || (prenatal ? 'moon' : 'bear')} />
+        </span>
         <div className="m-child-meta">
           <strong>{p.name}</strong>
-          <small>{info.age}{latestWeight ? ` · ${latestWeight.value} kg` : ''}</small>
+          <small>{info.age}</small>
+          {latestWeight && <span className="m-child-wt">{latestWeight.value} kg</span>}
           <span className="m-stage-tag">{info.stage}</span>
         </div>
-        <ChevronsUpDown size={16} aria-hidden="true" />
+        <ChevronRight size={16} aria-hidden="true" />
       </button>
 
       <button
@@ -187,13 +180,13 @@ function MobileHome({ p, entries, reminders, day, tick, add, canEdit, go, openEn
         className="m-next-card"
         onClick={() => (nextRem ? openRem(nextRem) : go('Care planner'))}
       >
-        <span className="m-tile-ic violet" aria-hidden="true">
-          {nextRem?.category === 'Feeding' ? <Milk size={20} /> : <Bell size={20} />}
+        <span className="m-tile-ic violet m-tile-lg" aria-hidden="true">
+          {nextRem?.category === 'Feeding' ? <Milk size={22} /> : <Bell size={22} />}
         </span>
         <div className="m-next-copy">
           <small>{nextRem ? nextRem.title : 'Care reminders'}</small>
           <strong>{remCountdown}</strong>
-          <span>{nextRem ? `${dateLabel(nextRem.due)} · ${clock(nextRem.due)}` : 'Tap to add a reminder'}</span>
+          <span>{nextRem ? `${localDay(nextRem.due) === day ? 'Today' : dateLabel(nextRem.due)}, ${clock(nextRem.due)}` : 'Tap to add a reminder'}</span>
         </div>
         <ChevronRight size={16} aria-hidden="true" />
       </button>
@@ -205,10 +198,12 @@ function MobileHome({ p, entries, reminders, day, tick, add, canEdit, go, openEn
             className="m-mini-card"
             onClick={() => (lastFeed ? openEntry(lastFeed) : add('feed'))}
           >
-            <span className="m-tile-ic mint" aria-hidden="true"><Milk size={17} /></span>
-            <small>Last feed</small>
+            <div className="m-mini-head">
+              <span className="m-tile-ic mint m-tile-sm" aria-hidden="true"><Milk size={14} /></span>
+              <small>Last feed</small>
+            </div>
             <strong>{lastFeed?.value ? `${lastFeed.value} ${kinds[lastFeed.type].unit}` : `${todayFeeds.length} feeds`}</strong>
-            <span>{lastFeed ? clock(lastFeed.at) : 'Tap to record'}</span>
+            <span>{lastFeed ? clock(lastFeed.at) : 'Tap to log'}</span>
           </button>
 
           <button
@@ -216,10 +211,12 @@ function MobileHome({ p, entries, reminders, day, tick, add, canEdit, go, openEn
             className="m-mini-card"
             onClick={() => (canEdit ? add('nappy') : go('Daily log'))}
           >
-            <span className="m-tile-ic blue" aria-hidden="true"><Baby size={17} /></span>
-            <small>Nappies today</small>
+            <div className="m-mini-head">
+              <span className="m-tile-ic blue m-tile-sm" aria-hidden="true"><Droplets size={14} /></span>
+              <small>Wet nappies</small>
+            </div>
             <strong>{todayNappies.length} today</strong>
-            <span>Recorded changes</span>
+            <span>Recorded</span>
           </button>
         </div>
       )}
@@ -227,17 +224,17 @@ function MobileHome({ p, entries, reminders, day, tick, add, canEdit, go, openEn
       <button type="button" className="m-sleep-card" onClick={() => go('Sleep tracker')}>
         <div className="m-sleep-copy">
           <div className="m-sleep-head">
-            <span className="m-tile-ic violet" aria-hidden="true"><MoonStar size={17} /></span>
+            <span className="m-tile-ic violet m-tile-sm" aria-hidden="true"><MoonStar size={14} /></span>
             <small>Sleep</small>
           </div>
           <strong>{duration(sleepMins)}</strong>
-          <span>({sleepCount} {sleepCount === 1 ? 'session' : 'sessions'} today)</span>
+          <span>({sleepCount} {sleepCount === 1 ? 'session' : 'sessions'})</span>
         </div>
         <div className="m-sparkline" aria-hidden="true">
           {spark.map((mins, idx) => (
             <i
               key={idx}
-              style={{ height: `${Math.max(18, Math.round((mins / maxSpark) * 100))}%` }}
+              style={{ height: `${Math.max(22, Math.round((mins / maxSpark) * 100))}%` }}
             />
           ))}
         </div>
@@ -247,26 +244,22 @@ function MobileHome({ p, entries, reminders, day, tick, add, canEdit, go, openEn
         <div className="m-quick-chips" role="group" aria-label="One-handed quick care actions">
           {prenatal ? (
             <>
-              <button type="button" className="m-chip-btn" onClick={() => go('Pregnancy studio')}><Orbit size={15} />Week studio</button>
-              <button type="button" className="m-chip-btn" onClick={() => add('kick')}><FootprintsMark />Kicks</button>
-              <button type="button" className="m-chip-btn" onClick={() => add('note')}><NotebookPen size={15} />Note</button>
+              <button type="button" className="m-chip-btn" onClick={() => go('Pregnancy studio')}><Orbit size={14} />3D Studio</button>
+              <button type="button" className="m-chip-btn" onClick={() => add('kick')}><Activity size={14} />Kicks</button>
+              <button type="button" className="m-chip-btn" onClick={() => add('note')}><NotebookPen size={14} />Note</button>
             </>
           ) : (
             <>
-              <button type="button" className="m-chip-btn" onClick={repeatBottle}><Milk size={15} />Repeat bottle</button>
-              <button type="button" className="m-chip-btn" onClick={() => add('nappy')}><Baby size={15} />Nappy</button>
-              <button type="button" className="m-chip-btn" onClick={() => go('Sleep tracker')}><MoonStar size={15} />Sleep</button>
-              <button type="button" className="m-chip-btn" onClick={() => go('LifeLog assistant')}><Sparkles size={15} />AI Helper</button>
+              <button type="button" className="m-chip-btn" onClick={repeatBottle}><Milk size={14} />Repeat bottle</button>
+              <button type="button" className="m-chip-btn" onClick={() => add('nappy')}><Baby size={14} />Log nappy</button>
+              <button type="button" className="m-chip-btn" onClick={() => go('Sleep tracker')}><MoonStar size={14} />Time sleep</button>
+              <button type="button" className="m-chip-btn" onClick={() => go('LifeLog assistant')}><Sparkles size={14} />AI Helper</button>
             </>
           )}
         </div>
       )}
     </div>
   );
-}
-
-function FootprintsMark() {
-  return <Activity size={15} aria-hidden="true" />;
 }
 
 function MobileGrowth({ p, entries, canEdit, add, openEntry }) {
@@ -276,14 +269,7 @@ function MobileGrowth({ p, entries, canEdit, add, openEntry }) {
   const firstName = p.name.split(' ')[0];
   const gid = useId();
 
-  const stages = [
-    ['Newborn', '0–1 m'],
-    ['Baby', '1–12 m'],
-    ['Toddler', '1–3 y'],
-    ['Child', '4–12 y'],
-    ['Teen', '13–18 y'],
-  ];
-
+  const stages = ['Newborn', 'Baby', 'Toddler', 'Child', 'Teen'];
   const measurements = entries.filter((e) => e.type === metric).reverse();
   const current = measurements.find((e) => e.id === selected) || measurements.at(-1);
   const values = measurements.map((e) => e.value);
@@ -306,10 +292,12 @@ function MobileGrowth({ p, entries, canEdit, add, openEntry }) {
 
   return (
     <div className="m-screen-stack">
-      <h1 className="m-screen-title">{firstName}’s Profile &amp; Growth</h1>
+      <div className="m-subscreen-head">
+        <h1 className="m-screen-title">{firstName}’s Profile &amp; Growth</h1>
+      </div>
 
       <div className="m-stage-pills" aria-label="Life stages">
-        {stages.map(([name]) => (
+        {stages.map((name) => (
           <span key={name} className={info.stage === name ? 'm-stage-pill active' : 'm-stage-pill'}>
             {name}
           </span>
@@ -328,12 +316,10 @@ function MobileGrowth({ p, entries, canEdit, add, openEntry }) {
         <div className="m-info-card">
           <small>Age</small>
           <strong>{info.age}</strong>
-          <span>{info.stage}</span>
         </div>
         <div className="m-info-card">
           <small>{p.kind === 'pregnancy' ? 'Due date' : 'Date of birth'}</small>
           <strong>{dateLabel(p.date)}</strong>
-          <span>Saved in profile</span>
         </div>
       </div>
 
@@ -341,17 +327,14 @@ function MobileGrowth({ p, entries, canEdit, add, openEntry }) {
         <button type="button" className="m-info-card" onClick={() => latestWeight && openEntry(latestWeight)}>
           <small>Weight</small>
           <strong>{latestWeight ? `${latestWeight.value} kg` : '—'}</strong>
-          <span>Logged</span>
         </button>
         <button type="button" className="m-info-card" onClick={() => latestHeight && openEntry(latestHeight)}>
           <small>Height</small>
           <strong>{latestHeight ? `${latestHeight.value} cm` : '—'}</strong>
-          <span>Logged</span>
         </button>
         <div className="m-info-card">
           <small>Stage</small>
           <strong>{info.stage}</strong>
-          <span>Auto-aligned</span>
         </div>
       </div>
 
@@ -374,45 +357,40 @@ function MobileGrowth({ p, entries, canEdit, add, openEntry }) {
         </div>
 
         {current ? (
-          <>
-            <p className="m-chart-val">
-              <strong>{current.value} {kinds[metric].unit}</strong> · {dateLabel(current.at)}
-            </p>
-            <svg className="m-growth-svg" viewBox="0 0 300 132" role="img" aria-label={`Caregiver-recorded ${metric} chart`}>
-              <defs>
-                <linearGradient id={gid} x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="#7c3aed" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#7c3aed" stopOpacity="0.02" />
-                </linearGradient>
-              </defs>
-              {[0, 1, 2].map((i) => (
-                <g key={i}>
-                  <line x1="34" y1={24 + 44 * i} x2="290" y2={24 + 44 * i} stroke="currentColor" strokeOpacity="0.1" />
-                  <text x="2" y={28 + 44 * i} fontSize="9" fill="currentColor" opacity="0.6">
-                    {(max - (max - min) * i / 2).toFixed(metric === 'weight' ? 1 : 0)}
-                  </text>
-                </g>
-              ))}
-              {points.length > 0 && (
-                <>
-                  <polygon points={`${points[0].x},114 ${plotted} ${points.at(-1).x},114`} fill={`url(#${gid})`} />
-                  <polyline points={plotted} fill="none" stroke="#7c3aed" strokeWidth="2.8" strokeLinejoin="round" />
-                  {points.map(({ x, y, entry }) => (
-                    <circle
-                      key={entry.id}
-                      cx={x}
-                      cy={y}
-                      r={current.id === entry.id ? 5.5 : 4}
-                      fill={current.id === entry.id ? '#7c3aed' : '#ffffff'}
-                      stroke="#7c3aed"
-                      strokeWidth="2"
-                      onClick={() => setSelected(entry.id)}
-                    />
-                  ))}
-                </>
-              )}
-            </svg>
-          </>
+          <svg className="m-growth-svg" viewBox="0 0 300 132" role="img" aria-label={`Caregiver-recorded ${metric} chart`}>
+            <defs>
+              <linearGradient id={gid} x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#7c3aed" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="#7c3aed" stopOpacity="0.02" />
+              </linearGradient>
+            </defs>
+            {[0, 1, 2].map((i) => (
+              <g key={i}>
+                <line x1="34" y1={24 + 44 * i} x2="290" y2={24 + 44 * i} stroke="currentColor" strokeOpacity="0.1" />
+                <text x="2" y={28 + 44 * i} fontSize="9" fill="currentColor" opacity="0.6">
+                  {(max - (max - min) * i / 2).toFixed(metric === 'weight' ? 1 : 0)}
+                </text>
+              </g>
+            ))}
+            {points.length > 0 && (
+              <>
+                <polygon points={`${points[0].x},114 ${plotted} ${points.at(-1).x},114`} fill={`url(#${gid})`} />
+                <polyline points={plotted} fill="none" stroke="#7c3aed" strokeWidth="2.8" strokeLinejoin="round" />
+                {points.map(({ x, y, entry }) => (
+                  <circle
+                    key={entry.id}
+                    cx={x}
+                    cy={y}
+                    r={current.id === entry.id ? 5.5 : 4}
+                    fill={current.id === entry.id ? '#7c3aed' : '#ffffff'}
+                    stroke="#7c3aed"
+                    strokeWidth="2"
+                    onClick={() => setSelected(entry.id)}
+                  />
+                ))}
+              </>
+            )}
+          </svg>
         ) : (
           <Empty>Record a measurement to start this chart.</Empty>
         )}
@@ -425,19 +403,37 @@ function MobileGrowth({ p, entries, canEdit, add, openEntry }) {
         )}
       </section>
 
+      <div className="m-growth-trio">
+        <div className="m-trio-tile mint">
+          <small>Weight</small>
+          <strong>{latestWeight ? `${latestWeight.value} kg` : '—'}</strong>
+          <span>Logged</span>
+        </div>
+        <div className="m-trio-tile blue">
+          <small>Height</small>
+          <strong>{latestHeight ? `${latestHeight.value} cm` : '—'}</strong>
+          <span>Logged</span>
+        </div>
+        <div className="m-trio-tile violet">
+          <small>Stage</small>
+          <strong>{info.stage}</strong>
+          <span>{info.age}</span>
+        </div>
+      </div>
+
       <a
         href={p.kind === 'pregnancy' ? guides.pregnancy : guides.parent}
         rel="noreferrer"
         target="_blank"
         className="m-aus-note"
       >
-        Caregiver-entered records only — Australian family guidance <ArrowUpRight size={14} />
+        Tracking uses caregiver-recorded measurements for {firstName}’s age and stage. <ArrowUpRight size={13} />
       </a>
     </div>
   );
 }
 
-function MobileTimeline({ entries, removed, day, setDay, openEntry, canEdit, setModal, p }) {
+function MobileTimeline({ entries, removed, day, setDay, openEntry, canEdit, setModal }) {
   const [scope, setScope] = useState('day');
   const [filter, setFilter] = useState('all');
 
@@ -446,12 +442,16 @@ function MobileTimeline({ entries, removed, day, setDay, openEntry, canEdit, set
 
   return (
     <div className="m-screen-stack">
-      <div className="spread">
+      <div className="m-subscreen-head">
         <h1 className="m-screen-title">Daily Log</h1>
-        <div className="seg">
-          <button type="button" className={scope === 'day' ? 'sel' : ''} onClick={() => setScope('day')}>By day</button>
-          <button type="button" className={scope === 'all' ? 'sel' : ''} onClick={() => setScope('all')}>Lifetime</button>
-        </div>
+        <button
+          type="button"
+          className="iconbtn"
+          aria-label={scope === 'day' ? 'Show lifetime records' : 'Show single day records'}
+          onClick={() => setScope(scope === 'day' ? 'all' : 'day')}
+        >
+          <CalendarDays size={18} />
+        </button>
       </div>
 
       {scope === 'day' && (
@@ -499,8 +499,10 @@ function MobileTimeline({ entries, removed, day, setDay, openEntry, canEdit, set
                 <span className="m-rail-dot" aria-hidden="true">
                   <Tile type={entry.type} size={15} />
                 </span>
+                <span className="m-rail-time">
+                  {scope === 'all' ? `${dateLabel(entry.at)} · ` : ''}{clock(entry.at)}
+                </span>
                 <span className="m-rail-body">
-                  <small>{scope === 'all' ? `${dateLabel(entry.at)} · ` : ''}{clock(entry.at)}</small>
                   <strong>{k.title}</strong>
                   {subtitle && <span>{subtitle}</span>}
                 </span>
@@ -558,13 +560,17 @@ function MobileAssistant({ p, entries, reminders, openEntry, openRem, add, go, c
 
   return (
     <div className="m-screen-stack">
+      <div className="m-subscreen-head center">
+        <span className="m-ai-badge"><Sparkles size={14} aria-hidden="true" /> LifeLog AI</span>
+      </div>
+
       <div className="m-ai-intro">
         <MobileBotIllustration />
         <h1 className="m-screen-title">Your parenting assistant</h1>
         <p className="m-subcopy">Get personalised, age-appropriate advice, anytime.</p>
       </div>
 
-      <div className="m-filter-row" role="group" aria-label="Suggested questions">
+      <div className="m-filter-row center" role="group" aria-label="Suggested questions">
         {['Summarise today’s log', 'When was the last feed?', 'I feel overwhelmed'].map((prompt) => (
           <button key={prompt} type="button" className="m-filter-chip" onClick={() => submit(prompt)}>
             {prompt}
@@ -582,7 +588,7 @@ function MobileAssistant({ p, entries, reminders, openEntry, openRem, add, go, c
             <React.Fragment key={i}>
               <p className="m-q-bubble">{message.q}</p>
               <div className="m-a-bubble">
-                {message.basis && <small>{message.basis}</small>}
+                {message.basis && <small><Sparkles size={12} aria-hidden="true" /> {message.basis}</small>}
                 <p>{message.text}</p>
                 {message.url && (
                   <a href={message.url} target="_blank" rel="noreferrer">
@@ -604,8 +610,8 @@ function MobileAssistant({ p, entries, reminders, openEntry, openRem, add, go, c
           );
         }) : (
           <div className="m-a-bubble">
-            <small>Ready to help</small>
-            <p>Ask about {p.name.split(' ')[0]}’s latest feeds, sleep totals, visit prep, or calm parental support anytime. For urgent advice call healthdirect on 1800 022 222 or PANDA on 1300 726 306.</p>
+            <small><Sparkles size={12} aria-hidden="true" /> Age-appropriate guidance</small>
+            <p>Ask about {p.name.split(' ')[0]}’s latest feeds, sleep patterns, GP check-up preparation, or overwhelmed parent support. For health advice call healthdirect on 1800 022 222 or PANDA on 1300 726 306.</p>
           </div>
         )}
         <div ref={end} />
@@ -613,16 +619,20 @@ function MobileAssistant({ p, entries, reminders, openEntry, openRem, add, go, c
 
       <div className="m-stat-pair">
         <button type="button" className="m-action-card" onClick={() => (canEdit ? add('feed') : go('Feeding lab'))}>
-          <Milk size={15} />Log Feed
+          <span className="m-action-dot violet" aria-hidden="true"><Milk size={14} /></span>
+          Log Feed
         </button>
         <button type="button" className="m-action-card" onClick={() => (canEdit ? add('symptom') : go('Daily log'))}>
-          <Activity size={15} />Log Symptom
+          <span className="m-action-dot rose" aria-hidden="true"><Activity size={14} /></span>
+          Log Symptom
         </button>
         <button type="button" className="m-action-card" onClick={() => go('Care planner')}>
-          <CalendarDays size={15} />Set Reminder
+          <span className="m-action-dot peach" aria-hidden="true"><Bell size={14} /></span>
+          Set Reminder
         </button>
         <button type="button" className="m-action-card" onClick={() => go('Health reports')}>
-          <FileText size={15} />View Report
+          <span className="m-action-dot blue" aria-hidden="true"><ChartNoAxesCombined size={14} /></span>
+          View Report
         </button>
       </div>
 
@@ -645,6 +655,21 @@ function MobileAssistant({ p, entries, reminders, openEntry, openRem, add, go, c
 function MobilePlanner({ reminders, openRem, tick, state, canEdit, setModal }) {
   const [cat, setCat] = useState('All');
   const [showDone, setShowDone] = useState(false);
+  const [switches, setSwitches] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('lifelog-mobile-rem-toggles') || '{"Feeding":true,"Medication":true}');
+    } catch {
+      return { Feeding: true, Medication: true };
+    }
+  });
+
+  function toggleGroup(key) {
+    setSwitches((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try { localStorage.setItem('lifelog-mobile-rem-toggles', JSON.stringify(next)); } catch {}
+      return next;
+    });
+  }
 
   const catMatch = {
     All: () => true,
@@ -657,18 +682,17 @@ function MobilePlanner({ reminders, openRem, tick, state, canEdit, setModal }) {
     .filter((r) => r.done === showDone)
     .filter(catMatch[cat] || catMatch.All);
 
-  const catColour = {
-    Feeding: 'violet',
-    Medication: 'mint',
-    Vaccination: 'mint',
-    Appointment: 'blue',
-    Sleep: 'violet',
-    Task: 'blue',
-  };
+  const sections = [
+    { key: 'Feeding', label: 'Feeding Reminders', Icon: Milk, colour: 'violet', hasSwitch: true, list: rows.filter((r) => r.category === 'Feeding') },
+    { key: 'Medication', label: 'Medication Reminders', Icon: Pill, colour: 'mint', hasSwitch: true, list: rows.filter((r) => r.category === 'Medication') },
+    { key: 'Appointment', label: 'Appointments', Icon: CalendarDays, colour: 'blue', list: rows.filter((r) => r.category === 'Appointment') },
+    { key: 'Vaccination', label: 'Vaccinations', Icon: Syringe, colour: 'mint', list: rows.filter((r) => r.category === 'Vaccination') },
+    { key: 'Tasks', label: 'Caregiver Tasks', Icon: CheckSquare, colour: 'blue', list: rows.filter((r) => !['Feeding', 'Medication', 'Appointment', 'Vaccination'].includes(r.category)) },
+  ].filter((sec) => sec.list.length > 0 || (cat === 'All' && !showDone && sec.hasSwitch));
 
   return (
     <div className="m-screen-stack">
-      <div className="spread">
+      <div className="m-subscreen-head">
         <h1 className="m-screen-title">Reminders &amp; Care Planner</h1>
         {canEdit && (
           <button
@@ -689,7 +713,7 @@ function MobilePlanner({ reminders, openRem, tick, state, canEdit, setModal }) {
             type="button"
             aria-pressed={cat === c}
             className={cat === c ? 'm-filter-chip active' : 'm-filter-chip'}
-            onClick={() => setCat(c)}
+            onClick={() => { setCat(c); setShowDone(false); }}
           >
             {c}
           </button>
@@ -700,33 +724,64 @@ function MobilePlanner({ reminders, openRem, tick, state, canEdit, setModal }) {
           className={showDone ? 'm-filter-chip active' : 'm-filter-chip'}
           onClick={() => setShowDone(!showDone)}
         >
-          {showDone ? 'Showing Completed' : 'Completed'}
+          {showDone ? 'Done' : 'History'}
         </button>
       </div>
 
-      {rows.length ? (
+      {sections.length ? (
         <div className="m-card-list">
-          {rows.map((r) => {
-            const claimant = state.members.find((person) => person.id === r.claimedBy);
-            const due = !r.done && Date.parse(r.due) <= tick;
+          {sections.map((sec) => {
+            const SecIcon = sec.Icon;
+            const enabled = switches[sec.key] !== false;
             return (
-              <button key={r.id} type="button" className="m-rem-card" onClick={() => openRem(r)}>
-                <span className={'m-tile-ic ' + (catColour[r.category] || 'violet')} aria-hidden="true">
-                  {r.category === 'Feeding' ? <Milk size={16} /> : r.category === 'Vaccination' ? <Syringe size={16} /> : r.category === 'Medication' ? <Pill size={16} /> : <CalendarDays size={16} />}
-                </span>
-                <span className="m-rem-copy">
-                  <small>{r.category} Reminder</small>
-                  <strong>{r.title}</strong>
-                  <span>{dateLabel(r.due)} · {clock(r.due)}{claimant ? ` · ${claimant.name}` : ''}</span>
-                </span>
-                {due && <span className="m-due-dot">Due</span>}
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
+              <section key={sec.key} className="m-planner-group">
+                <div className="m-group-head">
+                  <span className={'m-tile-ic ' + sec.colour + ' m-tile-sm'} aria-hidden="true">
+                    <SecIcon size={14} />
+                  </span>
+                  <h2>{sec.label}</h2>
+                  {sec.hasSwitch && (
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={enabled}
+                      aria-label={`Toggle ${sec.label}`}
+                      className={enabled ? 'm-switch on' : 'm-switch'}
+                      onClick={() => toggleGroup(sec.key)}
+                    >
+                      <span />
+                    </button>
+                  )}
+                </div>
+
+                {sec.list.length ? sec.list.map((r) => {
+                  const claimant = state.members.find((person) => person.id === r.claimedBy);
+                  const due = !r.done && Date.parse(r.due) <= tick;
+                  const isTask = sec.key === 'Tasks';
+                  return (
+                    <button key={r.id} type="button" className="m-group-row" onClick={() => openRem(r)}>
+                      {isTask && (
+                        <span className={r.done ? 'm-task-check done' : 'm-task-check'} aria-hidden="true">
+                          {r.done ? <CheckSquare size={16} /> : <Square size={16} />}
+                        </span>
+                      )}
+                      <span className="m-rem-copy">
+                        <strong>{r.title}</strong>
+                        <span>{dateLabel(r.due)}, {clock(r.due)}{claimant ? ` · ${claimant.name}` : ''}</span>
+                      </span>
+                      {due && <span className="m-due-dot">Due</span>}
+                      <ChevronRight size={15} aria-hidden="true" />
+                    </button>
+                  );
+                }) : (
+                  <p className="m-group-empty">No {sec.key.toLowerCase()} reminders scheduled.</p>
+                )}
+              </section>
             );
           })}
         </div>
       ) : (
-        <Empty>No {showDone ? 'completed' : 'upcoming'} reminders in {cat}.</Empty>
+        <Empty>No {showDone ? 'completed' : 'upcoming'} reminders.</Empty>
       )}
     </div>
   );
@@ -797,9 +852,14 @@ function MobileReport({ p, entries }) {
 
   return (
     <div className="m-screen-stack">
-      <h1 className="m-screen-title">{firstName}’s Health Summary</h1>
+      <div className="m-subscreen-head">
+        <h1 className="m-screen-title">{firstName}’s Health Summary</h1>
+        <button type="button" className="iconbtn" aria-label="Export health report PDF" disabled={busy} onClick={exportPdf}>
+          <Download size={17} />
+        </button>
+      </div>
 
-      <div className="m-filter-row" role="group" aria-label="Report period">
+      <div className="m-filter-row center" role="group" aria-label="Report period">
         {[['7', 'This week'], ['30', 'This month'], ['all', 'All time']].map(([val, label]) => (
           <button
             key={val}
@@ -818,11 +878,12 @@ function MobileReport({ p, entries }) {
           <span className="m-tile-ic violet" aria-hidden="true"><Milk size={17} /></span>
           <div className="m-sum-copy">
             <strong>Feeding</strong>
-            <small>{feeds.length ? `Avg. ${avgFeed} mL per feed · ${feeds.length} feeds logged` : 'No bottle feeds recorded in period'}</small>
+            <small>{feeds.length ? `Avg. ${avgFeed} mL per feed · ${feeds.length} feeds` : 'No bottle feeds in period'}</small>
           </div>
           <div className="m-mini-bars" aria-hidden="true">
             <i style={{ height: '55%' }} /><i style={{ height: '75%' }} /><i style={{ height: '90%' }} /><i style={{ height: '68%' }} />
           </div>
+          <ChevronRight size={15} aria-hidden="true" />
         </div>
 
         <div className="m-sum-card">
@@ -834,6 +895,7 @@ function MobileReport({ p, entries }) {
           <div className="m-mini-bars mint" aria-hidden="true">
             <i style={{ height: '50%' }} /><i style={{ height: '65%' }} /><i style={{ height: '80%' }} /><i style={{ height: '95%' }} />
           </div>
+          <ChevronRight size={15} aria-hidden="true" />
         </div>
 
         <div className="m-sum-card">
@@ -842,14 +904,16 @@ function MobileReport({ p, entries }) {
             <strong>Symptoms</strong>
             <small>{symptoms.length ? `${symptoms.length} observed` : 'No concerning patterns'}</small>
           </div>
+          <ChevronRight size={15} aria-hidden="true" />
         </div>
 
         <div className="m-sum-card">
           <span className="m-tile-ic peach" aria-hidden="true"><Flag size={17} /></span>
           <div className="m-sum-copy">
             <strong>Milestones</strong>
-            <small>{milestones.length ? `${milestones.length} recorded moments` : `Stage: ${profileInfo(p).stage}`}</small>
+            <small>{milestones.length ? `${milestones.length} recorded moments` : `Stage: ${profileInfo(p).stage} · Age-aligned`}</small>
           </div>
+          <ChevronRight size={15} aria-hidden="true" />
         </div>
       </div>
 
@@ -1114,7 +1178,7 @@ export default function MobileApp() {
       <header className="m-header">
         {isHome ? (
           <div className="m-brand">
-            <img src="./icon.svg" width="28" height="28" alt="" />
+            <img src="./icon.svg" width="26" height="26" alt="" />
             <span>LifeLog</span>
           </div>
         ) : (
@@ -1124,9 +1188,6 @@ export default function MobileApp() {
         )}
 
         <div className="m-header-actions">
-          <button type="button" className="m-pill-btn" onClick={() => setModal({ kind: 'switch' })}>
-            {p.name.split(' ')[0]}
-          </button>
           <button type="button" className="iconbtn" onClick={() => setDark(!dark)} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}>
             {dark ? <Sun size={17} /> : <Moon size={17} />}
           </button>

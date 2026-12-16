@@ -199,7 +199,9 @@ function DeviceFrame({ device, route, reloadKey, scaleDesktop, scaleMobile, labe
 }
 
 export default function DeviceSimulator({ go }) {
-  const [mode, setMode] = useState('both');
+  const [mode, setMode] = useState(() => (
+    typeof window !== 'undefined' && window.innerWidth >= 1100 ? 'showcase' : 'both'
+  ));
   const [simRoute, setSimRoute] = useState('Overview');
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -330,7 +332,7 @@ export default function DeviceSimulator({ go }) {
                 device={DEVICES.iphone}
                 route={screen.route}
                 reloadKey={reloadKey}
-                scaleDesktop={0.48}
+                scaleDesktop={0.37}
                 scaleMobile={0.54}
                 labelBelow={screen}
               />
