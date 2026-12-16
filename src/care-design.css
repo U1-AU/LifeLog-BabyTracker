@@ -1,0 +1,51 @@
+/* Shared visual tokens for the workspace and dedicated mobile build. */
+:root {
+  --bg: #f4f2fa;
+  --paper: #fff;
+  --ink: #211a35;
+  --sub: #585169;
+  --soft: #585169;
+  --muted: #655e77;
+  --border: #e5dff0;
+  --line: #e5dff0;
+  --accent: #6335b0;
+  --tint: #f0e7ff;
+  --violet: #eee3ff;
+  --mint: #dff5ec;
+  --blue: #e4effd;
+  --peach: #fff0de;
+  --rose: #fce6ef;
+  --rail: #fbf9ff;
+  --shadow: 0 1px 2px #25153d0b, 0 8px 22px #48316a0a;
+  --control-radius: 12px;
+  --panel-radius: 19px;
+  color-scheme: light;
+}
+:root[data-theme=dark] {
+  --bg: #1b1727;
+  --paper: #262034;
+  --ink: #f8f3ff;
+  --sub: #d2c6e0;
+  --soft: #d2c6e0;
+  --muted: #c4b8d2;
+  --border: #453752;
+  --line: #453752;
+  --accent: #d6baff;
+  --tint: #37274f;
+  --violet: #3b2a53;
+  --mint: #24453d;
+  --blue: #283d57;
+  --peach: #49362d;
+  --rose: #4c2a40;
+  --rail: #221b30;
+  --shadow: 0 1px 2px #0003, 0 8px 22px #0002;
+  color-scheme: dark;
+}
+body {background:var(--bg);color:var(--ink)}
+body::before,body::after {content:none}
+:where(button,a,input,select,textarea):focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+:where(.card,.profileChoice,.btn) {border-color:var(--border)}
+.card {background:var(--paper);border-radius:var(--panel-radius);box-shadow:var(--shadow)}
+:where(.primary,.m-primary-cta) {background:#6b3cba;color:#fff}
+:root[data-theme=dark] :where(.primary,.m-primary-cta) {color:#fff}
+@media print {body {background:#fff}}

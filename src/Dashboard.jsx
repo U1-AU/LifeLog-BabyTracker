@@ -271,20 +271,19 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
     product:lastBottle.bottle?.label||lastBottle.formula?.label,scoops:lastBottle.bottle?.scoops,
     formula:lastBottle.formula,detail:lastBottle.detail}):add('feed');
   return <>
-  <LocalTimeWeather/>
-  {!prenatal&&<Priorities {...{lastFeed,timer,next,tick,openEntry,openRem,go}}/>}
   <div className="today-layout">
     <div className="today-main">
+    <Hero p={p} entries={entries} go={go}/>
     {canEdit&&<div className="today-quick" role="group" aria-label="Quick care actions">
         {prenatal?<><button onClick={()=>add('note')}><Tile type="note"/>Add a note</button><button onClick={()=>go('Pregnancy studio')}><Tile type="kick"/>Track movement</button></>:
           <><button onClick={repeat}><Tile type="feed"/>{lastBottle?'Repeat bottle':'Log bottle'}</button><button onClick={()=>add('nappy')}><Tile type="nappy"/>Log nappy</button><button onClick={()=>go('Sleep tracker')}><Tile type="sleep"/>Time sleep</button></>}
     </div>}
-    <Hero p={p} entries={entries} go={go}/>
     <button type="button" className="guidance-banner" onClick={()=>go(prenatal?'Pregnancy studio':'Growth & profile')}>
       <span className="guidance-ic" aria-hidden="true"><Sparkles size={16}/></span>
       <span className="guidance-copy"><strong>Age-based guidance active</strong><small>{profileInfo(p).stage} care insights tailored for {profileInfo(p).age}</small></span>
       <ChevronRight size={16} aria-hidden="true"/>
     </button>
+    {!prenatal&&<Priorities {...{lastFeed,timer,next,tick,openEntry,openRem,go}}/>}
     {!prenatal&&<CareRhythmStrip p={p} entries={today} day={day} tick={tick} openEntry={openEntry} add={add} canEdit={canEdit}/>}
     {!prenatal&&<section className="today-snapshot"><div className="sectionhead"><h2>Day at a glance</h2><DatePick value={day} onChange={setDay}/></div><Stats entries={today} allEntries={entries} day={day} open={filterLog}/></section>}
     <section className="card today-activity">
@@ -295,15 +294,16 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
     </section>
     </div>
     <div className="today-followup">
-    <ParentBabyCheckin p={p} canEdit={canEdit} setModal={setModal} go={go}/>
     {!prenatal&&<Handoff key={p.id} {...{p,state,entries,reminders,openEntry,openRem,go,tick,refresh,toast,mutate}}/>}
     {prenatal&&<section className="card"><h2>Care planner</h2><PlannerRows rows={reminders.filter(r=>!r.done).slice(0,3)} onOpen={openRem}/></section>}
+    <ParentBabyCheckin p={p} canEdit={canEdit} setModal={setModal} go={go}/>
     <section className="today-tools">
       <button onClick={()=>go('LifeLog assistant')}><Tile icon={Sparkles} colour="violet"/><span><strong>LifeLog assistant</strong><small>Ask about the latest care records</small></span><ArrowRight size={16}/></button>
       <button onClick={()=>go('Sleep sounds')}><Tile icon={MoonStar} colour="blue"/><span><strong>Sleep sounds</strong><small>White noise, rain and a lullaby</small></span><ArrowRight size={16}/></button>
       <button onClick={()=>go('Feeding lab')}><Tile icon={ScanLine} colour="mint"/><span><strong>Feeding lab</strong><small>Scan a formula label or bottle</small></span><ArrowRight size={16}/></button>
       <a className="today-tool-link" href="/LifeLog-Presentation.mp4" download="LifeLog-Presentation.mp4"><Tile icon={Download} colour="peach"/><span><strong>Download demo video</strong><small>Narrated 720p MP4 walkthrough (3.6 MB)</small></span><Download size={16}/></a>
     </section>
+    <details className="today-utilities"><summary>Local time and weather</summary><LocalTimeWeather/></details>
     </div>
   </div></>;
 }

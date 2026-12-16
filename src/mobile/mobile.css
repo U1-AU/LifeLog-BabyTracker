@@ -944,3 +944,20 @@
 .m-toast {
   bottom: calc(82px + env(safe-area-inset-bottom, 0px));
 }
+
+/* Device preview and standalone mobile screen treatments. */
+:root .m-shell {background:var(--bg);color:var(--ink)}
+:root .m-header,:root .m-tabbar {background:var(--paper);border-color:var(--border)}
+.m-main {padding-inline:clamp(12px,4vw,20px)}
+.m-screen-stack {gap:12px}
+.m-h1,.m-screen-title {letter-spacing:-.035em}
+:root .m-child-card {background:var(--tint);border-color:var(--border);box-shadow:var(--shadow)}
+:root .m-next-card {background:var(--violet);color:var(--ink);border-color:var(--border)}
+:root .m-mini-card,:root .m-sleep-card,:root .m-info-card,
+:root .m-chart-card,:root .m-planner-group,:root .m-sum-card,:root .m-doctor-card,
+:root .m-tool-card,:root .m-rail-row {background:var(--paper);color:var(--ink);border-color:var(--border);box-shadow:var(--shadow)}
+:root .m-primary-cta {background:linear-gradient(150deg,#8050ce,#6531b2);color:white}
+:root .m-tab.active {color:var(--accent);background:var(--tint)}
+:root .m-filter-chip.active,:root .m-stage-pill.active {background:var(--tint);color:var(--accent);border-color:var(--border)}
+:root .m-q-bubble {background:var(--tint);color:var(--ink)}
+:root .m-a-bubble {background:var(--paper);color:var(--ink);border-color:var(--border)}

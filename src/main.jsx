@@ -12,6 +12,8 @@ import './interface.css';
 import './lifelog.css';
 import './studios.css';
 import './aurora-ui.css';
+import './care-design.css';
+import './workspace-design.css';
 import {useReminderAlerts} from './reminderAlerts.js';
 import {mobileDestinations,navigation,pageFor,pageFromHash} from './navigation.js';
 import {clearPendingActions,enqueuePendingAction,flushPendingActions,listPendingActions} from './offlineQueue.js';
@@ -138,11 +140,6 @@ function App(){
    <button ref={menuButton} className="mobilemenu iconbtn" aria-label="Open menu" aria-controls="workspace-navigation" aria-expanded={drawer} onClick={()=>setDrawer(true)}><Menu size={21}/></button>
    <div className="mobile-brand"><img src="/icon.svg" alt=""/><strong>LifeLog</strong></div>
    <button className="top-profile" onClick={()=>setModal({kind:'switch'})}><Avatar id={p.avatar||(p.kind==='pregnancy'?'moon':'bear')}/><span>{p.name}</span><ChevronsUpDown size={13}/></button>
-   <div className="top-shortcuts" aria-label="Quick shortcuts">
-     <button type="button" className="top-pill top-pill-mint" onClick={()=>canEdit?add(p.kind==='pregnancy'?'note':'feed'):go('Daily log')}>{p.kind==='pregnancy'?'Quick note':'Quick bottle'}</button>
-     <button type="button" className="top-pill top-pill-blue" onClick={()=>go('Baby catalogue')}>Chemist Warehouse</button>
-     <button type="button" className="top-pill top-pill-violet" onClick={()=>go('LifeLog assistant')}>Calm AI helper</button>
-   </div>
    <span className="demo"><i/> Fictional demo</span>
    <button className="iconbtn" onClick={()=>setDark(!dark)} aria-label={dark?'Switch to light mode':'Switch to dark mode'}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button>
    <button className="iconbtn bell" aria-label="Open reminders" onClick={()=>go('Care planner')}><Bell size={18}/>{due.length>0&&<i/>}</button>

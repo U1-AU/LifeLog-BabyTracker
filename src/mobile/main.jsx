@@ -7,6 +7,7 @@ import '../care-tools.css';
 import '../studios.css';
 import '../aurora-ui.css';
 import './mobile.css';
+import '../care-design.css';
 import MobileApp from './MobileApp.jsx';
 
 createRoot(document.getElementById('root')).render(<MobileApp />);
