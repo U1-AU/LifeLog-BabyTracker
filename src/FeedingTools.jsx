@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {ArrowUpRight, Clock3, Milk, RefreshCw, ScanBarcode, Search, ShoppingBag, Watch} from 'lucide-react';
+import {ArrowUpRight, Clock3, Download, Laptop, Milk, RefreshCw, ScanBarcode, Search, ShoppingBag, Smartphone, Tablet, Watch} from 'lucide-react';
 import {AsyncForm, BottleFields, bottleFields, DatePick, Tile} from './ui.jsx';
 import {clock, deviceTime, localDay} from './domain.js';
 import {measure, nutrients, nutritionFor, nutritionSummary, products} from './feeding.js';
@@ -397,13 +397,62 @@ export function Catalogue({state}) {
 }
 
 export function Devices() {
-  return <section className="card stack device-card">
-    <div className="spread">
-      <div className="control-label"><Tile icon={Watch} colour="blue"/><div><h2>Owlet Dream Sock</h2><small className="contextline">Nursery wearable status</small></div></div>
-      <span className="pill">Not connected</span>
-    </div>
-    <p>Account linking is unavailable in this build. Open Owlet’s official app for readings and notifications.</p>
-    <p className="contextline">Observations and care notes can still be logged manually inside Hazel’s daily timeline without connecting external cloud accounts.</p>
-    <a className="btn" href="https://support.owletcare.com/hc/en-us/articles/36307322862093-Owlet360-FAQ" rel="noreferrer" target="_blank">Owlet support <ArrowUpRight size={15}/></a>
-  </section>;
+  const [canInstall, setCanInstall] = useState(() => Boolean(typeof window !== 'undefined' && window.__lifelogInstallPrompt));
+  const [installNote, setInstallNote] = useState('');
+  useEffect(() => {
+    const sync = () => setCanInstall(Boolean(window.__lifelogInstallPrompt));
+    window.addEventListener('lifelog-install-ready', sync);
+    return () => window.removeEventListener('lifelog-install-ready', sync);
+  }, []);
+  async function installApp() {
+    const promptEvent = window.__lifelogInstallPrompt;
+    if (!promptEvent) return;
+    promptEvent.prompt();
+    const res = await promptEvent.userChoice.catch(() => ({outcome: 'dismissed'}));
+    window.__lifelogInstallPrompt = null;
+    setCanInstall(false);
+    setInstallNote(res?.outcome === 'accepted' ? 'LifeLog installed as a standalone app.' : 'Install dismissed — you can install anytime from your browser menu.');
+  }
+  return <div className="stack">
+    <section className="card stack device-card">
+      <div className="spread">
+        <div className="control-label"><Tile icon={Watch} colour="blue"/><div><h2>Owlet Dream Sock</h2><small className="contextline">Nursery wearable status</small></div></div>
+        <span className="pill">Not connected</span>
+      </div>
+      <p>Account linking is unavailable in this build. Open Owlet’s official app for readings and notifications.</p>
+      <p className="contextline">Observations and care notes can still be logged manually inside Hazel’s daily timeline without connecting external cloud accounts.</p>
+      <a className="btn" href="https://support.owletcare.com/hc/en-us/articles/36307322862093-Owlet360-FAQ" rel="noreferrer" target="_blank">Owlet support <ArrowUpRight size={15}/></a>
+    </section>
+
+    <section className="card stack">
+      <div className="spread">
+        <div className="control-label">
+          <Tile icon={Smartphone} colour="violet"/>
+          <div>
+            <h2>Install LifeLog on iPhone, iPad, Android &amp; PC</h2>
+            <p className="contextline">Responsive standalone PWA, Electron PC wrapper &amp; Capacitor native configs</p>
+          </div>
+        </div>
+        <div className="wrap">
+          {canInstall && <button type="button" className="primary" onClick={installApp}><Download size={15}/>Install LifeLog App</button>}
+          <a className="btn" href="/LifeLog-Presentation.mp4" download="LifeLog-Presentation.mp4"><Download size={14}/>Download demo video (MP4)</a>
+        </div>
+      </div>
+      {installNote && <p className="contextline" role="status">{installNote}</p>}
+      <div className="platform-grid">
+        <article className="platform-card">
+          <div className="control-label"><Tile icon={Smartphone} colour="rose"/><div><h3>iPhone &amp; iPad</h3><small className="contextline">iOS / iPadOS App</small></div></div>
+          <p className="contextline">Open in Safari, tap Share → <strong>Add to Home Screen</strong> for the full-screen icon app, or open the Capacitor iOS workspace with Xcode on macOS.</p>
+        </article>
+        <article className="platform-card">
+          <div className="control-label"><Tile icon={Tablet} colour="mint"/><div><h3>Android Phone &amp; Tablet</h3><small className="contextline">Android App &amp; Adaptive Icon</small></div></div>
+          <p className="contextline">Tap <strong>Install App</strong> in Chrome / Edge (or menu → Install app), or sync the Capacitor Android project with Android Studio.</p>
+        </article>
+        <article className="platform-card">
+          <div className="control-label"><Tile icon={Laptop} colour="blue"/><div><h3>Windows, Mac &amp; Linux PC</h3><small className="contextline">Desktop App &amp; Electron</small></div></div>
+          <p className="contextline">Click the browser address bar Install icon, or run <code>npm run desktop</code> for the dedicated desktop Electron window.</p>
+        </article>
+      </div>
+    </section>
+  </div>;
 }

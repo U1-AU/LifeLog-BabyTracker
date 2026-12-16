@@ -1,1 +1,26 @@
-{"name":"LifeLog — Private Family Care","short_name":"LifeLog","start_url":"/","display":"standalone","background_color":"#f8f7fb","theme_color":"#7952c8","icons":[{"src":"/icon.svg","type":"image/svg+xml","sizes":"any"}]}
+{
+  "id": "/",
+  "name": "LifeLog · Private Family Care",
+  "short_name": "LifeLog",
+  "description": "Security-first Australian pregnancy and child care workspace across iPhone, iPad, Android and PC.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#f8f7fb",
+  "theme_color": "#7952c8",
+  "categories": ["medical", "lifestyle", "kids"],
+  "icons": [
+    { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any" },
+    { "src": "/icons/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Today Overview", "short_name": "Today", "url": "/#Overview", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Pregnancy Studio", "short_name": "Pregnancy", "url": "/#Pregnancy%20studio", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Sleep Tracker", "short_name": "Sleep", "url": "/#Sleep%20tracker", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Health Visits", "short_name": "Visits", "url": "/#Health%20visits", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

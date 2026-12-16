@@ -15,7 +15,8 @@ import './aurora-ui.css';
 import {useReminderAlerts} from './reminderAlerts.js';
 import {mobileDestinations,navigation,pageFor,pageFromHash} from './navigation.js';
 import {clearPendingActions,enqueuePendingAction,flushPendingActions,listPendingActions} from './offlineQueue.js';
-const navTones={Overview:'mint','Daily log':'violet','Growth & profile':'peach','Care planner':'blue','Health visits':'rose','Feeding lab':'mint','Sleep tracker':'violet','Sleep sounds':'blue','Baby catalogue':'mint','Connected devices':'blue','Pregnancy studio':'rose','LifeLog assistant':'violet','Health reports':'peach','Care team':'mint'};
+const navTones={Overview:'mint','Daily log':'violet','Growth & profile':'peach','Care planner':'blue','Health visits':'rose','Feeding lab':'mint','Sleep tracker':'violet','Sleep sounds':'blue','Baby catalogue':'mint','Connected devices':'blue','Pregnancy studio':'rose','LifeLog assistant':'violet','Health reports':'peach','Care team':'mint','iPhone & Android sim':'violet'};
+const simDevice=typeof location!=='undefined'?new URLSearchParams(location.search).get('sim'):'';
 function Sidebar({drawer,mobile,profile,info,page,go,setModal,state,close}){
  return <aside id="workspace-navigation" inert={mobile&&!drawer} className={drawer?'side show':'side'}>
    {mobile&&drawer&&<button className="rail-close iconbtn" aria-label="Close workspace menu" onClick={close}><X size={18}/></button>}
@@ -23,11 +24,11 @@ function Sidebar({drawer,mobile,profile,info,page,go,setModal,state,close}){
    <button className="profileSelect" onClick={()=>setModal({kind:'switch'})}>
      <Avatar id={profile.avatar || (profile.kind==='pregnancy'?'moon':'bear')}/><span><strong>{profile.name}</strong><small>{info.age} · {info.stage}</small></span><ChevronsUpDown size={15}/>
    </button>
-   <nav aria-label="Workspace">{navigation.map(({label,pages})=><div key={label}><h3>{label}</h3>
+   <nav aria-label="Workspace">{navigation.filter(({label})=>!simDevice||label!=='Device previews').map(({label,pages})=><div key={label}><h3>{label}</h3>
      {pages.map(({id,icon:Icon})=><button key={id} aria-current={page===id?'page':undefined}
        className={page===id?'nav active':'nav'} onClick={()=>go(id)}>
        <span className={'nav-ic '+(navTones[id]||'violet')} aria-hidden="true"><Icon size={15}/></span>
-       <span>{id}</span>{id==='LifeLog assistant'&&<span className="ai">AI</span>}
+       <span>{id}</span>{id==='LifeLog assistant'&&<span className="ai">AI</span>}{id==='iPhone & Android sim'&&<span className="ai sim-pill">LIVE</span>}
      </button>)}
    </div>)}</nav>
    <div className="sidebottom">
@@ -108,6 +109,7 @@ function App(){
  const enter=async(code)=>{await api(code?'login':'demo',code?{code}:{});sessionStorage.setItem('lifelog-returning','1');const s=await refresh();await syncOffline(s.csrf);};
  useEffect(()=>{refresh().then(s=>syncOffline(s.csrf)).catch(async e=>{if(e.status===401){if(location.protocol==='https:'||sessionStorage.getItem('lifelog-returning'))setLocked(true);else try{await enter();}catch(e){setError(e.message);}}else setError(e.message);});},[]);
  useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';localStorage.setItem('lifelog-theme',dark?'dark':'light');},[dark]);
+ useEffect(()=>{const onStorage=e=>{if(e.key==='lifelog-theme')setDark(e.newValue==='dark');};window.addEventListener('storage',onStorage);return()=>window.removeEventListener('storage',onStorage);},[]);
  useEffect(()=>{const t=setInterval(()=>setTick(Date.now()),5000);const h=()=>{setPage(pageFromHash(location.hash));setModal(null);setDrawer(false);};window.addEventListener('hashchange',h);return()=>{clearInterval(t);window.removeEventListener('hashchange',h);};},[]);
  useEffect(()=>{
    if(!state)return;
@@ -164,3 +166,16 @@ function App(){
  }}>Undo</button>}</div>}</div>;
 }
 createRoot(document.getElementById('root')).render(<App/>);
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    window.__lifelogInstallPrompt = event;
+    window.dispatchEvent(new Event('lifelog-install-ready'));
+  });
+  if (!navigator.webdriver && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
+}

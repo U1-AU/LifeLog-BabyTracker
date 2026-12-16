@@ -9,6 +9,7 @@ import HealthVisits from './HealthVisits.jsx';
 import SleepTracker from './SleepTracker.jsx';
 import ReminderSettings from './ReminderSettings.jsx';
 import Timeline from './Timeline.jsx';
+import DeviceSimulator from './DeviceSimulator.jsx';
 const stageGuide={Pregnancy:'Keep your appointment questions and movement observations together.',Newborn:'Keep feeds, sleep, nappy changes and health visits together for your newborn check-ups.',Baby:'Record new skills, feeding changes and measurements as your baby grows.',Toddler:'Capture first words, play and everyday routines to share at care visits.',Child:'Keep school milestones, health appointments and activity notes in one place.',Teen:'Discuss privacy and consent together before adding adolescent care notes.',Adult:'Review consent and access with the adult before continuing a shared record.'};
 function GrowthChart({points,min,max,onSelect,current,metric}){
   const fillId=useId();
@@ -50,10 +51,18 @@ function Growth({p,entries,canEdit,add}){
     x:elapsed>0?45+525*(Date.parse(entry.at)-start)/elapsed:307,
     y:163-132*(entry.value-min)/(max-min),entry,
   }));
+  const latestWeight=entries.find(e=>e.type==='weight');
+  const latestHeight=entries.find(e=>e.type==='height');
   return <div className="stack">
     <section className="card growth-overview">
-      <Avatar id={p.avatar||(p.kind==='pregnancy'?'moon':'bear')}/>
-      <div><small className="eyedate">{info.stage}</small><h2>{p.name}</h2><p className="contextline">{info.age} · {p.kind==='pregnancy'?'Due':'Born'} {dateLabel(p.date)}</p></div>
+      <div className="growth-hero-main">
+        <Avatar id={p.avatar||(p.kind==='pregnancy'?'moon':'bear')}/>
+        <div><span className="pill">{info.stage}</span><h2>{p.name}</h2><p className="contextline">{info.age} · {p.kind==='pregnancy'?'Due':'Born'} {dateLabel(p.date)}</p></div>
+      </div>
+      {(latestWeight||latestHeight)&&<div className="growth-kpis">
+        {latestWeight&&<div className="growth-kpi kpi-mint"><small>Latest weight</small><strong>{latestWeight.value} kg</strong></div>}
+        {latestHeight&&<div className="growth-kpi kpi-blue"><small>Latest height</small><strong>{latestHeight.value} cm</strong></div>}
+      </div>}
     </section>
     <section className="card stack growth-panel">
       <div className="spread"><SectionHeading icon={Footprints} title="Growth chart"/>
@@ -67,7 +76,7 @@ function Growth({p,entries,canEdit,add}){
       </>:<Empty>Record a measurement to start this chart.</Empty>}
       {canEdit&&<button className="btn" onClick={()=>add(metric)}><Plus size={15}/>Add measurement</button>}
     </section>
-    <section className="card stack"><h2>{info.stage} care</h2><p>{stageGuide[info.stage]}</p>
+    <section className="card stack growth-care-card"><h2>{info.stage} care</h2><p>{stageGuide[info.stage]}</p>
       <p className="contextline">Age determines the stage shown. Growth values come from dated measurements. A clinician can assess development and interpret growth.</p>
       <a href={p.kind==='pregnancy'?guides.pregnancy:guides.parent} rel="noreferrer" target="_blank" className="link">Australian family guidance <ArrowUpRight size={14}/></a>
     </section>
@@ -88,9 +97,10 @@ function Planner({reminders,openRem,tick,state}){
     acc[row.done?'complete':'upcoming']++;
     return acc;
   },{upcoming:0,complete:0});
+  const dueCount=reminders.filter(r=>!r.done&&Date.parse(r.due)<=tick).length;
   return <section className="card stack planner-panel">
     <div className="spread">
-      <SectionHeading icon={Bell} title="Family reminders"/>
+      <SectionHeading icon={Bell} title="Family reminders">{dueCount>0&&<span className="pill planner-due">{dueCount} due</span>}</SectionHeading>
       <div className="seg" role="group" aria-label="Reminder status">
         <button className={!done?'sel':''} aria-pressed={!done} onClick={()=>setDone(false)}>Upcoming <span aria-hidden="true">{counts.upcoming}</span></button>
         <button className={done?'sel':''} aria-pressed={done} onClick={()=>setDone(true)}>Completed <span aria-hidden="true">{counts.complete}</span></button>
@@ -101,9 +111,10 @@ function Planner({reminders,openRem,tick,state}){
       {rows.map(reminder=>{
         const claimant=state.members.find(person=>person.id===reminder.claimedBy);
         const due=!reminder.done&&Date.parse(reminder.due)<=tick;
-        return <button className="profileChoice planner-item" onClick={()=>openRem(reminder)} key={reminder.id}>
+        const catSlug=(reminder.category||'task').toLowerCase();
+        return <button className={'profileChoice planner-item planner-cat-'+catSlug} onClick={()=>openRem(reminder)} key={reminder.id}>
           <Tile icon={reminder.done?Check:Bell} colour={reminder.done?'mint':'violet'}/>
-          <span><strong>{reminder.title}</strong><small>{dateLabel(reminder.due)} · {clock(reminder.due)} · {claimant?'Claimed by '+claimant.name:reminder.assignee}</small></span>
+          <span><strong>{reminder.title}</strong><small>{reminder.category} · {dateLabel(reminder.due)} · {clock(reminder.due)} · {claimant?'Claimed by '+claimant.name:reminder.assignee}</small></span>
           {due&&<span className="pill planner-due">Due</span>}
           <ChevronRight size={16}/>
         </button>;
@@ -142,9 +153,9 @@ function Assistant({p,entries,reminders,openEntry,openRem}){
   }
   useEffect(()=>{if(chat.length)end.current?.scrollIntoView({block:'nearest'});},[chat]);
   return <section className="card stack assistant">
-    <div className="market-banner"><Tile icon={Sparkles} colour="violet" size={24}/><h2>Ask about {p.name.split(' ')[0]}’s care</h2><p>Look up a logged feed, recap the week or find an Australian health resource.</p></div>
+    <div className="market-banner assistant-hero"><span className="ai-orb" aria-hidden="true"><Sparkles size={22}/></span><h2>Ask about {p.name.split(' ')[0]}’s care</h2><p>Look up a logged feed, recap the week or find an Australian health resource.</p></div>
     <CalmBreathBubble/>
-    <div className="assistant-prompts" role="group" aria-label="Suggested questions">{['Summarise today’s log','When was the last feed?','Summarise sleep in the last 7 days','Help me prepare for a visit','I feel overwhelmed'].map(prompt=><button key={prompt} className="btn" onClick={()=>submit(prompt)}>{prompt}</button>)}</div>
+    <div className="assistant-prompts" role="group" aria-label="Suggested questions">{['Summarise today’s log','When was the last feed?','Summarise sleep in the last 7 days','Help me prepare for a visit','I feel overwhelmed'].map(prompt=><button key={prompt} className="btn assistant-prompt-chip" onClick={()=>submit(prompt)}>{prompt}</button>)}</div>
     <div className="chat" aria-live="polite">{chat.map((message,i)=>{
       const records=(message.recordIds||[]).map(id=>entries.find(row=>row.id===id)).filter(Boolean);
       const reminder=reminders.find(row=>row.id===message.reminderId);
@@ -205,9 +216,9 @@ function Privacy({setModal,owner}){
   }
   return <div className="stack">
     <section className="card stack privacy-panel">
-      <SectionHeading icon={ShieldCheck} colour="mint" title="Workspace protection"/>
+      <div className="spread"><SectionHeading icon={ShieldCheck} colour="mint" title="Workspace protection"/><span className="pill linked-badge">AES-256-GCM Active</span></div>
       <div className="protection-grid">{protections.map(([Icon,title,description])=>
-        <div key={title}><Tile icon={Icon} colour="mint"/><h3>{title}</h3><p>{description}</p></div>
+        <div className="protection-card" key={title}><Tile icon={Icon} colour="mint"/><h3>{title}</h3><p>{description}</p></div>
       )}</div>
     </section>
     <section className="card stack">
@@ -230,4 +241,4 @@ function Privacy({setModal,owner}){
     </section>
   </div>;
 }
-export default function Pages(props){const Page={'Daily log':Timeline,'Growth & profile':Growth,'Care planner':Planner,'Pregnancy studio':Pregnancy,'Health reports':Report,'LifeLog assistant':Assistant,'Care team':Team,'Privacy & access':Privacy,'Feeding lab':FeedingLab,'Baby catalogue':Catalogue,'Connected devices':Devices,'Sleep tracker':SleepTracker,'Sleep sounds':SleepSounds,'Health visits':HealthVisits}[props.page];if(props.page==='Care planner')return <div className="stack"><Planner {...props}/><ReminderSettings alerts={props.alerts}/></div>;return Page?<Page {...props}/>:null;}
+export default function Pages(props){const Page={'Daily log':Timeline,'Growth & profile':Growth,'Care planner':Planner,'Pregnancy studio':Pregnancy,'Health reports':Report,'LifeLog assistant':Assistant,'Care team':Team,'Privacy & access':Privacy,'Feeding lab':FeedingLab,'Baby catalogue':Catalogue,'Connected devices':Devices,'Sleep tracker':SleepTracker,'Sleep sounds':SleepSounds,'Health visits':HealthVisits,'iPhone & Android sim':DeviceSimulator}[props.page];if(props.page==='Care planner')return <div className="stack"><Planner {...props}/><ReminderSettings alerts={props.alerts}/></div>;return Page?<Page {...props}/>:null;}

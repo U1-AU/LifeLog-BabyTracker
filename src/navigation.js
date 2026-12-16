@@ -1,7 +1,7 @@
 import {
   Bell, BookOpen, CalendarDays, ChartNoAxesCombined, Clock3, FileText,
   Heart, LayoutDashboard, Milk, MoonStar, Orbit, ShieldCheck,
-  ShoppingBag, Sparkles, UsersRound, Watch,
+  ShoppingBag, Smartphone, Sparkles, UsersRound, Watch,
 } from 'lucide-react';
 
 export const navigation = [
@@ -27,6 +27,12 @@ export const navigation = [
       {id:'LifeLog assistant', icon:Sparkles, description:'A private space for parenting questions and support.', action:'entry'},
       {id:'Health reports', icon:FileText, description:'Prepare a summary for your next care visit.', action:'entry'},
       {id:'Care team', icon:UsersRound, description:'Manage who can view and contribute to family care.', action:'entry'},
+    ],
+  },
+  {
+    label: 'Device previews',
+    pages: [
+      {id:'iPhone & Android sim', title:'iPhone & Android simulator', icon:Smartphone, description:'Preview and interact with LifeLog live on iPhone, Android and iPad.'},
     ],
   },
 ];

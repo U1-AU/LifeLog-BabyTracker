@@ -18,7 +18,10 @@
     "test:ui": "playwright test",
     "start:trusted": "node server/trusted.js",
     "sync:github": "node scripts/auto-sync-github.mjs --once",
-    "watch:github": "node scripts/auto-sync-github.mjs"
+    "watch:github": "node scripts/auto-sync-github.mjs",
+    "desktop": "npx electron desktop/main.cjs",
+    "build:desktop": "npm run build && npx electron-builder --config desktop/electron-builder.json",
+    "mobile:sync": "npm run build && npx cap sync"
   },
   "keywords": [
     "family-care",

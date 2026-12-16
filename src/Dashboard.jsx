@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {ArrowRight,ChevronRight,Cloud,CloudRain,Clock3,Heart,MapPin,MoonStar,Plus,RefreshCw,ScanLine,Sparkles,Sun} from 'lucide-react';
+import {ArrowRight,ChevronRight,Cloud,CloudRain,Clock3,Download,Heart,MapPin,MoonStar,Plus,RefreshCw,ScanLine,Sparkles,Sun} from 'lucide-react';
 import {Tile,DatePick,Empty} from './ui.jsx';
 import {kinds,profileInfo,localDay,dateLabel,clock,duration,stamp,sleepMinutesOnDay} from './domain.js';
 import {TimelineRows} from './Timeline.jsx';
@@ -294,6 +294,7 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
       <button onClick={()=>go('LifeLog assistant')}><Tile icon={Sparkles} colour="violet"/><span><strong>LifeLog assistant</strong><small>Ask about the latest care records</small></span><ArrowRight size={16}/></button>
       <button onClick={()=>go('Sleep sounds')}><Tile icon={MoonStar} colour="blue"/><span><strong>Sleep sounds</strong><small>White noise, rain and a lullaby</small></span><ArrowRight size={16}/></button>
       <button onClick={()=>go('Feeding lab')}><Tile icon={ScanLine} colour="mint"/><span><strong>Feeding lab</strong><small>Scan a formula label or bottle</small></span><ArrowRight size={16}/></button>
+      <a className="today-tool-link" href="/LifeLog-Presentation.mp4" download="LifeLog-Presentation.mp4"><Tile icon={Download} colour="peach"/><span><strong>Download demo video</strong><small>Narrated 720p MP4 walkthrough (3.6 MB)</small></span><Download size={16}/></a>
     </section>
     </div>
   </div></>;

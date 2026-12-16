@@ -42,14 +42,15 @@ export default function Report({p,entries}) {
        <option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="all">Lifetime</option>
      </select></label>
      <div className="report-tiles">
-       <div><small>Bottle feeds</small><strong>{feeds.length}</strong></div>
-       <div><small>Sleep logged</small><strong>{duration(sleep.reduce((sum,e)=>sum+e.value,0))}</strong></div>
-       <div><small>Recorded weight</small><strong>{growth?growth.value+' kg':'—'}</strong></div>
+       <div className="report-tile-mint"><small>Bottle feeds</small><strong>{feeds.length}</strong></div>
+       <div className="report-tile-violet"><small>Sleep logged</small><strong>{duration(sleep.reduce((sum,e)=>sum+e.value,0))}</strong></div>
+       <div className="report-tile-peach"><small>Recorded weight</small><strong>{growth?growth.value+' kg':'—'}</strong></div>
      </div>
      <p className="contextline">Fictional caregiver records. Exported PDFs contain a readable copy of the selected period.</p>
      <div className="wrap screenonly">
        <button className="primary" disabled={busy} onClick={exportReport}><Download size={16}/>Export PDF</button>
        <button className="btn" onClick={()=>window.print()}><Printer size={15}/>Print report</button>
+       <a className="btn" href="/LifeLog-Presentation.mp4" download="LifeLog-Presentation.mp4"><Download size={15}/>Download demo video (MP4)</a>
      </div>
      {error&&<p role="alert">{error}</p>}
    </section>

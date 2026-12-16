@@ -13,15 +13,15 @@ import {amendEntry} from './entryHistory.js';
 import {fetchCityWeather} from './weather.js';
 import {DOCTOR_ROLES} from '../src/australianDoctors.js';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),dist=resolve(root,'dist');
-const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.gz':'application/gzip','.wasm':'application/wasm','.webmanifest':'application/manifest+json'};
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.gz':'application/gzip','.wasm':'application/wasm','.webmanifest':'application/manifest+json','.mp4':'video/mp4'};
 export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath}={}){
  const store=openStore(dir,{keyPath}),rate=new Map();
  function limited(key,max){const now=Date.now();if(!rate.has(key)||rate.get(key).until<now)rate.set(key,{count:0,until:now+60000});if(++rate.get(key).count>max)fail(429,'Please try again in a minute.');}
  const serve=transport?.create||http.createServer;
  const server=serve(async(req,res)=>{
- res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');
+ res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','SAMEORIGIN');
  res.setHeader('Permissions-Policy',(camera?'camera=(self)':'camera=()')+', microphone=(), geolocation=(), display-capture=()');
- res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'"+(camera?" 'wasm-unsafe-eval'; worker-src 'self'":"")+"; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'");
+ res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'"+(camera?" 'wasm-unsafe-eval'":"")+"; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; frame-src 'self'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'; object-src 'none'");
  const out=(v,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(v));};
  try{
  const host=req.headers.host||'';if(transport){if(host!==new URL(transport.origin).host||!transport.allows(req))fail(403,'Trusted device required.');}else if(!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host))fail(403,'Local access only.');

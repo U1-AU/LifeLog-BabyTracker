@@ -1,0 +1,18 @@
+{
+  "appId": "au.lifelog.familycare",
+  "appName": "LifeLog",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "preferredContentMode": "mobile"
+  },
+  "android": {
+    "backgroundColor": "#191821",
+    "allowMixedContent": false
+  }
+}
