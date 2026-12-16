@@ -12,7 +12,7 @@ import {avatars} from '../src/avatars.js';
 import {amendEntry} from './entryHistory.js';
 import {fetchCityWeather} from './weather.js';
 import {DOCTOR_ROLES} from '../src/australianDoctors.js';
-const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),dist=resolve(root,'dist');
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),dist=resolve(root,'dist'),distMobile=resolve(root,'dist-mobile');
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.gz':'application/gzip','.wasm':'application/wasm','.webmanifest':'application/manifest+json','.mp4':'video/mp4'};
 export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath}={}){
  const store=openStore(dir,{keyPath}),rate=new Map();
@@ -26,7 +26,7 @@ export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath}={}){
  try{
  const host=req.headers.host||'';if(transport){if(host!==new URL(transport.origin).host||!transport.allows(req))fail(403,'Trusted device required.');}else if(!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host))fail(403,'Local access only.');
  const url=new URL(req.url,'http://'+host);const path=url.pathname;
- if(!path.startsWith('/api/')){if(req.method!=='GET'&&req.method!=='HEAD')fail(405,'Method unavailable.');let file=resolve(dist,'.'+decodeURIComponent(path==='/'?'/index.html':path));if(!file.startsWith(dist+sep)||!mime[extname(file)]||!statSync(file,{throwIfNoEntry:false})?.isFile())fail(404,'Page unavailable.');res.writeHead(200,{'Content-Type':mime[extname(file)]});res.end(req.method==='HEAD'?undefined:readFileSync(file));return;}
+ if(!path.startsWith('/api/')){if(req.method!=='GET'&&req.method!=='HEAD')fail(405,'Method unavailable.');if(path==='/mobile'){res.writeHead(302,{Location:'/mobile/'});res.end();return;}const isMobileBuild=path.startsWith('/mobile/');const baseDir=isMobileBuild?distMobile:dist;const rel=isMobileBuild?path.slice('/mobile'.length):path;let file=resolve(baseDir,'.'+decodeURIComponent(rel==='/'?'/index.html':rel));if(!file.startsWith(baseDir+sep)||!mime[extname(file)]||!statSync(file,{throwIfNoEntry:false})?.isFile())fail(404,'Page unavailable.');res.writeHead(200,{'Content-Type':mime[extname(file)]});res.end(req.method==='HEAD'?undefined:readFileSync(file));return;}
  let b={};if(req.method==='POST'){
  if(req.headers.origin!==(transport?.origin||'http://'+host)||req.headers['sec-fetch-site']==='cross-site')fail(403,'Origin rejected.');
  if(req.headers['content-type']!=='application/json')fail(415,'JSON only.');

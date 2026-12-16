@@ -1,7 +1,7 @@
 {
   "appId": "au.lifelog.familycare",
   "appName": "LifeLog",
-  "webDir": "dist",
+  "webDir": "dist-mobile",
   "bundledWebRuntime": false,
   "server": {
     "androidScheme": "https",
