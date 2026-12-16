@@ -43,7 +43,7 @@ Open **`http://127.0.0.1:4173/`**. Opening the demo automatically provisions an 
 - **On-device camera scanning demo:** `LIFELOG_DEMO_CAMERA=1 npm start` (keeps all frames in browser memory only).
 - **Mutual-TLS Private LAN Transport:** `npm run start:trusted` with `LIFELOG_LAN_IP`, `LIFELOG_TLS_CERT`, `LIFELOG_TLS_KEY`, `LIFELOG_CLIENT_CA`, and `LIFELOG_DEVICE_ALLOWLIST`.
 - **Automatic GitHub Sync:** `npm run watch:github` watches the workspace and automatically commits/pushes non-sensitive source & doc changes to `origin/main` (ignoring `.private/`, `*.sqlite`, `*.key`, `node_modules/`, and `dist/`). Run `npm run sync:github` for a one-shot sync, and `.git/hooks/post-commit` pushes manual commits automatically.
-- **Installable Apps (iPhone, iPad, Android & PC):** Works out of the box as a privacy-safe standalone PWA (`public/manifest.webmanifest`, `public/sw.js`, Apple/Android/Desktop icons under `public/icons/`), plus includes dedicated Electron desktop packaging (`desktop/`) and Capacitor iOS/Android native project configuration (`capacitor.config.json`). See [`docs/native-apps.md`](docs/native-apps.md).
+- **Separate Mobile & PC Builds + Installable Apps:** LifeLog builds two tailored targets via `npm run build`: the Browser/PC workspace (`npm run build:web` -> `dist/` at `/`) and a dedicated Mobile App UI (`npm run build:mobile` -> `dist-mobile/` at `/mobile/` with 4-tab bottom bar, pastel mobile cards, vertical daily rail, and Capacitor `webDir` sync). Works as a standalone PWA, Electron PC app (`desktop/`), or Capacitor iOS/Android app (`capacitor.config.json`). See [`docs/native-apps.md`](docs/native-apps.md).
 
 ---
 
