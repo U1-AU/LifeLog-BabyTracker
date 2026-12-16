@@ -583,20 +583,6 @@
   gap: 4px;
 }
 
-.m-ai-halo {
-  width: 120px;
-  height: 82px;
-  border-radius: 50%;
-  display: inline-grid;
-  place-items: center;
-  background: radial-gradient(circle, rgba(167, 139, 250, 0.35), transparent 72%);
-}
-
-.m-ai-halo .ai-bot-svg {
-  width: 72px;
-  height: 72px;
-}
-
 .m-ai-feed {
   display: flex;
   flex-direction: column;

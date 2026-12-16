@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {ArrowRight,ChevronRight,Cloud,CloudRain,Clock3,Download,Heart,MapPin,MoonStar,Plus,RefreshCw,ScanLine,Sparkles,Sun} from 'lucide-react';
+import {GrowthRings} from './Identity.jsx';
 import {Tile,DatePick,Empty} from './ui.jsx';
 import {kinds,profileInfo,localDay,dateLabel,clock,duration,stamp,sleepMinutesOnDay} from './domain.js';
 import {TimelineRows} from './Timeline.jsx';
@@ -71,6 +72,7 @@ function Hero({p,entries,go}) {
   const hour=new Date().getHours();
   const greeting=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
   return <section className={'hero care-hero'+(prenatal?' care-hero-pregnancy':'')}>
+    <GrowthRings/>
     <div className="care-hero-copy">
       <p className="hero-greeting">{greeting} · Here’s how {p.name.split(' ')[0]} is doing today.</p>
       <span className="care-stage"><span/>{info.stage}</span>
@@ -101,12 +103,10 @@ function Stats({entries,allEntries,day,open}) {
       :type==='feed'
       ?rows.length+' feeds'+(nursing.length?' · '+nursing.length+' nursing/pump':'')
       :rows.length+' sessions';
-    const fillPct=type==='feed'?Math.min(100,Math.round((sum/800)*100)):type==='sleep'?Math.min(100,Math.round((sum/720)*100)):Math.min(100,rows.length*14);
     return <button className={'metric metric-'+type} key={type} onClick={()=>open(type,day)}>
       <div className="metricHead"><Tile type={type}/><b>{label}</b></div>
       <div className="metricValue">{value} <small>{unit}</small></div>
       <small>{sub}</small>
-      <span className="metric-bar" aria-hidden="true"><i style={{width:Math.max(8,fillPct)+'%'}}/></span>
       <span className="care-spark" aria-hidden="true">{values.map((v,i)=><i key={i} style={{height:Math.round(3+20*v/max)}}/>)}</span>
     </button>;
   })}</div>;
@@ -208,7 +208,7 @@ function ParentBabyCheckin({p,canEdit,setModal,go}){
     ?[['Resting well','note','Feeling settled and resting today.'],['Mild nausea or fatigue','symptom','Mild tiredness or nausea noted today.'],['Questions for midwife','note','Question to bring to next antenatal visit: ']]
     :[['Baby settled & calm','note',first+' looks settled, comfortable and calm.'],['Cluster feeding rhythm','note',first+' is having close, frequent comfort feeds.'],['Fussy or settling help','symptom',first+' needed extra settling and comfort today.']];
   return <section className="card checkin-card">
-    <div className="spread"><h2>Baby &amp; parent pulse</h2><span className="pill">1-tap note</span></div>
+    <div className="spread"><h2>Baby &amp; parent pulse</h2></div>
     <p className="contextline">Capture a quick observation for your shared record, or take a calm breath reset anytime.</p>
     <div className="checkin-bubbles">
       {canEdit&&chips.map(([label,type,prefill])=><button key={label} type="button" className="bubble-chip"
@@ -271,18 +271,13 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
     product:lastBottle.bottle?.label||lastBottle.formula?.label,scoops:lastBottle.bottle?.scoops,
     formula:lastBottle.formula,detail:lastBottle.detail}):add('feed');
   return <>
+  <Hero p={p} entries={entries} go={go}/>
   <div className="today-layout">
     <div className="today-main">
-    <Hero p={p} entries={entries} go={go}/>
     {canEdit&&<div className="today-quick" role="group" aria-label="Quick care actions">
         {prenatal?<><button onClick={()=>add('note')}><Tile type="note"/>Add a note</button><button onClick={()=>go('Pregnancy studio')}><Tile type="kick"/>Track movement</button></>:
           <><button onClick={repeat}><Tile type="feed"/>{lastBottle?'Repeat bottle':'Log bottle'}</button><button onClick={()=>add('nappy')}><Tile type="nappy"/>Log nappy</button><button onClick={()=>go('Sleep tracker')}><Tile type="sleep"/>Time sleep</button></>}
     </div>}
-    <button type="button" className="guidance-banner" onClick={()=>go(prenatal?'Pregnancy studio':'Growth & profile')}>
-      <span className="guidance-ic" aria-hidden="true"><Sparkles size={16}/></span>
-      <span className="guidance-copy"><strong>Age-based guidance active</strong><small>{profileInfo(p).stage} care insights tailored for {profileInfo(p).age}</small></span>
-      <ChevronRight size={16} aria-hidden="true"/>
-    </button>
     {!prenatal&&<Priorities {...{lastFeed,timer,next,tick,openEntry,openRem,go}}/>}
     {!prenatal&&<CareRhythmStrip p={p} entries={today} day={day} tick={tick} openEntry={openEntry} add={add} canEdit={canEdit}/>}
     {!prenatal&&<section className="today-snapshot"><div className="sectionhead"><h2>Day at a glance</h2><DatePick value={day} onChange={setDay}/></div><Stats entries={today} allEntries={entries} day={day} open={filterLog}/></section>}
@@ -296,6 +291,11 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
     <div className="today-followup">
     {!prenatal&&<Handoff key={p.id} {...{p,state,entries,reminders,openEntry,openRem,go,tick,refresh,toast,mutate}}/>}
     {prenatal&&<section className="card"><h2>Care planner</h2><PlannerRows rows={reminders.filter(r=>!r.done).slice(0,3)} onOpen={openRem}/></section>}
+    <button type="button" className="guidance-banner" onClick={()=>go(prenatal?'Pregnancy studio':'Growth & profile')}>
+      <span className="guidance-ic" aria-hidden="true"><Sparkles size={16}/></span>
+      <span className="guidance-copy"><strong>Age-based guidance active</strong><small>{profileInfo(p).stage} care insights tailored for {profileInfo(p).age}</small></span>
+      <ChevronRight size={16} aria-hidden="true"/>
+    </button>
     <ParentBabyCheckin p={p} canEdit={canEdit} setModal={setModal} go={go}/>
     <section className="today-tools">
       <button onClick={()=>go('LifeLog assistant')}><Tile icon={Sparkles} colour="violet"/><span><strong>LifeLog assistant</strong><small>Ask about the latest care records</small></span><ArrowRight size={16}/></button>

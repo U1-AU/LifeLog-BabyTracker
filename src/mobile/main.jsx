@@ -4,10 +4,14 @@ import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/bricolage-grotesque';
 import '../style.css';
 import '../care-tools.css';
+import '../studio-layout.css';
 import '../studios.css';
 import '../aurora-ui.css';
 import './mobile.css';
 import '../care-design.css';
+import '../fieldnotes.css';
+import '../studio-console.css';
+import '../theme.css';
 import MobileApp from './MobileApp.jsx';
 
 createRoot(document.getElementById('root')).render(<MobileApp />);

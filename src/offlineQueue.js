@@ -1,51 +1,65 @@
-const QUEUE_KEY = 'lifelog-offline-queue-v1';
+const LEGACY_KEY = 'lifelog-offline-queue-v1';
+const LIMIT = 50;
 
-export function listPendingActions() {
+export function removeLegacyDrafts() {
   try {
-    const raw = sessionStorage.getItem(QUEUE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    const oldQueue = sessionStorage.getItem(LEGACY_KEY);
+    sessionStorage.removeItem(LEGACY_KEY);
+    return Boolean(oldQueue && oldQueue !== '[]');
   } catch {
-    return [];
+    return false;
   }
 }
 
-export function enqueuePendingAction(path, body) {
-  const items = listPendingActions();
-  const next = [...items, { id: crypto.randomUUID(), path, body, queuedAt: new Date().toISOString() }].slice(-50);
-  try {
-    sessionStorage.setItem(QUEUE_KEY, JSON.stringify(next));
-  } catch {}
-  return next;
-}
+export function createOfflineQueue() {
+  const pending = new Map();
+  let owner;
+  let inFlight;
+  let revision = 0;
 
-export function clearPendingActions() {
-  try {
-    sessionStorage.removeItem(QUEUE_KEY);
-  } catch {}
-}
+  const list = () => Array.from(pending.values());
 
-export async function flushPendingActions(sender) {
-  const items = listPendingActions();
-  if (!items.length) return { flushed: 0, remaining: [] };
-  const remaining = [];
-  let flushed = 0;
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i];
-    try {
-      await sender(item.path, item.body);
-      flushed++;
-    } catch (error) {
-      if (error?.status >= 400 && error?.status < 500) {
-        // Drop rejected client errors rather than looping forever
-        continue;
-      }
-      remaining.push(...items.slice(i));
-      break;
+  function bind(memberId) {
+    if (memberId !== owner) {
+      revision++;
+      pending.clear();
+      owner = memberId;
     }
   }
-  try {
-    sessionStorage.setItem(QUEUE_KEY, JSON.stringify(remaining));
-  } catch {}
-  return { flushed, remaining };
+
+  function enqueue(body) {
+    if (!owner) throw Error('Unlock your workspace to queue an entry.');
+    if (pending.has(body.requestId)) return list();
+    if (pending.size >= LIMIT) throw Error('The offline queue is full. Reconnect before adding another entry.');
+    pending.set(body.requestId, body);
+    return list();
+  }
+
+  async function sendPending(sender) {
+    const currentRevision = revision;
+    let flushed = 0;
+    let error;
+    for (const body of list()) {
+      if (revision !== currentRevision) break;
+      try {
+        await sender(body);
+      } catch (failure) {
+        error = failure;
+        break;
+      }
+      if (revision !== currentRevision) break;
+      pending.delete(body.requestId);
+      flushed++;
+    }
+    return {flushed, error};
+  }
+
+  function flush(sender) {
+    if (!inFlight) {
+      inFlight = sendPending(sender).finally(() => { inFlight = undefined; });
+    }
+    return inFlight;
+  }
+
+  return {bind, enqueue, list, flush};
 }

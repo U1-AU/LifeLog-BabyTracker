@@ -1,3 +1,4 @@
+import {GrowthRings} from './Identity.jsx';
 import React,{useState,useEffect} from 'react';import {Orbit,Timer,Footprints,Plus,ArrowUpRight,CalendarDays,ArrowRight,BookOpen,HeartHandshake} from 'lucide-react';
 import {ActivityRow,Empty,Tile} from './ui.jsx';import {profileInfo,dateLabel,dayDiff,localDay} from './domain.js';
 import {australianAntenatalWeek,sizeComparison} from './pregnancyReference.js';
@@ -42,13 +43,17 @@ export default function Pregnancy({p,state,selectProfile,owner,setModal,canEdit,
        <h2>{active?p.name:'Week by week'}</h2>
        <p>{active?info.age+' · Due '+dateLabel(p.date):'Explore development in 3D, or open a pregnancy profile to keep a journal and plan appointments.'}</p>
        <div className="wrap" style={{marginTop:10}}>
-         <span className="pregnancy-size-pill">{sizeGuide.trimester} · Week {sizeGuide.week}</span>
+         <span className="pregnancy-size-pill">{sizeGuide.trimester}</span>
          <span className="pregnancy-size-pill is-analogy">Illustrative size: {sizeGuide.label}</span>
        </div>
        {!active&&<div className="pregnancy-profile-links">
          {profiles.map(f=><button key={f.id} className="profileChoice" onClick={()=>selectProfile(f.id)}><Tile icon={BookOpen} colour="violet"/><span><strong>{f.name}</strong><small>{profileInfo(f).age}</small></span><ArrowRight size={16}/></button>)}
          {owner&&<button className="btn" onClick={()=>setModal({kind:'profile',profileKind:'pregnancy'})}><Plus size={15}/>Add pregnancy profile</button>}
        </div>}
+     </div>
+     <div className="gestation-display" aria-hidden="true">
+       <GrowthRings/>
+       <span key={week} className="gestation-display-copy"><small>Gestational week</small><b>{week}</b></span>
      </div>
    </section>
    <DevelopmentExplorer p={active?p:null} week={week} setWeek={setWeek} currentWeek={info.week}/>

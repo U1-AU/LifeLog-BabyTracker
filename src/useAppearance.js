@@ -1,0 +1,46 @@
+import {useEffect,useState} from 'react';
+
+export const palettes=[
+  {id:'aurora',label:'Aurora',detail:'Lavender and mint'},
+  {id:'moonrise',label:'Moonrise',detail:'Indigo and violet'},
+  {id:'tideline',label:'Tideline',detail:'Mint and plum'},
+];
+const initialValues={'lifelog-theme':'light','lifelog-motion':'animated','lifelog-palette':'aurora'};
+
+function readPreference(key){
+  try{return localStorage.getItem(key)||initialValues[key];}
+  catch{return initialValues[key];}
+}
+
+function asPalette(value){
+  return palettes.find(item=>item.id===value)?.id||'aurora';
+}
+
+export function useAppearance(){
+  const [dark,setDark]=useState(()=>readPreference('lifelog-theme')==='dark');
+  const [motion,setMotion]=useState(()=>readPreference('lifelog-motion')!=='still');
+  const [palette,setPalette]=useState(()=>asPalette(readPreference('lifelog-palette')));
+
+  useEffect(()=>{
+    const theme=dark?'dark':'light';
+    const movement=motion?'animated':'still';
+    Object.assign(document.documentElement.dataset,{theme,motion:motion?'on':'off',palette});
+    try{
+      localStorage.setItem('lifelog-theme',theme);
+      localStorage.setItem('lifelog-motion',movement);
+      localStorage.setItem('lifelog-palette',palette);
+    }catch{}
+  },[dark,motion,palette]);
+
+  useEffect(()=>{
+    const onStorage=event=>{
+      if(event.key==='lifelog-theme')setDark(event.newValue==='dark');
+      if(event.key==='lifelog-motion')setMotion(event.newValue!=='still');
+      if(event.key==='lifelog-palette')setPalette(asPalette(event.newValue));
+    };
+    window.addEventListener('storage',onStorage);
+    return ()=>window.removeEventListener('storage',onStorage);
+  },[]);
+
+  return {dark,setDark,motion,setMotion,palette,setPalette};
+}

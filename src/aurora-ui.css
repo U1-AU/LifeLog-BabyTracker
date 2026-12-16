@@ -536,15 +536,7 @@ label.quiet-toggle {
   }
 }
 
-/* Side-Menu Live Badge & Interactive Device Simulators */
-.sim-pill {
-  background: linear-gradient(135deg, #0d9488, #2563eb);
-  color: #ffffff;
-  font-size: 0.65rem;
-  letter-spacing: 0.06em;
-  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.28);
-}
-
+/* Interactive device simulators */
 .sim-toolbar {
   background: linear-gradient(135deg, color-mix(in srgb, var(--paper) 92%, #ede9fe), color-mix(in srgb, var(--paper) 92%, #e0f2fe));
   border: 1px solid color-mix(in srgb, var(--line) 80%, #8b5cf6 20%);
@@ -1063,24 +1055,6 @@ button.guidance-banner:hover {
   gap: 8px;
 }
 
-.ai-bot-wrap {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 4px;
-}
-
-.ai-bot-svg {
-  width: 78px;
-  height: 78px;
-  filter: drop-shadow(0 10px 22px rgba(49, 46, 129, 0.28));
-  animation: bot-float 4s ease-in-out infinite;
-}
-
-@keyframes bot-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
-}
-
 .assistant-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1124,7 +1098,6 @@ button.guidance-banner:hover {
   body::after,
   .ai,
   .ai-orb,
-  .ai-bot-svg,
   .bell i,
   .fetal-view .modelcanvas::before,
   .card,

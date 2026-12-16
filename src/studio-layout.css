@@ -1,0 +1,347 @@
+/* Base studio layouts used by the web and mobile builds. */
+.live-products,.store-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:13px;
+}
+
+.retail-product {
+  display:grid;
+  align-content:start;
+  gap:12px;
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:14px;
+}
+
+.retail-product>.btn {
+  justify-self:start;
+}
+
+.retail-product h3 {
+  margin:8px 0 2px;
+}
+
+.retail-product p {
+  color:var(--sub);
+  font-size:12px;
+}
+
+.offer {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  text-decoration:none;
+  color:var(--ink);
+  min-height:51px;
+  padding:7px;
+  border:1px solid transparent;
+  border-radius:8px;
+}
+
+.offer+.offer {
+  border-top-color:var(--border);
+}
+
+.offer:hover {
+  background:var(--tint);
+}
+
+.offer small {
+  display:block;
+  color:var(--sub);
+  font-size:10px;
+}
+
+.offer svg:last-child:not(.storemark svg) {
+  flex:none;
+  color:var(--accent);
+  margin-left:auto;
+}
+
+.offeramount {
+  margin-left:auto;
+  min-width:0;
+  text-align:right;
+  font-size:12px;
+  font-weight:700;
+}
+
+.storemark {
+  display:grid;
+  place-items:center;
+  width:32px;
+  height:32px;
+  border-radius:8px;
+  background:white;
+  flex:none;
+  color:#473d92;
+  overflow:hidden;
+  border:1px solid var(--border);
+}
+
+.storemark img {
+  object-fit:contain;
+}
+
+.store-grid {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+
+.store-grid .offer {
+  border:1px solid var(--border);
+}
+
+.rotating {
+  animation:rotate-indicator 1s linear infinite;
+}
+
+@keyframes rotate-indicator {
+  to {
+    transform:rotate(360deg);
+  }
+}
+
+@media(max-width:1100px) {
+  .store-grid {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  .offer {
+    gap:6px;
+  }
+}
+
+@media(max-width:620px) {
+  .store-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+
+.market-controls {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  justify-content:space-between;
+}
+
+.market-search {
+  flex:1;
+  display:flex!important;
+  align-items:center;
+  gap:9px!important;
+  max-width:520px;
+  background:var(--paper);
+  border:1px solid var(--border);
+  border-radius:11px;
+  padding:0 12px;
+  color:var(--accent);
+}
+
+.market-search input {
+  border:0;
+  background:transparent;
+  padding-left:0;
+}
+
+.market-search input:focus {
+  outline:none;
+}
+
+.market-search:focus-within {
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+
+.live-products {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:start;
+}
+
+.retail-product {
+  background:var(--paper);
+  box-shadow:var(--shadow);
+  padding:0 12px 12px;
+  overflow:hidden;
+}
+
+.retail-product h3 {
+  font-size:16px;
+  line-height:1.3;
+  margin:0 0 4px;
+}
+
+.product-title {
+  min-height:65px;
+}
+
+.product-photo {
+  position:relative;
+  margin:0 -12px;
+  background:#fff;
+  height:clamp(150px,17vw,260px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:24px 14px 16px;
+  border-bottom:1px solid var(--border);
+}
+
+.product-photo img {
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  display:block;
+}
+
+.photo-category,.sale-badge {
+  position:absolute;
+  left:10px;
+  top:10px;
+  background:#efebfa;
+  color:#3d2e66;
+  border-radius:17px;
+  line-height:1.3;
+  padding:5px 8px;
+  font-weight:700;
+}
+
+.sale-badge {
+  left:auto;
+  right:10px;
+  top:auto;
+  bottom:9px;
+  background:#d5f5dc;
+  color:#1c5436;
+  font-size:11px;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+
+.offeramount .offer-sale {
+  color:#167447;
+  font-weight:700;
+}
+
+.offeramount small {
+  line-height:1.4;
+}
+
+:root[data-theme=dark] .offeramount .offer-sale {
+  color:#83e8af;
+}
+
+.catalogue-demo>summary {
+  cursor:pointer;
+  font-weight:680;
+}
+
+.catalogue-demo[open]>summary {
+  margin-bottom:16px;
+}
+
+.pregnancy-grid {
+  display:grid;
+  grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);
+  gap:16px;
+}
+
+.pregnancy-explorer .modelwrap {
+  background:radial-gradient(ellipse at 50% 40%,#604f9a,#252247 64%,#18182e);
+}
+
+.reference-panel {
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:15px;
+  padding:15px;
+}
+
+.reference-stat {
+  display:flex;
+  align-items:flex-start;
+  gap:11px;
+}
+
+.reference-stat small,.reference-stat a {
+  display:block;
+  color:var(--sub);
+  font-size:11px;
+}
+
+.reference-stat strong {
+  font-size:22px;
+  display:block;
+  font-variant-numeric:tabular-nums;
+}
+
+.week-controls {
+  display:grid;
+  grid-template-columns:auto 1fr auto;
+  gap:10px;
+  align-items:end;
+}
+
+.timer-readout {
+  font-size:29px;
+  font-variant-numeric:tabular-nums;
+  line-height:1;
+}
+
+.sleep-bars {
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  gap:6px;
+}
+
+.sleep-bars>div {
+  display:flex;
+  align-items:center;
+  flex-direction:column;
+  justify-content:flex-end;
+  min-height:112px;
+  gap:6px;
+}
+
+.sleep-bars span {
+  width:min(55%,38px);
+  background:linear-gradient(#8e7bf3,#634bc4);
+  border-radius:5px 5px 2px 2px;
+}
+
+.sleep-bars small,.sleep-bars b {
+  font-size:10px;
+  text-align:center;
+}
+
+@media(max-width:660px) {
+  .pregnancy-grid {
+    grid-template-columns:1fr;
+  }
+}
+
+@media(max-width:1180px) {
+  .live-products {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+
+@media(max-width:600px) {
+  .market-controls {
+    flex-wrap:wrap;
+  }
+  .market-search {
+    flex-basis:100%;
+    max-width:none;
+  }
+  .live-products {
+    grid-template-columns:1fr;
+  }
+  .product-photo {
+    height:220px;
+  }
+  .product-title {
+    min-height:0;
+  }
+}

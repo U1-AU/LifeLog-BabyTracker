@@ -6,6 +6,7 @@ import {weekReference,weightSeries,WHO_FEMUR_SOURCE,WHO_HEAD_SOURCE,WHO_WEIGHT_S
 import FetalPreview from './FetalPreview.jsx';
 const Model=lazy(()=>import('./Model.jsx'));
 const weeks=new Intl.NumberFormat('en-AU');
+const atlasWeeks=[4,8,12,20,28,36,40];
 const weightPoints=weightSeries.map(({week,weight})=>[(week-14)*10+8,65-weight*.016]);
 
 function WeightTrend({week,weight}) {
@@ -76,6 +77,10 @@ export default function DevelopmentExplorer({p,week,setWeek,currentWeek}) {
         <button className="btn" onClick={()=>setWeek(current)}>{p?'Current week ('+currentWeek+')':'Back to week 24'}</button>
       </div>
     </div>
+    <div className="atlas-track" role="group" aria-label="Development week shortcuts">
+      {atlasWeeks.map(target=><button key={target} type="button" aria-label={'Jump to week '+target}
+        aria-pressed={week===target} onClick={()=>setWeek(target)}><span>{target}</span></button>)}
+    </div>
     {comparison!==null?<div className="week-comparison">
       <div className="comparison-inputs">
         <label>First week<select value={week} onChange={e=>setWeek(+e.target.value)}>{Array.from({length:42},(_,i)=><option key={i} value={i+1}>Week {i+1}</option>)}</select></label>
@@ -84,7 +89,10 @@ export default function DevelopmentExplorer({p,week,setWeek,currentWeek}) {
       <div className="comparison-models"><ComparisonWeek week={week}/><ComparisonWeek week={comparison}/></div>
       <p className="contextline">Each model fills its own viewer. Use the reference figures to compare size. The NHS length measurement switches to head-to-heel at week 20.</p>
     </div>:<div className="pregnancy-grid">
-      <WeekModel week={week}/>
+      <div className="atlas-viewport">
+        <WeekModel week={week}/>
+        <span className="atlas-corner" aria-hidden="true"/>
+      </div>
       <div className="stack reference-panel" aria-live="polite">
         <h3>Week {week} reference measurements</h3>
         <div className="fetal-stat-grid">
@@ -105,7 +113,7 @@ export default function DevelopmentExplorer({p,week,setWeek,currentWeek}) {
     </div>
     <div className="week-controls">
       <button className="btn" aria-label="Previous week" disabled={week===1} onClick={()=>setWeek(week-1)}><ArrowLeft size={18}/></button>
-      <label>Explore gestational week · {week}<input className="range" type="range" min="1" max="42" value={week} aria-valuetext={'Week '+week} onChange={e=>setWeek(+e.target.value)}/></label>
+      <label>Explore gestational week · {week}<input className="range atlas-range" style={{'--week-fill': (week-1)/41*100+'%'}} type="range" min="1" max="42" value={week} aria-valuetext={'Week '+week} onChange={e=>setWeek(+e.target.value)}/></label>
       <button className="btn" aria-label="Next week" disabled={week===42} onClick={()=>setWeek(week+1)}><ArrowRight size={18}/></button>
     </div>
     <p className="contextline">{p&&<>Estimated due date {dateLabel(p.date)}. </>}The 3D illustration is enlarged for viewing. It shows typical development and awaits independent clinical review.</p>

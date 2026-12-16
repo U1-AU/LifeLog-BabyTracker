@@ -1,5 +1,23 @@
 import {test,expect} from '@playwright/test';
-async function nav(page,label){const menu=page.getByRole('button',{name:'Open menu',exact:true});if(await menu.isVisible())await menu.click();await page.locator('nav').getByRole('button',{name:label,exact:true}).click();}
+import {pageFor} from '../src/navigation.js';
+
+async function nav(page,id){
+  const menu=page.getByRole('button',{name:'Open menu',exact:true});
+  if(await menu.isVisible())await menu.click();
+  const rail=page.getByRole('navigation',{name:'Workspace',exact:true});
+  const route=pageFor(id);
+  if(route.railParent){
+    await navInRail(rail,pageFor(route.railParent));
+    await page.getByRole('group',{name:'Sleep Studio views'}).getByRole('button',{name:'Sounds',exact:true}).click();
+  }else await navInRail(rail,route);
+}
+async function navInRail(rail,route){
+  const link=rail.getByRole('button',{name:route.title||route.id,exact:true});
+  if(route.section==='Workspace settings'&&!await link.isVisible()){
+    await rail.getByRole('button',{name:'Workspace settings',exact:true}).click();
+  }
+  await link.click();
+}
 test('repeat bottle, handoff and reversible timeline corrections',async({page},testInfo)=>{
   test.skip(!['desktop-chromium','iphone-webkit'].includes(testInfo.project.name),'Desktop and phone care workflow');
   await page.goto('/');
@@ -57,7 +75,7 @@ test('newborn care on a trusted browser viewport',async({page})=>{
  await nav(page,'Daily log');await page.getByLabel('Search entries').fill('Fictional evening');await expect(page.locator('.activityrow')).toHaveCount(1);
  await nav(page,'Growth & profile');await page.getByRole('button',{name:'Height',exact:true}).click();await expect(page.getByLabel('Inspect measurement')).toBeVisible();
  await nav(page,'Care planner');await page.getByRole('button',{name:'Add reminder',exact:true}).click();await page.getByLabel('Reminder title').fill('Demo health visit');await page.getByRole('button',{name:'Save reminder'}).click();await page.getByRole('button',{name:/Demo health visit/}).click();await page.getByRole('button',{name:'Mark complete'}).click();await page.getByRole('button',{name:'Completed',exact:true}).click();await expect(page.getByRole('button',{name:/Demo health visit/})).toBeVisible();
- await nav(page,'LifeLog assistant AI');await page.getByRole('button',{name:'I feel overwhelmed'}).click();await expect(page.locator('.answer')).toContainText('GP');await nav(page,'Health reports');const dl=page.waitForEvent('download');await page.getByRole('button',{name:'Export PDF'}).click();expect((await dl).suggestedFilename()).toMatch(/\.pdf$/);
+ await nav(page,'LifeLog assistant');await page.getByRole('button',{name:'I feel overwhelmed'}).click();await expect(page.locator('.answer')).toContainText('GP');await nav(page,'Health reports');const dl=page.waitForEvent('download');await page.getByRole('button',{name:'Export PDF'}).click();expect((await dl).suggestedFilename()).toMatch(/\.pdf$/);
  await page.getByRole('button',{name:'Switch to dark mode'}).click();await page.reload();await expect(page.getByRole('button',{name:'Switch to light mode'})).toBeVisible();expect(faults).toEqual([]);expect(external).toEqual([]);
 });
 test('camera reads a simulated bottle scale entirely on device',async({page},testInfo)=>{
@@ -172,6 +190,17 @@ test('catalogue shows product photography and filters verified sale retailers',a
   const photo=page.getByRole('img',{name:/Philips Avent Natural Response Baby Bottles/});
   await expect(photo).toBeVisible();
   await expect.poll(()=>photo.evaluate(el=>el.naturalWidth)).toBeGreaterThan(0);
+  const compare=page.locator('.live-products').getByRole('button',{name:/^Compare /});
+  await compare.nth(0).click();
+  await compare.nth(1).click();
+  await page.getByRole('button',{name:'Review comparison'}).click();
+  const rack=page.getByRole('region',{name:'Product comparison'});
+  await expect(rack).toBeFocused();
+  await rack.getByRole('button',{name:'Check comparison prices'}).first().click();
+  await expect(rack.getByRole('link',{name:/Baby Kingdom.*27\.99/})).toBeVisible();
+  await expect(rack.getByRole('link',{name:/Babyworth/})).toHaveCount(0);
+  await rack.getByRole('button',{name:/Remove .* from comparison/}).last().click();
+  await expect(rack.locator('.comparison-product')).toHaveCount(1);
   await page.getByRole('button',{name:'On sale',exact:true}).click();
   const offers=page.locator('.live-products');
   await expect(offers.getByRole('link',{name:/Baby Kingdom.*27\.99.*Sale/})).toBeVisible();
@@ -194,6 +223,8 @@ test('studio navigation, development stages and retail categories',async({page},
   await expect(page.getByRole('heading',{name:'Week 32',exact:true})).toBeVisible();
   await expect(page.getByRole('link',{name:/42.4 cm/})).toBeVisible();
   await page.getByRole('button',{name:'Close comparison',exact:true}).click();
+  await page.getByRole('button',{name:'Jump to week 36',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Week 36 · Third trimester'})).toBeVisible();
   await page.getByRole('button',{name:'First trimester',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Week 8 · First trimester'})).toBeVisible();
   await expect(page.getByText('1.6 cm',{exact:true})).toBeVisible();
@@ -201,6 +232,8 @@ test('studio navigation, development stages and retail categories',async({page},
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 
   await nav(page,'Sleep tracker');
+  await page.getByRole('button',{name:'Previous sleep day'}).click();
+  await expect(page.getByRole('heading',{name:'Day breakdown'})).toBeVisible();
   const sleepDay=page.getByRole('group',{name:'Sleep totals by date'}).getByRole('button').first();
   await sleepDay.click();
   await expect(sleepDay).toHaveAttribute('aria-pressed','true');
@@ -262,8 +295,10 @@ test('responsive 320px layout, inline quiet hours, non-wrapping controls and sta
   await page.setViewportSize({width:320,height:640});
   await page.goto('/');
   await expect(page.getByRole('heading',{name:'Hazel Bennett'})).toBeVisible();
-  const demoBox=await page.locator('.topbar .demo').boundingBox();
-  expect(demoBox.height).toBeLessThan(26);
+  const topbar=page.getByRole('banner');
+  await expect(topbar.getByRole('button',{name:'Find a screen'})).toBeVisible();
+  const headerBox=await topbar.boundingBox();
+  expect(headerBox.height).toBeLessThan(64);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 
   await page.goto('/#Care%20planner');
@@ -335,3 +370,50 @@ test('sound playback, formula totals, and catalogue search', async({page})=>{
   expect(requests.every(url=>url.startsWith('http://127.0.0.1:4198/'))).toBe(true);
 });
 
+
+test('assistant previews fictional media locally and clears it on close',async({page},testInfo)=>{
+  test.skip(!['desktop-chromium','iphone-webkit'].includes(testInfo.project.name),'Private preview on desktop web and standalone mobile');
+  const native=testInfo.project.name==='iphone-webkit';
+  await page.goto((native?'/mobile/':'/')+'#LifeLog%20assistant');
+  await page.getByRole('button',{name:'Open private media preview'}).click();
+  const panel=page.getByRole('region',{name:'Worried about your child?'});
+  await expect(panel.getByRole('link',{name:/Healthdirect/})).toHaveAttribute('href','tel:1800022222');
+  const calls=[];
+  page.on('request',request=>{if(/^https?:/.test(request.url()))calls.push(request.url());});
+  const file=panel.getByLabel('Choose a photo or short video to preview');
+  const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a3xoAAAAASUVORK5CYII=','base64');
+  await file.setInputFiles({name:'fictional-test.png',mimeType:'image/png',buffer:pixel});
+  const photo=panel.getByRole('img',{name:'Private photo preview'});
+  await expect(photo).toHaveAttribute('src',/^blob:/);
+  await expect.poll(()=>photo.evaluate(image=>image.naturalWidth)).toBe(1);
+  await file.setInputFiles('public/LifeLog-Presentation.mp4');
+  await expect(panel.getByLabel('Private video preview')).toHaveAttribute('src',/^blob:/);
+  await expect(photo).toHaveCount(0);
+  await panel.getByLabel('What did you notice?').fill('Fictional observation.');
+  await panel.getByRole('button',{name:'Close private preview'}).click();
+  await expect(photo).toHaveCount(0);
+  await panel.getByRole('button',{name:'Open private media preview'}).click();
+  await expect(panel.getByLabel('What did you notice?')).toHaveValue('');
+  expect(calls).toEqual([]);
+});
+
+test('animated themes persist across screens and respect reduced motion',async({page},testInfo)=>{
+  test.skip(!['desktop-chromium','iphone-webkit'].includes(testInfo.project.name),'Appearance on web and standalone mobile');
+  const root=testInfo.project.name==='iphone-webkit'?'/mobile/':'/';
+  await page.goto(root+'#Appearance');
+  await page.getByRole('radio',{name:/Tideline/}).check();
+  await page.getByRole('button',{name:'Dark',exact:true}).click();
+  await page.getByRole('checkbox',{name:/Interface animation/}).uncheck();
+  await page.goto(root+'#Pregnancy%20studio');
+  await expect(page.getByRole('heading',{name:'Pregnancy Studio',exact:true})).toBeVisible();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-palette','tideline');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await expect(page.locator('html')).toHaveAttribute('data-motion','off');
+  await expect.poll(()=>page.locator('.gestation-display .growth-rings').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
+  await page.goto(root+'#Appearance');
+  await page.getByRole('checkbox',{name:/Interface animation/}).check();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(root+'#Pregnancy%20studio');
+  await expect.poll(()=>page.locator('.gestation-display .growth-rings').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
+});

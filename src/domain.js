@@ -18,14 +18,16 @@ export function melbourneMidnightMs(day){
   }
   return guess;
 }
-export function sleepMinutesOnDay(row,day){
+export function sleepOverlapOnDay(row,day){
   if(row?.type!=='sleep'||!Number.isFinite(row.value)||row.value<=0)return 0;
   const endMs=Date.parse(row.at);
   const startMs=row.startedAt?Date.parse(row.startedAt):endMs-row.value*60000;
   if(!Number.isFinite(startMs)||!Number.isFinite(endMs)||endMs<=startMs)return 0;
   const dayStart=melbourneMidnightMs(day),dayEnd=melbourneMidnightMs(shiftDay(day,1));
-  const overlap=Math.min(endMs,dayEnd)-Math.max(startMs,dayStart);
-  return overlap>0?Math.round(overlap/60000):0;
+  return Math.max(0,Math.min(endMs,dayEnd)-Math.max(startMs,dayStart));
+}
+export function sleepMinutesOnDay(row,day){
+  return Math.round(sleepOverlapOnDay(row,day)/60000);
 }
 export function profileInfo(p, today = localDay()){
   if (p.kind==='pregnancy'){const days=280-dayDiff(p.date,today);const week=Math.max(1,Math.floor(days/7));return {stage:'Pregnancy',age:week+' weeks pregnant',week,days};}

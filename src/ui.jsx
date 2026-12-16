@@ -30,6 +30,7 @@ export function Modal({title,children,close}){
     const dialog=ref.current;
     opener.current=document.activeElement;
     if(!dialog.open)dialog.showModal();
+    dialog.querySelector('[data-initial-focus]')?.focus();
     return ()=>{
       if(dialog.open)dialog.close();
       const previous=opener.current;

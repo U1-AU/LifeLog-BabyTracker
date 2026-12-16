@@ -2,6 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {randomBytes,randomUUID,createHash,createCipheriv,createDecipheriv,scryptSync} from 'node:crypto';
 import {mkdirSync,readFileSync,writeFileSync,chmodSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
+import {BACKUP_VERSION,RESTORE_BODY_LIMIT,restoreEnvelope,validateBackupState} from './backup.js';
 import {seed,demoOwner,demoCaregivers} from './seed.js';
 export const digest=s=>createHash('sha256').update(s).digest('hex');
 export const secret=()=>randomBytes(32).toString('base64url');
@@ -48,23 +49,36 @@ export function openStore(dir,{keyPath=process.env.LIFELOG_KEY_PATH}={}){
  function data(family){return read(family,db.prepare('SELECT blob FROM family WHERE id=?').get(family).blob);}
  function mutate(family,fn){return transaction(()=>{const state=data(family);fn(state);db.prepare('UPDATE family SET blob=? WHERE id=?').run(seal(family,state),family);});}
  function members(family){return db.prepare('SELECT id,role,name,allowed_profiles FROM member WHERE family=?').all(family).map(m=>({id:m.id,role:m.role,name:read(m.id,m.name),allowedProfiles:m.allowed_profiles?read(m.id,m.allowed_profiles):null}));}
+ function rotateOwnerKey(member){
+  return transaction(()=>{
+   const code=secret();
+   db.prepare('UPDATE member SET credential=? WHERE id=?').run(digest(code),member.id);
+   db.prepare('DELETE FROM session WHERE member=?').run(member.id);
+   const state=data(member.family);
+   recordAudit(state,member.name,'KEY_ROTATED','Rotated owner key and revoked prior owner sessions');
+   db.prepare('UPDATE family SET blob=? WHERE id=?').run(seal(member.family,state),member.family);
+   return {code,token:start(member.id)};
+  });
+ }
  function exportEncryptedBackup(family,passphrase){
   const salt=randomBytes(16),k=scryptSync(passphrase,salt,32);
-  const state=data(family);
-  const packed=sealWithKey(k,'lifelog-backup-v1',state);
-  return {version:'lifelog-backup-v1',salt:salt.toString('base64'),iv:packed.subarray(0,12).toString('base64'),tag:packed.subarray(12,28).toString('base64'),ciphertext:packed.subarray(28).toString('base64'),exportedAt:new Date().toISOString()};
+  const state=validateBackupState(data(family));
+  const packed=sealWithKey(k,BACKUP_VERSION,state);
+  const backup={version:BACKUP_VERSION,salt:salt.toString('base64'),iv:packed.subarray(0,12).toString('base64'),tag:packed.subarray(12,28).toString('base64'),ciphertext:packed.subarray(28).toString('base64'),exportedAt:new Date().toISOString()};
+  // Reserve room for the passphrase and request envelope regardless of its characters.
+  if(Buffer.byteLength(JSON.stringify(backup))>RESTORE_BODY_LIMIT-1024){
+   throw Object.assign(Error('This workspace exceeds the supported size for a restorable backup.'),{status:413});
+  }
+  return backup;
  }
- function importEncryptedBackup(family,passphrase,backup){
-  if(backup?.version!=='lifelog-backup-v1'||typeof backup.salt!=='string'||typeof backup.iv!=='string'||typeof backup.tag!=='string'||typeof backup.ciphertext!=='string')throw Error('Invalid backup envelope.');
-  const salt=Buffer.from(backup.salt,'base64'),iv=Buffer.from(backup.iv,'base64'),tag=Buffer.from(backup.tag,'base64'),ct=Buffer.from(backup.ciphertext,'base64');
-  if(salt.length!==16||iv.length!==12||tag.length!==16||!ct.length)throw Error('Malformed backup bytes.');
+ function importEncryptedBackup(family,passphrase,backup,actor){
+  const {salt,packed}=restoreEnvelope(backup);
   const k=scryptSync(passphrase,salt,32);
-  const restored=readWithKey(k,'lifelog-backup-v1',Buffer.concat([iv,tag,ct]));
-  if(!Array.isArray(restored?.profiles)||!Array.isArray(restored?.entries)||!Array.isArray(restored?.reminders))throw Error('Backup data failed validation.');
+  const restored=validateBackupState(readWithKey(k,BACKUP_VERSION,packed));
   return transaction(()=>{
-   const existing=data(family);
-   const priorAudit=Array.isArray(existing?.audit)?existing.audit:[];
-   const merged={...restored,audit:priorAudit.slice(-200)};
+   const current=data(family);
+   const merged={...restored,audit:Array.isArray(current.audit)?current.audit.slice(-200):[]};
+   recordAudit(merged,actor,'BACKUP_RESTORED','Restored family records from encrypted backup');
    db.prepare('UPDATE family SET blob=? WHERE id=?').run(seal(family,merged),family);
    return merged;
   });
@@ -101,5 +115,5 @@ export function openStore(dir,{keyPath=process.env.LIFELOG_KEY_PATH}={}){
    return counts;
   });
  }
- return {db,demo,auth,mutate,data,members,addMember,start,transaction,refreshDemoNames,exportEncryptedBackup,importEncryptedBackup};
+ return {db,demo,auth,mutate,data,members,addMember,start,transaction,rotateOwnerKey,refreshDemoNames,exportEncryptedBackup,importEncryptedBackup};
 }

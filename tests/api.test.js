@@ -21,7 +21,24 @@ test('fictional preview roster has no shared caregiver login credentials',()=>{
 test('all supported entry types save and retain authorship',async()=>{for(const [type,value] of Object.entries({feed:42,sleep:39,nappy:null,symptom:null,medication:null,vaccine:null,milestone:null,note:null,weight:3.4,height:50,kick:4,contraction:40})){const r=await call('entry',{profile,type,value,detail:'Fictional test observation',at:new Date().toISOString()},owner);assert.equal(r.status,200,type);}const r=await call('state',undefined,owner);assert.equal(r.data.entries.filter(e=>e.detail==='Fictional test observation'&&e.by==='Alex Bennett').length,12);});
 test('rejects media fields, invalid measurements and invalid calendar dates',async()=>{const e={profile,type:'weight',value:3.4,detail:'',at:new Date().toISOString()};for(const v of [{...e,value:-1},{...e,image:'example'},{...e,at:'2026-02-30T01:00:00.000Z'},{...e,detail:'data:image/png;base64,example'}])assert.equal((await call('entry',v,owner)).status,400);assert.equal((await call('entry',{},owner,{'content-type':'image/png'})).status,415);assert.equal((await call('profile',{kind:'born',name:'Example',date:'2026-02-30'},owner)).status,400);});
 test('viewer and editor scopes, owner and session revocation',async()=>{for(const role of ['viewer','editor']){const m=await call('member',{name:'Demo Carer',role},owner);const c=await login('login',{code:m.data.code});assert.equal(c.me.role,role);assert.equal((await call('key',{},c)).status,403);assert.equal((await call('profile',{name:'Demo',date:localDay(),kind:'born'},c)).status,403);const row={profile,type:'note',detail:'Fictional caregiver note',value:null,at:new Date().toISOString()};assert.equal((await call('entry',row,c)).status,role==='viewer'?403:200);assert.equal((await call('revoke',{id:m.data.id},owner)).status,200);assert.equal((await call('state',undefined,c)).status,401);assert.equal((await call('login',{code:m.data.code})).status,401);}});
-test('key rotation invalidates prior credential; locked session cannot read',async()=>{const key=await call('key',{},other);const c=await login('login',{code:key.data.code});await call('key',{},other);assert.equal((await call('login',{code:key.data.code})).status,401);await call('logout',{},c);assert.equal((await call('state',undefined,c)).status,401);});
+test('owner-key rotation replaces both the calling session and every prior owner session',async()=>{
+  const first=await call('key',{},other);
+  assert.equal(first.status,200);
+  const secondDevice=await login('login',{code:first.data.code});
+  const callingState=await call('state',undefined,{cookie:first.cookie});
+  const caller={cookie:first.cookie,csrf:callingState.data.csrf};
+  const rotated=await call('key',{},caller);
+  assert.equal(rotated.status,200);
+  for(const prior of [other,caller,secondDevice]){
+    assert.equal((await call('state',undefined,prior)).status,401);
+  }
+  assert.equal((await call('login',{code:first.data.code})).status,401);
+  const newState=await call('state',undefined,{cookie:rotated.cookie});
+  assert.equal(newState.status,200);
+  assert.notEqual(newState.data.csrf,caller.csrf);
+  assert.match((await call('logout',{},{cookie:rotated.cookie,csrf:newState.data.csrf})).headers.get('set-cookie'),/Max-Age=0/);
+  assert.equal((await call('state',undefined,{cookie:rotated.cookie})).status,401);
+});
 test('birth transition retains pregnancy journal and due date',async()=>{const p=owner.profiles[1];const count=owner.entries.filter(e=>e.profile===p.id).length;assert.equal((await call('birth',{profile:p.id,name:'Demo Newborn',date:localDay()},owner)).status,200);const s=(await call('state',undefined,owner)).data;assert.equal(s.profiles[1].dueDate,p.date);assert.equal(s.entries.filter(e=>e.profile===p.id).length,count);assert.equal(s.profiles[1].kind,'born');});
 test('repeated completion submissions advance a recurring reminder once',async()=>{const r=owner.reminders.find(r=>r.repeat==='daily'),req={profile,id:r.id,due:r.due};const both=await Promise.all([call('complete',req,owner),call('complete',req,owner)]);assert.ok(both.every(r=>r.status===200));const after=(await call('state',undefined,owner)).data.reminders.find(x=>x.id===r.id);assert.equal(Date.parse(after.due)-Date.parse(r.due),86400000);});
 test('encrypted records persist on reopen, private files and fail-closed tamper detection',()=>{assert.ok(!readFileSync(join(dir,'family.sqlite')).includes('Hazel Bennett'));assert.equal(statSync(join(dir,'record.key')).mode&0o077,0);const s=openStore(dir);try{const id=s.db.prepare('SELECT family FROM member WHERE id=?').get(other.me.id).family;assert.equal(s.data(id).profiles[0].name,'Hazel Bennett');s.db.prepare('UPDATE family SET blob=zeroblob(64) WHERE id=?').run(id);assert.throws(()=>s.data(id));}finally{s.db.close();}});
@@ -148,9 +165,15 @@ test('per-profile caregiver scoping, audit logs, separated key path and encrypte
     const denied=await sepCall('entry',{profile:bumpId,type:'note',value:null,detail:'Blocked',at:new Date().toISOString()},{cookie:loginRes.cookie,csrf:carerState.data.csrf});
     assert.equal(denied.status,403);
 
+    sepApp.store.mutate(sepApp.store.db.prepare('SELECT family FROM member WHERE id=?').get(sepOwner.me.id).family,family=>{
+      for(let index=0;index<7000;index++){
+        family.entries.push({id:randomUUID(),profile:hazelId,type:'note',value:null,
+          detail:'Fictional recovery validation entry '+index,at:new Date().toISOString(),by:'Fictional caregiver'});
+      }
+    });
     const backup=await sepCall('backup/export',{passphrase:'StrongBackupPass!99'},sepOwner);
     assert.equal(backup.status,200);
-    assert.ok(backup.data.backup.ciphertext);
+    assert.ok(backup.data.backup.ciphertext.length>2_000_000);
 
     const badRestore=await sepCall('backup/restore',{passphrase:'WrongPassphrase!11',backup:backup.data.backup},sepOwner);
     assert.equal(badRestore.status,400);

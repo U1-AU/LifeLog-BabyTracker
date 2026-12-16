@@ -1,15 +1,23 @@
-import React,{useEffect,useId,useRef,useState} from 'react';
+import {palettes} from './useAppearance.js';
+import ConcernSupport from './ConcernSupport.jsx';
+import {BrandMark} from './Identity.jsx';
+import React,{lazy,Suspense,useEffect,useId,useRef,useState} from 'react';
 import {Activity,ArrowRight,ArrowUpRight,Bell,CalendarDays,Check,ChevronRight,Database,Download,FileText,Footprints,History,ImageOff,KeyRound,LockKeyhole,Milk,Plus,Send,ShieldCheck,Sparkles,Upload,UsersRound} from 'lucide-react';
 import {kinds,profileInfo,dateLabel,clock,guides} from './domain.js';
 import {Avatar,Tile,Empty} from './ui.jsx';
-import Pregnancy from './Pregnancy.jsx';import Report from './Report.jsx';import {answer} from './assistant.js';
-import SleepSounds from './SleepSounds.jsx';
-import {Catalogue, Devices, FeedingLab} from './FeedingTools.jsx';
-import HealthVisits from './HealthVisits.jsx';
-import SleepTracker from './SleepTracker.jsx';
+import {answer} from './assistant.js';
 import ReminderSettings from './ReminderSettings.jsx';
 import Timeline from './Timeline.jsx';
-import DeviceSimulator from './DeviceSimulator.jsx';
+
+const Pregnancy=lazy(()=>import('./Pregnancy.jsx'));
+const Report=lazy(()=>import('./Report.jsx'));
+const SleepSounds=lazy(()=>import('./SleepSounds.jsx'));
+const SleepTracker=lazy(()=>import('./SleepTracker.jsx'));
+const HealthVisits=lazy(()=>import('./HealthVisits.jsx'));
+const DeviceSimulator=lazy(()=>import('./DeviceSimulator.jsx'));
+const Catalogue=lazy(()=>import('./FeedingTools.jsx').then(module=>({default:module.Catalogue})));
+const Devices=lazy(()=>import('./FeedingTools.jsx').then(module=>({default:module.Devices})));
+const FeedingLab=lazy(()=>import('./FeedingTools.jsx').then(module=>({default:module.FeedingLab})));
 const stageGuide={Pregnancy:'Keep your appointment questions and movement observations together.',Newborn:'Keep feeds, sleep, nappy changes and health visits together for your newborn check-ups.',Baby:'Record new skills, feeding changes and measurements as your baby grows.',Toddler:'Capture first words, play and everyday routines to share at care visits.',Child:'Keep school milestones, health appointments and activity notes in one place.',Teen:'Discuss privacy and consent together before adding adolescent care notes.',Adult:'Review consent and access with the adult before continuing a shared record.'};
 function GrowthChart({points,min,max,onSelect,current,metric}){
   const fillId=useId();
@@ -169,34 +177,11 @@ function Assistant({p,entries,reminders,openEntry,openRem,add,go,canEdit}){
   useEffect(()=>{if(chat.length)end.current?.scrollIntoView({block:'nearest'});},[chat]);
   return <section className="card stack assistant">
     <div className="market-banner assistant-hero">
-      <div className="ai-bot-wrap" aria-hidden="true">
-        <svg className="ai-bot-svg" viewBox="0 0 88 88" fill="none">
-          <defs>
-            <linearGradient id="botShell" x1="12" y1="8" x2="76" y2="78" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#ffffff"/>
-              <stop offset="100%" stopColor="#ddd6fe"/>
-            </linearGradient>
-            <linearGradient id="botVisor" x1="20" y1="28" x2="68" y2="62" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#1e1b4b"/>
-              <stop offset="100%" stopColor="#312e81"/>
-            </linearGradient>
-          </defs>
-          <circle cx="44" cy="46" r="34" fill="rgba(167,139,250,0.22)"/>
-          <rect x="41" y="6" width="6" height="10" rx="3" fill="#c4b5fd"/>
-          <circle cx="44" cy="6" r="4" fill="#a7f3d0"/>
-          <rect x="14" y="16" width="60" height="50" rx="24" fill="url(#botShell)" stroke="rgba(255,255,255,0.8)" strokeWidth="2"/>
-          <circle cx="13" cy="42" r="5" fill="#c4b5fd"/>
-          <circle cx="75" cy="42" r="5" fill="#c4b5fd"/>
-          <rect x="22" y="27" width="44" height="27" rx="13" fill="url(#botVisor)"/>
-          <circle cx="35" cy="40" r="4.2" fill="#67e8f9"/>
-          <circle cx="53" cy="40" r="4.2" fill="#67e8f9"/>
-          <path d="M38 47c2.4 2.2 9.6 2.2 12 0" stroke="#a5f3fc" strokeWidth="2.4" strokeLinecap="round"/>
-          <rect x="29" y="68" width="30" height="10" rx="5" fill="rgba(255,255,255,0.75)"/>
-        </svg>
-      </div>
+      <BrandMark/>
       <h2>Ask about {p.name.split(' ')[0]}’s care</h2>
       <p>Look up a logged feed, recap the week or find an Australian health resource.</p>
     </div>
+    <ConcernSupport key={p.id}/>
     <CalmBreathBubble/>
     <div className="assistant-prompts" role="group" aria-label="Suggested questions">{['Summarise today’s log','When was the last feed?','Summarise sleep in the last 7 days','Help me prepare for a visit','I feel overwhelmed'].map(prompt=><button key={prompt} className="btn assistant-prompt-chip" onClick={()=>submit(prompt)}>{prompt}</button>)}</div>
     <div className="chat" aria-live="polite">{chat.map((message,i)=>{
@@ -290,4 +275,55 @@ function Privacy({setModal,owner}){
     </section>
   </div>;
 }
-export default function Pages(props){const Page={'Daily log':Timeline,'Growth & profile':Growth,'Care planner':Planner,'Pregnancy studio':Pregnancy,'Health reports':Report,'LifeLog assistant':Assistant,'Care team':Team,'Privacy & access':Privacy,'Feeding lab':FeedingLab,'Baby catalogue':Catalogue,'Connected devices':Devices,'Sleep tracker':SleepTracker,'Sleep sounds':SleepSounds,'Health visits':HealthVisits,'iPhone & Android sim':DeviceSimulator}[props.page];if(props.page==='Care planner')return <div className="stack"><Planner {...props}/><ReminderSettings alerts={props.alerts}/></div>;return Page?<Page {...props}/>:null;}
+function Appearance({preferences}){
+  const {dark,setDark,motion,setMotion,palette,setPalette}=preferences;
+  return <section className="card stack appearance-controls">
+    <div className="appearance-row">
+      <div><h2>Colour theme</h2><p className="contextline">Applies on this device.</p></div>
+      <div className="seg" role="group" aria-label="Colour theme">
+        <button type="button" className={dark?'':'sel'} aria-pressed={!dark} onClick={()=>setDark(false)}>Light</button>
+        <button type="button" className={dark?'sel':''} aria-pressed={dark} onClick={()=>setDark(true)}>Dark</button>
+      </div>
+    </div>
+    <fieldset className="palette-picker">
+      <legend>Animated theme</legend>
+      <div className="palette-options">
+        {palettes.map(({id,label,detail})=><label className="palette-option" key={id} data-swatch={id}>
+          <input type="radio" name="palette" value={id} checked={palette===id} onChange={()=>setPalette(id)}/>
+          <span className="palette-swatch" aria-hidden="true"><i/><i/><i/></span>
+          <span><strong>{label}</strong><small>{detail}</small></span>
+        </label>)}
+      </div>
+    </fieldset>
+    <label className="appearance-row">
+      <span><strong>Interface animation</strong><small>Movement follows your device’s reduced-motion setting.</small></span>
+      <input type="checkbox" checked={motion} onChange={event=>setMotion(event.target.checked)}/>
+    </label>
+  </section>;
+}
+
+const pages={
+  'Daily log':Timeline,
+  'Growth & profile':Growth,
+  'Pregnancy studio':Pregnancy,
+  'Health reports':Report,
+  'LifeLog assistant':Assistant,
+  'Care team':Team,
+  'Privacy & access':Privacy,
+  Appearance,
+  'Feeding lab':FeedingLab,
+  'Baby catalogue':Catalogue,
+  'Connected devices':Devices,
+  'Sleep tracker':SleepTracker,
+  'Sleep sounds':SleepSounds,
+  'Health visits':HealthVisits,
+  'iPhone & Android sim':DeviceSimulator,
+};
+
+export default function Pages(props){
+  if(props.page==='Care planner'){
+    return <div className="stack"><Planner {...props}/><ReminderSettings alerts={props.alerts}/></div>;
+  }
+  const Page=pages[props.page];
+  return Page?<Suspense fallback={<p className="contextline" role="status">Opening view…</p>}><Page {...props}/></Suspense>:null;
+}

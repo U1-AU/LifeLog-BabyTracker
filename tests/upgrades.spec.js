@@ -18,14 +18,14 @@ test('nursing timer, repeat bottle formula nutrition, solids reaction and midnig
   await expect(page.getByText(/Breastfeeding · right side/)).toBeVisible();
 
   await page.reload();
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
   await expect(page.getByRole('button', { name: /Nursing \(right\)/ })).toBeVisible();
 
   await page.getByRole('button', { name: 'Feeding lab', exact: true }).click();
   await page.getByRole('button', { name: 'End & save session' }).click();
   await expect(page.getByText(/Feeding session saved/)).toBeVisible();
 
-  await page.getByRole('button', { name: 'Daily log', exact: true }).click();
+  await page.getByRole('button', { name: 'Care timeline', exact: true }).click();
   await expect(page.getByText(/Right side/).first()).toBeVisible();
 
   // 2. Confirmed formula nutrition + automatic dropdown & product photo + Repeat bottle carry-forward
@@ -66,7 +66,7 @@ test('nursing timer, repeat bottle formula nutrition, solids reaction and midnig
   await expect(page.getByText(/Formula feed saved/)).toBeVisible();
   await expect(coverageLine).toContainText(`${initialCovered + 120} mL`);
 
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
   await page.getByRole('button', { name: /Repeat bottle/ }).click();
   const carryCheck = page.getByLabel(/Keep confirmed nutrition label/);
   await expect(carryCheck).toBeChecked();
@@ -77,17 +77,17 @@ test('nursing timer, repeat bottle formula nutrition, solids reaction and midnig
   await expect(coverageLine).toContainText(`${initialCovered + 270} mL`);
 
   // 3. Solids reaction tracking
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
   await page.getByRole('button', { name: 'Add a care entry' }).click();
   await page.getByRole('button', { name: 'Solids', exact: true }).click();
   await page.getByLabel('Observed reaction').selectOption('mild');
   await page.getByLabel(/Food offered and notes/).fill('Steamed pear puree');
   await page.getByRole('button', { name: 'Save entry' }).click();
-  await page.getByRole('button', { name: 'Daily log', exact: true }).click();
+  await page.getByRole('button', { name: 'Care timeline', exact: true }).click();
   await expect(page.getByText(/Mild · watch/).first()).toBeVisible();
 
   // 4. Midnight-split sleep calculation on Sleep tracker
-  await page.getByRole('button', { name: 'Sleep tracker', exact: true }).click();
+  await page.getByRole('button', { name: 'Sleep Studio', exact: true }).click();
   const initialTodaySleep = await page.locator('.sleep-selection strong').textContent();
   const { startStr, endStr, durationMin } = await page.evaluate(() => {
     const n = new Date();
@@ -140,17 +140,17 @@ test('per-profile scoping, encrypted backup, audit log, offline sync and pregnan
   await page.context().setOffline(false);
   // Window 'online' event triggers automatic flush; wait cleanly for offline queue badge to clear
   await expect(page.getByText(/Saved offline/)).toHaveCount(0);
-  await page.getByRole('button', { name: 'Daily log', exact: true }).click();
+  await page.getByRole('button', { name: 'Care timeline', exact: true }).click();
   await expect(page.getByText('Offline queue check')).toBeVisible();
 
   // 2. Pregnancy studio 3D canvas, everyday size analogy & Australian antenatal card
-  await page.getByRole('button', { name: 'Pregnancy studio', exact: true }).click();
+  await page.getByRole('button', { name: 'Pregnancy Studio', exact: true }).click();
   await expect(page.locator('canvas[data-week="24"]')).toBeVisible();
   await expect(page.getByText(/Illustrative size: Ear of corn/)).toBeVisible();
   await expect(page.getByText(/Australian antenatal guidance · Week 24/)).toBeVisible();
 
   // 2b. Interactive Overview live clock, rhythm strip, baby/parent check-in chip & assistant 4-7-8 breath reset
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
   await page.locator('.today-utilities summary').click();
   await expect(page.getByRole('region', { name: 'Local time and weather' })).toBeVisible();
   await expect(page.locator('.local-time-readout')).toBeVisible();
@@ -196,7 +196,8 @@ test('per-profile scoping, encrypted backup, audit log, offline sync and pregnan
   await expect(page.locator('.catalogue-stores a').first()).toHaveAttribute('href', /google\.com\/maps\/search/);
 
   // 2d. Sleep sounds extra soothing tracks + Kids Bible bedtime stories
-  await page.getByRole('button', { name: 'Sleep sounds', exact: true }).click();
+  await page.getByRole('navigation',{name:'Workspace',exact:true}).getByRole('button',{name:'Sleep Studio',exact:true}).click();
+  await page.getByRole('group',{name:'Sleep Studio views'}).getByRole('button',{name:'Sounds',exact:true}).click();
   await expect(page.getByRole('button', { name: /Ocean swells/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Womb heartbeat/ })).toBeVisible();
   await page.getByRole('button', { name: 'Noah’s Cozy Floating Ark' }).click();
@@ -227,6 +228,7 @@ test('per-profile scoping, encrypted backup, audit log, offline sync and pregnan
   await expect(page.locator('.doctor-grid')).not.toContainText('Dr Maya Chen');
 
   // 3. Encrypted backup export + Audit log
+  await page.getByRole('button', { name: 'Workspace settings', exact: true }).click();
   await page.getByRole('button', { name: /Privacy & access/ }).click();
   await page.getByRole('button', { name: 'Export encrypted backup' }).click();
   await page.getByLabel('Backup passphrase').fill('FictionalPassphrase123!');
@@ -258,9 +260,9 @@ test('per-profile scoping, encrypted backup, audit log, offline sync and pregnan
 
   await page.getByLabel('Workspace access key').fill(scopedKey);
   await page.getByRole('button', { name: 'Unlock workspace' }).click();
-  await expect(page.locator('.top-profile')).toContainText('Hazel Bennett');
+  await expect(page.locator('.profileSelect')).toContainText('Hazel Bennett');
 
-  await page.locator('.top-profile').click();
+  await page.locator('.profileSelect').click();
   await expect(page.getByRole('dialog').getByText('Hazel Bennett')).toBeVisible();
   await expect(page.getByRole('dialog').getByText('Baby Bennett')).toHaveCount(0);
 });

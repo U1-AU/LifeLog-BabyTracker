@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ArrowUpRight, RefreshCw, Search, ShoppingBag, Sparkles, Store, Tag} from 'lucide-react';
+import {ArrowUpRight, Check, Columns2, Plus, RefreshCw, Search, ShoppingBag, Sparkles, Store, Tag, X} from 'lucide-react';
 import {MAIN_SHOPS,stores,retailProducts,chemistWarehouseSearchUrl,woolworthsSearchUrl,colesSearchUrl,mainShopSearchUrl} from './retail.js';
 import {EXTRA_DIRECTORY_ITEMS,lowestKnownPrice,searchAustralianCatalogue} from './australianCatalogue.js';
 import {stamp} from './domain.js';
@@ -18,8 +18,49 @@ function StoreMark({id}) {
   </span>;
 }
 
+function ProductComparison({products,items,fresh,onCheck,onRemove,panelRef}){
+  if(!products.length)return null;
+  return <section ref={panelRef} id="catalogue-comparison" className="card stack catalogue-comparison" aria-label="Product comparison" tabIndex={-1}>
+    <div className="spread">
+      <h3>Product comparison</h3>
+      {products.length>1&&<button className="btn" type="button" disabled={products.some(product=>items[product.id]?.busy)}
+        onClick={()=>products.forEach(onCheck)}><RefreshCw size={15}/>Check selected prices</button>}
+    </div>
+    <div className="comparison-rack">
+      {products.map(product=>{
+        const data=items[product.id];
+        const offers=(data?.rows||[]).filter(row=>fresh(row)&&row.offer?.available===true);
+        return <article key={product.id} className="comparison-product">
+          <header>
+            <img src={'/products/'+product.image} alt="" width="62" height="62"/>
+            <div><h4>{product.name}</h4><p className="contextline">{product.detail}</p></div>
+            <button className="iconbtn" type="button" aria-label={'Remove '+product.name+' from comparison'} onClick={()=>onRemove(product.id)}><X size={18}/></button>
+          </header>
+          {offers.length>0?<ul aria-label="Current in-stock offers">
+            {offers.map((row,index)=><li key={row.store}>
+              <a href={row.url} target="_blank" rel="noreferrer">
+                <StoreMark id={row.store}/><span>{stores[row.store].name}{index===0&&<small>Lowest checked price</small>}</span>
+                <span className="comparison-price">
+                  <b>{currency.format(row.offer.price)}</b>
+                  <small>{currency.format(row.offer.price*product.unitPrice.base/product.unitPrice.quantity)} per {product.unitPrice.label}</small>
+                </span><ArrowUpRight size={14}/>
+              </a>
+            </li>)}
+          </ul>:<p className="contextline">{data?.busy?'Checking retailers…':data?.error|| (data?.rows?'No current in-stock price verified.':'Check retailers for current in-stock prices.')}</p>}
+          <button className="btn" type="button" disabled={data?.busy} onClick={()=>onCheck(product)}>
+            <RefreshCw size={15}/>{data?.rows?'Refresh comparison prices':'Check comparison prices'}
+          </button>
+        </article>;
+      })}
+    </div>
+  </section>;
+}
+
 export default function LiveRetail({csrf}) {
   const [items,setItems] = useState({});
+  const [picks,setPicks]=useState([]);
+  const comparisonPanel=useRef(null);
+  const compared=picks.map(id=>retailProducts.find(product=>product.id===id));
   const [query,setQuery] = useState('');
   const [saleOnly,setSaleOnly] = useState(false);
   const [category,setCategory] = useState('All');
@@ -57,6 +98,10 @@ export default function LiveRetail({csrf}) {
   const fresh=row=>Number.isFinite(Date.parse(row.checkedAt))&&now-Date.parse(row.checkedAt)<offerAge;
   const onSale = row => fresh(row)&&row.offer?.available === true && row.offer.referencePrice > row.offer.price;
   const needle = query.trim().toLowerCase();
+  function togglePick(id){
+    setPicks(current=>current.includes(id)?current.filter(pick=>pick!==id):
+      current.length<3?[...current,id]:current);
+  }
   const minSnapshotPrice = product => {
     const prices = product.listings.map(l => l.snapshotPrice).filter(n => typeof n === 'number');
     return prices.length ? Math.min(...prices) : null;
@@ -150,7 +195,14 @@ export default function LiveRetail({csrf}) {
       <div className="catalogue-categories" role="group" aria-label="Product categories">
         {categories.map(value=><button className="btn" aria-pressed={value===category} onClick={()=>chooseCategory(value)} key={value}>{value==='All'?'All products':value}</button>)}
       </div>
+      <div className="catalogue-compare-status">
+        <span role="status">{picks.length===3?'Comparison full. Remove a product to add another.':picks.length?picks.length+' of 3 products selected':'Select up to 3 products to compare.'}</span>
+        {picks.length>0&&<button className="btn" type="button" onClick={()=>comparisonPanel.current?.focus()}>
+          <Columns2 size={16}/>Review comparison
+        </button>}
+      </div>
     </div>
+    <ProductComparison products={compared} items={items} fresh={fresh} onCheck={check} onRemove={togglePick} panelRef={comparisonPanel}/>
     <div className="spread catalogue-results"><h3>{saleOnly?'Verified sales':'Live SKU price checks'}</h3><span role="status">{anyBusy?'Checking retailers…':visible.length+' '+(visible.length===1?'product':'products')}</span></div>
     {!visible.length&&<p className="card contextline">{anyBusy?'Checking retailer prices…':failed?'Some retailer checks failed. Try checking prices again.':saleOnly&&hasChecked?'No in-stock retailer markdowns could be verified for these products.':directoryMatches.length?'Browse matched Chemist Warehouse, Woolworths & Coles items below for this category.':'No matching live products.'}</p>}
     <div className="live-products">
@@ -167,7 +219,13 @@ export default function LiveRetail({csrf}) {
             {saleCount>0&&<span className="sale-badge"><Tag size={13}/>On sale at {saleCount} {saleCount===1?'store':'stores'}</span>}
           </div>
           <div className="product-title"><h4>{product.name}</h4><p>{product.detail}</p></div>
-          <button className="btn" aria-label={'Check live prices for '+product.name} disabled={data?.busy} onClick={()=>check(product)}><RefreshCw className={data?.busy?'rotating':''} size={15}/>{data?.busy?'Checking stores…':data?.rows?'Refresh prices':'Check live prices'}</button>
+          <div className="catalogue-product-actions">
+            <button className="btn" aria-label={'Check live prices for '+product.name} disabled={data?.busy} onClick={()=>check(product)}><RefreshCw className={data?.busy?'rotating':''} size={15}/>{data?.busy?'Checking stores…':data?.rows?'Refresh prices':'Check live prices'}</button>
+            <button className="btn" type="button" aria-pressed={picks.includes(product.id)} aria-label={'Compare '+product.name}
+              disabled={picks.length===3&&!picks.includes(product.id)} onClick={()=>togglePick(product.id)}>
+              {picks.includes(product.id)?<Check size={15}/>:<Plus size={15}/>}Compare
+            </button>
+          </div>
           {data?.error && <p role="alert">{data.error}</p>}
           <div className={'catalogue-offers '+(data?.rows?'offers-ready':'')} aria-live="polite" aria-busy={data?.busy||false}>
             {(saleOnly?rows.filter(onSale):rows).map(row=>{

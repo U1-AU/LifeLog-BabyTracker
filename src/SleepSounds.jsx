@@ -106,6 +106,7 @@ export default function SleepSounds({go}) {
   const [speaking, setSpeaking] = useState(false);
   const [storyStatus, setStoryStatus] = useState('');
   const audio = useRef(null);
+  const spectrum = useRef(null);
   const track = tracks.find(item => item.id === selected);
   const activeStory = bibleStories.find(item => item.id === storyId) || bibleStories[0];
 
@@ -165,7 +166,10 @@ export default function SleepSounds({go}) {
       session.gain.gain.setTargetAtTime(volume / 100 * .2, context.currentTime, .06);
       source.buffer = createLoop(context, selected);
       source.loop = true;
-      source.connect(session.gain).connect(context.destination);
+      const analyser=context.createAnalyser();
+      analyser.fftSize=1024;
+      source.connect(session.gain).connect(analyser).connect(context.destination);
+      const bands=new Uint8Array(analyser.frequencyBinCount);
       const dur = minutes * 60;
       const ends = Date.now() + dur * 1000;
       source.start();
@@ -176,6 +180,13 @@ export default function SleepSounds({go}) {
         const seconds = Math.max(0, Math.ceil((ends - Date.now()) / 1000));
         if (seconds === 0) stop('Sleep timer finished.');
         else setRemaining(seconds);
+        if(!spectrum.current||matchMedia('(prefers-reduced-motion: reduce)').matches||
+          document.documentElement.dataset.motion==='off')return;
+        analyser.getByteFrequencyData(bands);
+        Array.from(spectrum.current.children).forEach((bar,index)=>{
+          const bin=Math.floor(2**(index/2));
+          bar.style.setProperty('--signal', Math.max(.13,bands[bin]/255).toFixed(3));
+        });
       }, 250);
     } catch {
       stop('Audio could not start in this browser.');
@@ -229,7 +240,7 @@ export default function SleepSounds({go}) {
         {playing && <span className="soundtime" aria-label="Time remaining">{time}</span>}
         {playing&&<div className="sound-progress" aria-hidden="true"><span style={{width:(remaining/(minutes*60)*100)+'%'}}/></div>}
       </div>
-      <div className={'soundwave '+(playing?'playing':'')} aria-hidden="true">
+      <div className={'soundwave sound-spectrum '+(playing?'playing':'')} ref={spectrum} key={playing?'playing':'stopped'} aria-hidden="true">
         {[19, 31, 51, 37, 69, 88, 56, 76, 39, 55, 30, 17].map((height, index) =>
           <span key={index} style={{height, animationDelay: (index % 5) * -.15 + 's'}} />)}
       </div>

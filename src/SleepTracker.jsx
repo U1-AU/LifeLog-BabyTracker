@@ -1,8 +1,8 @@
 import React,{useEffect,useState} from 'react';
-import {ArrowRight,MoonStar,Headphones} from 'lucide-react';
+import {ArrowRight,MoonStar,Headphones,ChevronLeft,ChevronRight} from 'lucide-react';
 import {ActivityRow,AsyncForm,Empty,Tile} from './ui.jsx';
 import SleepStudioNav from './SleepStudioNav.jsx';
-import {clock,duration,localDay,shiftDay,dateLabel,sleepFeedOptions,sleepHealthOptions,sleepMinutesOnDay,sleepSummaryParts} from './domain.js';
+import {clock,duration,localDay,shiftDay,dateLabel,sleepFeedOptions,sleepHealthOptions,sleepMinutesOnDay,sleepOverlapOnDay,sleepSummaryParts} from './domain.js';
 
 export default function SleepTracker({p,state,entries,canEdit,mutate,openEntry,add,go}){
   const timer=state.sleepTimers?.[p.id];
@@ -24,7 +24,12 @@ export default function SleepTracker({p,state,entries,canEdit,mutate,openEntry,a
     return {date,minutes};
   });
   const max=Math.max(1,...daily.map(d=>d.minutes));
-  const selected=daily.find(row=>row.date===selectedDay)??daily.at(-1);
+  const selectedIndex=daily.findIndex(row=>row.date===selectedDay);
+  const index=selectedIndex===-1?daily.length-1:selectedIndex;
+  const selected=daily[index];
+  const sessions=naps.map(entry=>({entry,overlap:sleepOverlapOnDay(entry,selected.date)}))
+    .filter(({overlap})=>overlap>0);
+  const dayTitle=selected.date===day?'Today':dateLabel(selected.date);
   return <div className="studio-stack sleep-studio">
     <SleepStudioNav active="tracker" go={go}/>
     <section className={'sleep-opening studio-reveal '+(timer?'sleep-running':'')}>
@@ -33,7 +38,7 @@ export default function SleepTracker({p,state,entries,canEdit,mutate,openEntry,a
           <p>Started by {timer.by} at {clock(timer.at)}.</p>
           {(timer.feedBefore&&timer.feedBefore!=='none'||timer.sleepHealth&&timer.sleepHealth!=='none'||timer.detail)&&<small className="sleep-timer-notes">{sleepSummaryParts(timer).join(' · ')}</small>}
         </>:<p>Start a timer and record the feed type, any vomit or sickness, and sleep notes.</p>}</div>
-      <div className="sleep-clock" aria-hidden="true"><span><MoonStar size={44} strokeWidth={1.2}/></span><i/><i/><i/></div>
+      <div className="sleep-clock" style={{'--sweep':elapsed%60*6+'deg'}} aria-hidden="true"><span><MoonStar size={44} strokeWidth={1.2}/></span><i/><i/><i/></div>
       <div className="sleep-action">
         {timer&&<strong className="timer-readout" aria-label="Elapsed sleep">{Math.floor(elapsed/60)}:{String(elapsed%60).padStart(2,'0')}</strong>}
         {canEdit&&p.kind==='born'&&<AsyncForm key={timer?timer.id:'start'} button={timer?'End sleep and save':'Start sleep'} save={values=>timer
@@ -59,9 +64,20 @@ export default function SleepTracker({p,state,entries,canEdit,mutate,openEntry,a
         </button>)}</div>
       <p className="contextline">Totals split overnight sessions at Melbourne midnight. Older uncategorised sessions appear in All sleep.</p>
     </section>
-    <section className="card stack sleep-recent"><h2>Recent sleep entries</h2>
-      {naps.slice(0,8).map(e=><ActivityRow key={e.id} entry={e} open={openEntry} showDate />)}
-      {!naps.length&&<Empty>No sleep entries yet.</Empty>}
+    <section className="card stack sleep-recent">
+      <div className="spread">
+        <div><h2>Day breakdown</h2>
+          <p className="contextline">{dayTitle} · {sessions.length} {sessions.length===1?'session':'sessions'}</p></div>
+        <div className="wrap sleep-day-arrows">
+          <button type="button" className="iconbtn" aria-label="Previous sleep day" disabled={index===0} onClick={()=>setSelectedDay(daily[index-1].date)}><ChevronLeft size={20}/></button>
+          <button type="button" className="iconbtn" aria-label="Next sleep day" disabled={index===daily.length-1} onClick={()=>setSelectedDay(daily[index+1].date)}><ChevronRight size={20}/></button>
+        </div>
+      </div>
+      {sessions.map(({entry,overlap})=><div className="sleep-session-detail" key={entry.id}>
+        <ActivityRow entry={entry} open={openEntry} showDate/>
+        <span className="pill">{overlap<60000?'Under 1m':duration(Math.round(overlap/60000))} on this day</span>
+      </div>)}
+      {!sessions.length&&<Empty>No sleep sessions logged for this day and filter.</Empty>}
     </section>
     </div>
     <button className="sleep-sounds-link" onClick={()=>go('Sleep sounds')}><Tile icon={Headphones} colour="blue"/><span><strong>Sleep sounds</strong><small>White noise, rain and a lullaby</small></span><ArrowRight size={18}/></button>

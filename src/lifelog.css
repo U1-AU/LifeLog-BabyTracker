@@ -649,10 +649,6 @@ dialog{border-radius:28px;box-shadow:0 26px 90px #1c112c66,inset 0 1px 0 #ffffff
 .care-metrics .metric-feed{background:linear-gradient(155deg,color-mix(in srgb,var(--mint) 48%,var(--paper)),var(--paper) 75%)}
 .care-metrics .metric-sleep{background:linear-gradient(155deg,color-mix(in srgb,var(--violet) 48%,var(--paper)),var(--paper) 75%)}
 .care-metrics .metric-nappy{background:linear-gradient(155deg,color-mix(in srgb,var(--blue) 48%,var(--paper)),var(--paper) 75%)}
-.metric-bar{display:block;width:72%;height:4px;border-radius:999px;background:color-mix(in srgb,var(--border) 70%,transparent);margin-top:7px;overflow:hidden;position:relative;z-index:1}
-.metric-bar i{display:block;height:100%;border-radius:999px;background:var(--accent)}
-.metric-feed .metric-bar i{background:#238b6c}
-.metric-nappy .metric-bar i{background:#346eb3}
 
 .today-quick button:nth-child(1){background:linear-gradient(145deg,color-mix(in srgb,var(--mint) 55%,var(--paper)),var(--paper))}
 .today-quick button:nth-child(2){background:linear-gradient(145deg,color-mix(in srgb,var(--blue) 55%,var(--paper)),var(--paper))}
