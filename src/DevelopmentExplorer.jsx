@@ -81,6 +81,17 @@ export default function DevelopmentExplorer({p,week,setWeek,currentWeek}) {
       {atlasWeeks.map(target=><button key={target} type="button" aria-label={'Jump to week '+target}
         aria-pressed={week===target} onClick={()=>setWeek(target)}><span>{target}</span></button>)}
     </div>
+    <div className="gestation-controls">
+    <div className="trimester-nav" role="group" aria-label="Jump to trimester">
+      {[[8,'First'],[20,'Second'],[32,'Third']].map(([target,label])=>
+        <button key={target} aria-pressed={trimester===label} onClick={()=>setWeek(target)}>{label} trimester</button>)}
+    </div>
+    <div className="week-controls">
+      <button className="btn" aria-label="Previous week" disabled={week===1} onClick={()=>setWeek(week-1)}><ArrowLeft size={18}/></button>
+      <label>Explore gestational week · {week}<input className="range atlas-range" style={{'--week-fill': (week-1)/41*100+'%'}} type="range" min="1" max="42" value={week} aria-valuetext={'Week '+week} onChange={e=>setWeek(+e.target.value)}/></label>
+      <button className="btn" aria-label="Next week" disabled={week===42} onClick={()=>setWeek(week+1)}><ArrowRight size={18}/></button>
+    </div>
+    </div>
     {comparison!==null?<div className="week-comparison">
       <div className="comparison-inputs">
         <label>First week<select value={week} onChange={e=>setWeek(+e.target.value)}>{Array.from({length:42},(_,i)=><option key={i} value={i+1}>Week {i+1}</option>)}</select></label>
@@ -106,17 +117,6 @@ export default function DevelopmentExplorer({p,week,setWeek,currentWeek}) {
         <a className="link" href={guides.pregnancy} target="_blank" rel="noreferrer">Australian week-by-week guide <ArrowUpRight size={14}/></a>
       </div>
     </div>}
-    <div className="gestation-controls">
-    <div className="trimester-nav" role="group" aria-label="Jump to trimester">
-      {[[8,'First'],[20,'Second'],[32,'Third']].map(([target,label])=>
-        <button key={target} aria-pressed={trimester===label} onClick={()=>setWeek(target)}>{label} trimester</button>)}
-    </div>
-    <div className="week-controls">
-      <button className="btn" aria-label="Previous week" disabled={week===1} onClick={()=>setWeek(week-1)}><ArrowLeft size={18}/></button>
-      <label>Explore gestational week · {week}<input className="range atlas-range" style={{'--week-fill': (week-1)/41*100+'%'}} type="range" min="1" max="42" value={week} aria-valuetext={'Week '+week} onChange={e=>setWeek(+e.target.value)}/></label>
-      <button className="btn" aria-label="Next week" disabled={week===42} onClick={()=>setWeek(week+1)}><ArrowRight size={18}/></button>
-    </div>
-    <p className="contextline">{p&&<>Estimated due date {dateLabel(p.date)}. </>}The 3D illustration is enlarged for viewing. It shows typical development and awaits independent clinical review.</p>
-    </div>
+    <p className="contextline explorer-note">{p&&<>Estimated due date {dateLabel(p.date)}. </>}The 3D illustration is enlarged for viewing. It shows typical development and awaits independent clinical review.</p>
   </section>;
 }

@@ -5,12 +5,19 @@ async function openDemo(page) {
   await expect(page.getByRole('heading', { name: 'Hazel Bennett' })).toBeVisible();
 }
 
+async function openRailPage(page,name,group){
+  const rail=page.getByRole('navigation',{name:'Workspace',exact:true});
+  const item=rail.getByRole('button',{name,exact:true});
+  if(!await item.isVisible())await rail.getByRole('button',{name:group,exact:true}).click();
+  await item.click();
+}
+
 test('nursing timer, repeat bottle formula nutrition, solids reaction and midnight-split sleep', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Full feeding/sleep workflow runs on desktop chromium');
   await openDemo(page);
 
   // 1. Live nursing timer with side switch & reload persistence
-  await page.getByRole('button', { name: 'Feeding lab', exact: true }).click();
+  await openRailPage(page,'Feeding lab','Studios');
   await page.getByRole('button', { name: 'Start feeding timer' }).click();
   await expect(page.getByText(/Breastfeeding · left side/)).toBeVisible();
 
@@ -21,7 +28,7 @@ test('nursing timer, repeat bottle formula nutrition, solids reaction and midnig
   await page.getByRole('button', { name: 'Today', exact: true }).click();
   await expect(page.getByRole('button', { name: /Nursing \(right\)/ })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Feeding lab', exact: true }).click();
+  await openRailPage(page,'Feeding lab','Studios');
   await page.getByRole('button', { name: 'End & save session' }).click();
   await expect(page.getByText(/Feeding session saved/)).toBeVisible();
 
@@ -29,7 +36,7 @@ test('nursing timer, repeat bottle formula nutrition, solids reaction and midnig
   await expect(page.getByText(/Right side/).first()).toBeVisible();
 
   // 2. Confirmed formula nutrition + automatic dropdown & product photo + Repeat bottle carry-forward
-  await page.getByRole('button', { name: 'Feeding lab', exact: true }).click();
+  await openRailPage(page,'Feeding lab','Studios');
   const coverageLine = page.getByText(/Nutrition estimates cover/);
   const initialMatch = (await coverageLine.textContent()).match(/cover ([\d,.]+) mL/);
   const initialCovered = initialMatch ? Number(initialMatch[1].replace(/,/g, '')) : 0;
@@ -73,7 +80,7 @@ test('nursing timer, repeat bottle formula nutrition, solids reaction and midnig
   await page.getByLabel(/Volume \(mL\)/).fill('150');
   await page.getByRole('button', { name: 'Save entry' }).click();
 
-  await page.getByRole('button', { name: 'Feeding lab', exact: true }).click();
+  await openRailPage(page,'Feeding lab','Studios');
   await expect(coverageLine).toContainText(`${initialCovered + 270} mL`);
 
   // 3. Solids reaction tracking
@@ -87,7 +94,7 @@ test('nursing timer, repeat bottle formula nutrition, solids reaction and midnig
   await expect(page.getByText(/Mild · watch/).first()).toBeVisible();
 
   // 4. Midnight-split sleep calculation on Sleep tracker
-  await page.getByRole('button', { name: 'Sleep Studio', exact: true }).click();
+  await openRailPage(page,'Sleep Studio','Studios');
   const initialTodaySleep = await page.locator('.sleep-selection strong').textContent();
   const { startStr, endStr, durationMin } = await page.evaluate(() => {
     const n = new Date();
@@ -144,7 +151,7 @@ test('per-profile scoping, encrypted backup, audit log, offline sync and pregnan
   await expect(page.getByText('Offline queue check')).toBeVisible();
 
   // 2. Pregnancy studio 3D canvas, everyday size analogy & Australian antenatal card
-  await page.getByRole('button', { name: 'Pregnancy Studio', exact: true }).click();
+  await openRailPage(page,'Pregnancy Studio','Studios');
   await expect(page.locator('canvas[data-week="24"]')).toBeVisible();
   await expect(page.getByText(/Illustrative size: Ear of corn/)).toBeVisible();
   await expect(page.getByText(/Australian antenatal guidance · Week 24/)).toBeVisible();
@@ -166,7 +173,7 @@ test('per-profile scoping, encrypted backup, audit log, offline sync and pregnan
   await expect(page.getByText('Breathe in gently')).toBeVisible();
 
   // 2c. Baby catalogue expanded categories, CW/Woolworths/Coles Main Shops, sourced AUD prices & full searchability
-  await page.getByRole('button', { name: 'Baby catalogue', exact: true }).click();
+  await openRailPage(page,'Baby catalogue','Studios');
   await expect(page.getByRole('button', { name: 'Nappies & Wipes', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Skincare & Health', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Baby Food & Solids', exact: true })).toBeVisible();
@@ -196,22 +203,24 @@ test('per-profile scoping, encrypted backup, audit log, offline sync and pregnan
   await expect(page.locator('.catalogue-stores a').first()).toHaveAttribute('href', /google\.com\/maps\/search/);
 
   // 2d. Sleep sounds extra soothing tracks + Kids Bible bedtime stories
-  await page.getByRole('navigation',{name:'Workspace',exact:true}).getByRole('button',{name:'Sleep Studio',exact:true}).click();
+  await openRailPage(page,'Sleep Studio','Studios');
   await page.getByRole('group',{name:'Sleep Studio views'}).getByRole('button',{name:'Sounds',exact:true}).click();
   await expect(page.getByRole('button', { name: /Ocean swells/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Womb heartbeat/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Noah’s Cozy Floating Ark' }).click();
+  await page.getByRole('group',{name:'Sleep Studio views'}).getByRole('button',{name:'Storybooks',exact:true}).click();
+  await page.getByRole('button',{name:'Bible retellings',exact:true}).click();
+  await page.getByRole('button', { name: 'Noah’s Cozy Floating Ark',exact:true }).click();
   await expect(page.getByText(/Outside the warm wooden ark/)).toBeVisible();
   await page.getByRole('button', { name: /Read aloud quietly/ }).click();
 
   // 2e. Health visits doctor & clinic search, encrypted linking, persistence & appointment prefill
-  await page.getByRole('button', { name: 'Health visits', exact: true }).click();
+  await openRailPage(page,'Health visits','Family resources');
   await page.getByLabel('Search doctors or clinics').fill('Royal Children');
   await expect(page.locator('.clinic-grid')).toContainText('The Royal Children’s Hospital Melbourne');
   await page.locator('.clinic-card').first().getByRole('button', { name: /Link to Hazel Bennett/ }).click();
   await expect(page.locator('.doctor-grid')).toContainText('The Royal Children’s Hospital Melbourne');
   await page.reload();
-  await page.getByRole('button', { name: 'Health visits', exact: true }).click();
+  await openRailPage(page,'Health visits','Family resources');
   await expect(page.locator('.doctor-grid')).toContainText('The Royal Children’s Hospital Melbourne');
   await page.getByRole('button', { name: 'Add doctor / clinic' }).click();
   await page.getByLabel('Doctor or clinic name').fill('Dr Maya Chen');

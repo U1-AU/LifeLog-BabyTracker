@@ -42,7 +42,7 @@ export default function Pregnancy({p,state,selectProfile,owner,setModal,canEdit,
        <span className="studio-kicker"><Orbit size={15}/> {active?'Pregnancy journal':'Pregnancy development'}</span>
        <h2>{active?p.name:'Week by week'}</h2>
        <p>{active?info.age+' · Due '+dateLabel(p.date):'Explore development in 3D, or open a pregnancy profile to keep a journal and plan appointments.'}</p>
-       <div className="wrap" style={{marginTop:10}}>
+       <div className="pregnancy-reference-tags wrap">
          <span className="pregnancy-size-pill">{sizeGuide.trimester}</span>
          <span className="pregnancy-size-pill is-analogy">Illustrative size: {sizeGuide.label}</span>
        </div>
@@ -53,11 +53,14 @@ export default function Pregnancy({p,state,selectProfile,owner,setModal,canEdit,
      </div>
      <div className="gestation-display" aria-hidden="true">
        <GrowthRings/>
-       <span key={week} className="gestation-display-copy"><small>Gestational week</small><b>{week}</b></span>
+       <div className="gestation-display-copy">
+         <small>Week in view</small><b key={week}>{week}</b>
+         <span className="gestation-progress" style={{'--gestation-progress':week/42*100+'%'}}/>
+       </div>
      </div>
    </section>
    <DevelopmentExplorer p={active?p:null} week={week} setWeek={setWeek} currentWeek={info.week}/>
-   <section className="card stack">
+   <section className="card stack antenatal-panel">
      <div className="spread"><div><small className="eyedate">Australian antenatal guidance · Week {week}</small><h2>{antenatal.title}</h2></div>
        <a className="link" href={antenatal.sourceUrl} target="_blank" rel="noreferrer">{antenatal.sourceName} <ArrowUpRight size={14}/></a>
      </div>

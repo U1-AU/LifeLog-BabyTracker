@@ -13,7 +13,7 @@ An independent maternity clinician should review the gestational dating, pose, p
 - Verify the transcription and units in the WHO and NHS references and check the presentation on small screens.
 - Check the assistant’s Australian sources, escalation wording and behavior with ambiguous questions, medication and personalised advice. Verify that quoted records remain correctly attributed to the selected profile.
 - Review feeding scan reliability with calibrated bottles and exact product variants before public use. Measure false acceptance under glare, partial labels, invalid barcodes and unreadable bottle markings.
-- Review sleep timer and reminder language, including late delivery and quiet hours. Current alerts run only in an open, active browser tab. Device suspension and browser shutdown may prevent delivery.
+- Review sleep timer and reminder language, including late delivery and quiet hours. Foreground chimes require an open tab. Configured background push needs independent device testing with the app closed, including iPhone Home Screen installation, Android and desktop, quiet hours, device lock and workspace expiry. A successful development receipt is not a production delivery guarantee.
 
 Relevant references are the [WHO fetal growth study](https://doi.org/10.1371/journal.pmed.1002220), [NHS weekly guides](https://www.nhs.uk/best-start-in-life/pregnancy/week-by-week-guide-to-pregnancy/), [healthdirect emergency guidance](https://www.healthdirect.gov.au/healthcare-and-services/emergency-and-urgent-care/calling-triple-zero), and [Pregnancy, Birth and Baby formula guidance](https://www.pregnancybirthbaby.org.au/babies/feeding-and-nutrition/feeding-your-baby-with-formula).
 

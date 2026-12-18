@@ -6,7 +6,7 @@ export default function MobileMore({ go, simDevice }) {
   return (
     <div className="m-screen-stack mobile-directory">
       <h1 className="m-screen-title">Workspace menu</h1>
-      <WorkspaceDirectory go={go}/>
+      <WorkspaceDirectory go={go} compact/>
 
       <a className="btn m-full-btn" href="./LifeLog-Presentation.mp4" download="LifeLog-Presentation.mp4">
         <Download size={15} />

@@ -1,3 +1,4 @@
+import VisitBrief from './VisitBrief.jsx';
 import React,{useState} from 'react';import {Download,FileText,Printer,ShieldCheck} from 'lucide-react';import {kinds,localDay,shiftDay,dateLabel,clock,profileInfo,duration} from './domain.js';
 import {measure, nutrients, nutritionFor} from './feeding.js';
 export const reportRows=es=>es.map(e=>{
@@ -61,6 +62,7 @@ export default function Report({p,entries}) {
      </div>
      {error&&<p role="alert">{error}</p>}
    </section>
+   <VisitBrief key={p.id} p={p} entries={entries}/>
    <section className="card report"><div className="spread"><h2>Included in the report</h2><span className="pill">{rows.length} entries</span></div>
      {rows.length?rows.map(([at,type,detail,by],i)=><div key={es[i].id} className="reportrow"><small>{at}</small><b>{type}</b><span>{detail}</span><small>{by}</small></div>):<p className="empty">Nothing recorded in this period.</p>}
    </section>

@@ -1,0 +1,15 @@
+.visit-brief {align-content:start;}
+.visit-brief-measurements,.visit-brief-choices {margin:0;padding:9px 13px;border:1px solid var(--border);border-radius:12px;}
+.visit-brief-measurements {list-style:none;background:var(--tint);display:grid;gap:8px;}
+.visit-brief :is(li,label) small {display:block;color:var(--sub);margin-top:2px;}
+.visit-brief-choices .checkline {padding-block:6px;}
+.report-layout>.visit-brief {grid-column:1/-1;}
+.growth-records {margin:0;}
+.growth-records summary {padding:8px 0;cursor:pointer;font-weight:680;}
+.growth-data-table {width:100%;border-collapse:collapse;font-size:12px;}
+.growth-data-table th,.growth-data-table td {padding:6px;text-align:left;border-bottom:1px solid var(--border);}
+.growth-change {display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;}
+.growth-figure .growthchart {width:100%;height:auto;max-height:310px;color:var(--accent);}
+.growth-figure .growthchart text {fill:var(--sub);}
+.growth-figure .growthchart line {stroke:var(--border);}
+@media print {.visit-brief {display:none!important;}}

@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {AudioLines, BookOpen, CloudRain, Heart, MoonStar, Music2, Play, Square, Timer, Volume2, Waves} from 'lucide-react';
+import {AudioLines, CloudRain, Heart, MoonStar, Music2, Play, Square, Timer, Volume2, Waves} from 'lucide-react';
 import {Tile} from './ui.jsx';
 import SleepStudioNav from './SleepStudioNav.jsx';
 
@@ -10,39 +10,6 @@ const tracks = [
   {id:'ocean', title:'Ocean swells', detail:'Slow, rhythmic coastal waves', icon:Waves, colour:'mint'},
   {id:'heartbeat', title:'Womb heartbeat', detail:'Soft 68 BPM muted comforting pulse', icon:Heart, colour:'rose'},
   {id:'lullaby', title:'Moonlight lullaby', detail:'An original, softly played melody', icon:Music2, colour:'peach'},
-];
-
-const bibleStories = [
-  {
-    id:'stars',
-    title:'Creation & the Quiet Stars',
-    theme:'Psalm 8 · Gentle evening rest',
-    text:'As evening softly paints the sky in deep indigo and silver, bright little stars wake one by one. Every leaf, every tiny bird in its nest, and every sleepy little one rests safely beneath the quiet sky God made for peace and calm.'
-  },
-  {
-    id:'ark',
-    title:'Noah’s Cozy Floating Ark',
-    theme:'Genesis 7–8 · Safe through the rain',
-    text:'Outside the warm wooden ark, gentle rain falls pit-a-pat on the water. Inside, thick straw beds keep every lamb, bunny, and bear cub dry, snug, and warm until the morning rainbow shines.'
-  },
-  {
-    id:'shepherd',
-    title:'Beside Still Green Waters',
-    theme:'Psalm 23 · Resting in safety',
-    text:'Through soft sunlit meadows, a kind shepherd leads each little lamb to quiet, sparkling waters that barely ripple. Here everything is calm, gentle, and watched over through the night.'
-  },
-  {
-    id:'manger',
-    title:'The Quiet Bethlehem Night',
-    theme:'Luke 2 · Peaceful night glow',
-    text:'Under one silver star shining softly over Bethlehem, tiny baby Jesus rests wrapped snugly in warm cloth inside a quiet manger, lulled to sleep by soft night breezes and gentle lullabies.'
-  },
-  {
-    id:'samuel',
-    title:'Little Samuel’s Lantern Rest',
-    theme:'1 Samuel 3 · Calm listening heart',
-    text:'With a warm golden oil lamp glowing quietly beside his blanket, young Samuel curls up softly for sleep, knowing he is cared for and listened to with love every moment of the night.'
-  }
 ];
 
 function createLoop(context, track) {
@@ -102,22 +69,9 @@ export default function SleepSounds({go}) {
   const [remaining, setRemaining] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [message, setMessage] = useState('');
-  const [storyId, setStoryId] = useState(bibleStories[0].id);
-  const [speaking, setSpeaking] = useState(false);
-  const [storyStatus, setStoryStatus] = useState('');
   const audio = useRef(null);
   const spectrum = useRef(null);
   const track = tracks.find(item => item.id === selected);
-  const activeStory = bibleStories.find(item => item.id === storyId) || bibleStories[0];
-
-  function stopNarration(note = '') {
-    try {
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    } catch {}
-    setSpeaking(false);
-    if (note) setStoryStatus(note);
-  }
-
   function closeAudio() {
     const session = audio.current;
     if (!session) return;
@@ -134,13 +88,11 @@ export default function SleepSounds({go}) {
   useEffect(() => {
     const hide = () => {
       if (document.hidden && audio.current) stop('Playback stopped when LifeLog went into the background.');
-      if (document.hidden) stopNarration();
     };
     document.addEventListener('visibilitychange', hide);
     return () => {
       document.removeEventListener('visibilitychange', hide);
       closeAudio();
-      stopNarration();
     };
   }, []);
   useEffect(() => {
@@ -193,40 +145,6 @@ export default function SleepSounds({go}) {
     }
   }
 
-  function readStoryAloud() {
-    setStoryStatus('');
-    if (speaking) {
-      stopNarration('Bedtime reading paused.');
-      return;
-    }
-    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-      setStoryStatus('Local narration is unavailable in this browser — enjoy reading the bedtime story aloud together.');
-      return;
-    }
-    const voices = window.speechSynthesis.getVoices?.() || [];
-    if (!voices.length) {
-      setStoryStatus('No voice pack is installed in this browser — read this gentle bedtime story aloud together from the card above.');
-      return;
-    }
-    try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(`${activeStory.title}. ${activeStory.text}`);
-      utter.rate = 0.85;
-      utter.pitch = 1.02;
-      utter.volume = Math.max(0.15, Math.min(1, volume / 100));
-      utter.onend = () => setSpeaking(false);
-      utter.onerror = () => {
-        setSpeaking(false);
-        setStoryStatus('No local device voice is installed here — read the story aloud from the card above.');
-      };
-      setSpeaking(true);
-      window.speechSynthesis.speak(utter);
-    } catch {
-      setSpeaking(false);
-      setStoryStatus('Read the story aloud together on screen.');
-    }
-  }
-
   const time = Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0');
   return <div className="studio-stack sleep-studio sound-studio">
     <SleepStudioNav active="sounds" go={go}/>
@@ -245,7 +163,9 @@ export default function SleepSounds({go}) {
           <span key={index} style={{height, animationDelay: (index % 5) * -.15 + 's'}} />)}
       </div>
     </section>
-    <section className="soundtracks sound-library" aria-label="Choose a sound">
+    <div className="sound-settings-layout">
+    <section className="card sound-library" aria-label="Choose a sound">
+      <h2>Sound library</h2>
       {tracks.map(item => <button key={item.id} className={'profileChoice '+(item.id === selected?'track-selected':'')}
         aria-pressed={item.id === selected} onClick={() => {if(playing) stop(); setSelected(item.id);}}>
         <Tile icon={item.icon} colour={item.colour}/>
@@ -267,21 +187,6 @@ export default function SleepSounds({go}) {
       {message && <p role="status">{message}</p>}
       <p className="contextline">Keep playback quiet, place the device away from the cot, and use the timer for a short session. <a href="https://publications.aap.org/pediatrics/article/152/5/e2023063752/194468/" target="_blank" rel="noreferrer">AAP hearing guidance</a></p>
     </section>
-    <section className="card stack story-studio" aria-label="Kids Bible bedtime stories">
-      <div className="spread">
-        <div className="control-label"><Tile icon={BookOpen} colour="violet"/><div><h2>Kids Bible bedtime stories</h2><small className="contextline">Gentle read-aloud retellings with optional on-device voice</small></div></div>
-        <button type="button" className="btn" aria-pressed={speaking} onClick={readStoryAloud}>{speaking ? 'Stop narration' : 'Read aloud quietly'}</button>
-      </div>
-      <div className="wrap" role="group" aria-label="Choose a bedtime Bible story">
-        {bibleStories.map(item => <button key={item.id} type="button" className={'btn ' + (item.id === activeStory.id ? 'track-selected' : '')}
-          aria-pressed={item.id === activeStory.id} onClick={() => { stopNarration(); setStoryId(item.id); }}>{item.title}</button>)}
-      </div>
-      <article className="story-reader">
-        <small className="eyedate">{activeStory.theme}</small>
-        <h3>{activeStory.title}</h3>
-        <p>{activeStory.text}</p>
-      </article>
-      {storyStatus && <p className="contextline">{storyStatus}</p>}
-    </section>
+    </div>
   </div>;
 }

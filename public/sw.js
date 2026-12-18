@@ -1,4 +1,4 @@
-const CACHE = 'lifelog-shell-v3';
+const CACHE = 'lifelog-shell-v4';
 const SHELL = ['/', '/mobile/', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', event => {
@@ -39,5 +39,36 @@ self.addEventListener('fetch', event => {
       const cached = await cache.match(isPage ? shell : request);
       return cached || Response.error();
     }
+  })());
+});
+
+self.addEventListener('push', event => {
+  const payload=event.data?.text()||'';
+  const receipt=payload.startsWith('test:')?payload.slice(5):null;
+  const test=Boolean(receipt)||payload==='test';
+  event.waitUntil((async()=>{
+    await self.registration.showNotification(test?'LifeLog test notification':'LifeLog reminder',{
+      body:test?'Push delivery is working on this device.':'Open your private care planner for details.',
+      icon:'/icons/icon-192.png',
+      tag:test?'lifelog-test':'lifelog-care',
+    });
+    if(receipt){
+      const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+      windows.forEach(client=>client.postMessage({type:'lifelog-push-received',receipt}));
+    }
+  })());
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async()=>{
+    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const existing=windows.find(client=>new URL(client.url).origin===self.location.origin);
+    const target=(existing&&new URL(existing.url).pathname.startsWith('/mobile/')?'/mobile/':'/')+'#Care%20planner';
+    if(existing){
+      const opened=await existing.navigate(target);
+      if(opened)return opened.focus();
+    }
+    return self.clients.openWindow(target);
   })());
 });

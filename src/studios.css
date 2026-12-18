@@ -223,12 +223,8 @@
 @media(prefers-reduced-motion:reduce){
   .sleep-interactive-bars button,.sleep-interactive-bars button span,.retail-product,.catalogue-stores .offer{transition:none!important;transform:none!important}
 }
-.story-studio{
-  background:linear-gradient(155deg,color-mix(in srgb,var(--violet) 32%,var(--paper)),var(--paper) 75%);
+
+.sleep-studio-nav {flex-wrap:wrap;max-width:100%;}
+@media(max-width:420px) {
+  .sleep-studio-nav button {gap:5px;padding-inline:9px;}
 }
-.story-reader{
-  padding:16px 18px;border-radius:20px;border:1px solid var(--border);
-  background:color-mix(in srgb,var(--tint) 38%,var(--paper));display:grid;gap:8px;
-}
-.story-reader h3{font-size:20px;margin:0}
-.story-reader p{font-size:15px;line-height:1.65;color:var(--ink)}

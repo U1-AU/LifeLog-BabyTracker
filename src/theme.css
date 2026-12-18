@@ -125,20 +125,6 @@
     repeating-linear-gradient(0deg,transparent 0 23px,var(--view-accent) 24px 25px);
   mask-image:linear-gradient(90deg,transparent,#000);
 }
-.app .pagehead .growth-rings {
-  z-index:-1;
-  color:var(--view-accent);
-  width:clamp(220px,32vw,370px);
-  right:-30px;
-  opacity:.48;
-  animation:masthead-orbit .62s cubic-bezier(.2,.75,.28,1) both;
-}
-.app .pagehead .growth-rings b {box-shadow:none;}
-.app .pagehead .growth-rings b:last-child {background:var(--view-accent);}
-@keyframes masthead-orbit {
-  from {opacity:0;transform:translate(10%,-50%) rotate(-38deg) scale(.94);}
-  to {opacity:.48;transform:translateY(-50%) rotate(-26deg) scale(1);}
-}
 .app .pagehead h1 {font-size:clamp(31px,4.7vw,58px);}
 .app .today-page .pagehead {min-height:104px;}
 .app .pagehead .page-mark {
@@ -197,7 +183,6 @@
 }
 @media(max-width:620px) {
   .app .pagehead,.app .today-page .pagehead {min-height:0;padding:12px 14px;}
-  .app .pagehead .growth-rings {right:-105px;}
   .app .pagehead h1 {overflow-wrap:anywhere;}
   .app .pagehead p {font-size:12px;}
   .app .pagehead .headadd {padding-inline:9px;}
@@ -236,7 +221,7 @@
 [data-swatch=aurora] {--swatch-floor:#2b1b48;--swatch-glow:#8c69bd;--swatch-ring:#caf8eb;}
 [data-swatch=moonrise] {--swatch-floor:#1a1947;--swatch-glow:#5e58c4;--swatch-ring:#e4ceff;}
 [data-swatch=tideline] {--swatch-floor:#153543;--swatch-glow:#427e83;--swatch-ring:#c6f6e7;}
-.palette-swatch i {
+.palette-swatch>i {
   grid-area:1/1;
   width:66%;
   aspect-ratio:2.8;
@@ -245,17 +230,16 @@
   transform:rotate(-20deg);
   opacity:.72;
 }
-.palette-swatch i:nth-child(2) {width:49%;opacity:.58;}
-.palette-swatch i:nth-child(3) {width:31%;opacity:.52;}
-.palette-option:has(:checked) .palette-swatch i {animation:preview-sweep .72s ease-out both;}
+.palette-swatch>i:nth-child(2) {width:49%;opacity:.58;}
+.palette-swatch>i:nth-child(3) {width:31%;opacity:.52;}
+.palette-option:has(:checked) .palette-swatch>i {animation:preview-sweep .72s ease-out both;}
 @keyframes preview-sweep {
   from {transform:rotate(-46deg) scale(.8);}
   to {transform:rotate(-20deg) scale(1);}
 }
 @media(prefers-reduced-motion:reduce) {
-  .app .pagehead .growth-rings {animation:none;opacity:.48;}
   :is(.app,.m-shell) :is(.timeline-stat,.growth-kpi,.report-tiles>div,.protection-card,.team-member,.m-sum-card),
-  .palette-option:has(:checked) .palette-swatch i {animation:none;}
+  .palette-option:has(:checked) .palette-swatch>i {animation:none;}
 }
 @media print {
   .app main,.m-shell .m-main {background:#fff;}

@@ -1,0 +1,366 @@
+/* Layout and motion are chosen together. Route structure and keyboard order are shared. */
+:root {
+  --view-motion:aurora-rise;
+  --panel-motion:aurora-panels;
+  --motif-motion:aurora-orbit;
+  --view-timing:cubic-bezier(.18,.78,.27,1);
+  --view-duration:430ms;
+}
+:root[data-palette=moonrise] {
+  --view-motion:moonrise-reveal;
+  --panel-motion:moonrise-panels;
+  --motif-motion:moonrise-grid;
+  --view-timing:cubic-bezier(.23,.72,.21,1);
+  --view-duration:310ms;
+  --panel-radius:6px;
+  --control-radius:5px;
+}
+:root[data-palette=tideline] {
+  --view-motion:tideline-arrive;
+  --panel-motion:tideline-panels;
+  --motif-motion:tideline-wave;
+  --view-timing:cubic-bezier(.2,.71,.24,1);
+  --view-duration:560ms;
+  --panel-radius:23px;
+  --control-radius:13px;
+  --editorial:Georgia,'Times New Roman',serif;
+}
+:root[data-palette=moonrise] .app,
+:root[data-palette=moonrise] .m-shell {--orbital:var(--accent);}
+:root[data-palette=tideline] .app,
+:root[data-palette=tideline] .m-shell {--orbital:var(--accent);}
+
+.app .pagehead,.m-main>.m-screen-stack,.m-main>.m-studio-wrap {
+  animation:var(--view-motion) var(--view-duration) var(--view-timing) both;
+}
+.app main>:is(.stack,.studio-stack,.report-layout,.today-layout,.hero) {
+  animation:var(--panel-motion) var(--view-duration) var(--view-timing);
+}
+@keyframes aurora-panels {
+  from {opacity:.55;translate:0 8px;}
+  to {opacity:1;translate:0 0;}
+}
+@keyframes moonrise-panels {
+  from {opacity:.35;}
+  to {opacity:1;}
+}
+@keyframes tideline-panels {
+  from {opacity:.58;translate:-8px 0;}
+  to {opacity:1;translate:0 0;}
+}
+.app .pagehead {align-items:center;}
+.app .pagehead-copy,.app .headadd {position:relative;z-index:1;}
+.page-atmosphere {
+  display:block;
+  position:absolute;
+  inset:0 0 0 auto;
+  width:48%;
+  overflow:hidden;
+  color:var(--view-accent);
+  pointer-events:none;
+  animation:var(--motif-motion) var(--view-duration) var(--view-timing) both;
+}
+.page-atmosphere>i {position:absolute;display:block;}
+.page-atmosphere>i:nth-child(1) {--mark:0;}
+.page-atmosphere>i:nth-child(2) {--mark:1;}
+.page-atmosphere>i:nth-child(3) {--mark:2;}
+.page-atmosphere>i:nth-child(4) {--mark:3;}
+.m-shell .m-main {position:relative;isolation:isolate;}
+.m-shell .m-main>.page-atmosphere {z-index:-1;height:205px;}
+@keyframes aurora-rise {
+  from {opacity:.45;transform:translateY(9px) scale(.99);}
+  to {opacity:1;transform:translateY(0) scale(1);}
+}
+@keyframes aurora-orbit {
+  from {opacity:0;transform:scale(1.12) rotate(-8deg);}
+  to {opacity:1;transform:scale(1) rotate(0);}
+}
+@keyframes moonrise-reveal {
+  from {clip-path:inset(0 11% 0 0);opacity:.58;}
+  to {clip-path:inset(0);opacity:1;}
+}
+@keyframes moonrise-grid {
+  from {opacity:.12;translate:24px 0;}
+  to {opacity:var(--motif-opacity,1);translate:0 0;}
+}
+@keyframes tideline-arrive {
+  from {opacity:.42;transform:translateX(-9px);}
+  to {opacity:1;transform:translateX(0);}
+}
+@keyframes tideline-wave {
+  from {opacity:.15;translate:0 28px;scale:1.08;}
+  to {opacity:var(--motif-opacity,1);translate:0 0;scale:1;}
+}
+
+/* Aurora uses a floating rail, spacious tiles and orbital curves. */
+:root:is([data-palette=aurora],:not([data-palette])) .app .pagehead {
+  min-height:138px;
+  border-radius:25px;
+  background:
+    radial-gradient(ellipse at 98% 8%,color-mix(in srgb,var(--ambient) 36%,var(--paper)),transparent 66%),
+    var(--paper);
+  box-shadow:0 12px 27px color-mix(in srgb,var(--ambient) 12%,transparent);
+}
+:root:is([data-palette=aurora],:not([data-palette])) .page-atmosphere>i {
+  width:calc(57% + var(--mark)*11%);
+  aspect-ratio:1.62;
+  right:calc(-6% - var(--mark)*3%);
+  top:42%;
+  border:1px solid currentColor;
+  border-radius:50%;
+  transform:translateY(-50%) rotate(-24deg);
+  opacity:calc(.31 - var(--mark)*.045);
+}
+:root:is([data-palette=aurora],:not([data-palette])) :is(.app,.m-shell) :is(.card,.m-mini-card,.m-sum-card) {
+  border-radius:19px;
+}
+:root:is([data-palette=aurora],:not([data-palette])) .m-shell .m-main :is(.m-greeting-block,.m-subscreen-head,.m-studio-wrap>.m-screen-title) {
+  border-radius:21px;
+  border-inline-start-width:1px;
+  background:
+    radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--ambient) 24%,var(--paper)),transparent 76%),var(--paper);
+}
+@media(min-width:841px) {
+  :root:is([data-palette=aurora],:not([data-palette])) .app .side {
+    inset:12px auto 12px 12px;
+    width:234px;
+    border:1px solid var(--rail-line);
+    border-radius:19px;
+  }
+  :root:is([data-palette=aurora],:not([data-palette])) .app .workspace {margin-left:252px;}
+}
+
+/* Moonrise puts commands up front and groups data on a tight rectangular grid. */
+:root[data-palette=moonrise] .app .pagehead {
+  min-height:96px;
+  padding-block:12px;
+  border-radius:5px;
+  border-block-start:2px solid var(--view-accent);
+  background:linear-gradient(90deg,var(--paper),color-mix(in srgb,var(--view-accent) 13%,var(--paper)));
+}
+:root[data-palette=moonrise] .app .pagehead h1 {font-size:clamp(28px,3.8vw,45px);letter-spacing:-.05em;}
+:root[data-palette=moonrise] .app .pagehead .eyedate {
+  font-family:ui-monospace,SFMono-Regular,monospace;
+  font-size:11px;
+}
+:root[data-palette=moonrise] .app .pagehead .page-mark {
+  border-radius:5px;
+  width:34px;
+  height:34px;
+}
+:root[data-palette=moonrise] .page-atmosphere {
+  --motif-opacity:.25;
+  background-image:radial-gradient(circle,var(--view-accent) 1px,transparent 1.3px);
+  background-size:12px 12px;
+  mask-image:linear-gradient(to left,#000,transparent 91%);
+  opacity:.25;
+}
+:root[data-palette=moonrise] .page-atmosphere>i {
+  width:calc(22px + var(--mark)*17px);
+  aspect-ratio:1;
+  right:calc(18px + var(--mark)*24px);
+  top:50%;
+  transform:translateY(-50%) rotate(45deg);
+  border:1px solid currentColor;
+}
+:root[data-palette=moonrise] :is(.app,.m-shell) :is(.card,.btn,.profileChoice,.m-mini-card,.m-sum-card,.retail-product,.directory-list) {
+  border-radius:6px;
+  box-shadow:none;
+}
+:root[data-palette=moonrise] .app .topbar,
+:root[data-palette=moonrise] .m-shell .m-header {background:var(--paper);}
+:root[data-palette=moonrise] .app .side .nav {
+  border-radius:4px;
+  min-height:34px;
+}
+:root[data-palette=moonrise] .m-shell .m-main :is(.m-greeting-block,.m-subscreen-head,.m-studio-wrap>.m-screen-title) {
+  padding:10px;
+  border-radius:4px;
+  background:var(--paper);
+}
+:root[data-palette=moonrise] .m-shell .m-main .m-screen-stack {gap:8px;}
+:root[data-palette=moonrise] .m-shell .m-tabbar,
+:root[data-palette=moonrise] .app .mobiletabs {
+  border-radius:0;
+  border-block-start:2px solid var(--accent);
+}
+:root[data-palette=moonrise] .m-shell .m-tab {border-radius:3px;}
+@media(min-width:841px) {
+  :root[data-palette=moonrise] .app .side {width:207px;padding:17px 12px;}
+  :root[data-palette=moonrise] .app .workspace {margin-left:207px;}
+  :root[data-palette=moonrise] .app main {max-width:1510px;padding-inline:clamp(18px,2.2vw,32px);}
+  :root[data-palette=moonrise] .app :is(.today-layout,.sleep-reading-grid,.report-layout) {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:10px;
+  }
+  :root[data-palette=moonrise] .app .timeline-layout {grid-template-columns:minmax(175px,.55fr) minmax(0,2fr);gap:12px;}
+}
+
+/* Tideline reads like a journal, with a centered title and a utility rail on the right. */
+:root[data-palette=tideline] .app .pagehead {
+  display:grid;
+  justify-items:center;
+  text-align:center;
+  min-height:156px;
+  padding:16px clamp(13px,3vw,34px);
+  border-radius:28px 28px 11px 11px;
+  border-block-end:2px solid color-mix(in srgb,var(--view-accent) 55%,var(--border));
+  background:linear-gradient(160deg,var(--paper) 33%,color-mix(in srgb,var(--ambient) 22%,var(--paper)));
+}
+:root[data-palette=tideline] .app .pagehead .page-heading-line {justify-content:center;}
+:root[data-palette=tideline] .app .pagehead h1 {font-weight:500;letter-spacing:-.055em;}
+:root[data-palette=tideline] .app .pagehead .page-mark {display:none;}
+:root[data-palette=tideline] .app .pagehead p {margin-inline:auto;}
+:root[data-palette=tideline] .app .pagehead::before {display:none;}
+:root[data-palette=tideline] .page-atmosphere {inset:auto 0 0;width:100%;height:82%;}
+:root[data-palette=tideline] .page-atmosphere>i {
+  width:calc(75% + var(--mark)*15%);
+  aspect-ratio:3.3;
+  bottom:calc(-40% - var(--mark)*6%);
+  left:calc(-11% + var(--mark)*9%);
+  border:1px solid currentColor;
+  border-radius:50%;
+  transform:rotate(-12deg);
+  opacity:calc(.23 - var(--mark)*.025);
+}
+:root[data-palette=tideline] :is(.app,.m-shell) :is(.card,.m-mini-card,.m-sum-card,.retail-product) {
+  border-radius:23px 23px 13px 13px;
+}
+:root[data-palette=tideline] .m-shell .m-main :is(.m-greeting-block,.m-subscreen-head,.m-studio-wrap>.m-screen-title) {
+  text-align:center;
+  padding:16px 11px;
+  border-radius:20px 20px 9px 9px;
+  border-inline-start-width:1px;
+  background:linear-gradient(150deg,var(--paper),var(--tint));
+}
+:root[data-palette=tideline] .m-shell .m-subscreen-head>.m-screen-title {margin-inline:auto;}
+:root[data-palette=tideline] .m-shell .m-main .m-screen-stack {gap:16px;}
+:root[data-palette=tideline] .m-shell .m-tabbar,
+:root[data-palette=tideline] .app .mobiletabs {
+  border-radius:21px 21px 0 0;
+  background:var(--tint);
+}
+:root[data-palette=tideline] .m-shell .m-tab.active {background:var(--paper);}
+@media(min-width:841px) {
+  :root[data-palette=tideline] .app .side {
+    inset:0 0 0 auto;
+    width:232px;
+    border-right:0;
+    border-left:1px solid var(--rail-line);
+  }
+  :root[data-palette=tideline] .app .workspace {margin-left:0;margin-right:232px;}
+  :root[data-palette=tideline] .app main {max-width:1120px;padding-inline:clamp(15px,3.8vw,48px);}
+  :root[data-palette=tideline] .app :is(.report-layout,.sleep-reading-grid) {grid-template-columns:minmax(0,1fr);}
+  :root[data-palette=tideline] .app .timeline-layout {grid-template-columns:minmax(0,1fr);}
+  :root[data-palette=tideline] .app .timeline-controls {position:static;}
+  :root[data-palette=tideline] .app .growth-overview {padding-block:25px;}
+}
+
+[data-swatch=moonrise] .palette-swatch {
+  border-radius:3px;
+  background-image:radial-gradient(circle,#e4ceff44 1px,transparent 1.2px),linear-gradient(110deg,var(--swatch-floor),var(--swatch-glow));
+  background-size:8px 8px,auto;
+}
+[data-swatch=moonrise] .palette-swatch>i {width:23%;aspect-ratio:1;border-radius:3px;transform:rotate(45deg);}
+[data-swatch=moonrise] .palette-swatch>i:nth-child(2) {width:15%;}
+[data-swatch=moonrise] .palette-swatch>i:nth-child(3) {width:8%;}
+.palette-option[data-swatch=moonrise]:has(:checked) .palette-swatch>i {animation:moonrise-swatch .48s ease-out both;}
+@keyframes moonrise-swatch {from {scale:.75;opacity:0;}to {scale:1;opacity:.72;}}
+[data-swatch=tideline] .palette-swatch {border-radius:12px;}
+[data-swatch=tideline] .palette-swatch>i {width:105%;aspect-ratio:3.8;transform:translateY(52%) rotate(-12deg);}
+[data-swatch=tideline] .palette-swatch>i:nth-child(2) {width:87%;}
+[data-swatch=tideline] .palette-swatch>i:nth-child(3) {width:68%;}
+.palette-option[data-swatch=tideline]:has(:checked) .palette-swatch>i {animation:tideline-swatch .58s ease-out both;}
+@keyframes tideline-swatch {from {translate:0 35%;opacity:0;}to {translate:0 0;opacity:.72;}}
+
+@media(max-width:620px) {
+  :root:is([data-palette=aurora],:not([data-palette])) .app .pagehead,
+  :root[data-palette] .app .pagehead {min-height:0;}
+  :root[data-palette=moonrise] .app .pagehead .page-mark {display:none;}
+  .m-shell .m-main>.page-atmosphere {height:170px;}
+}
+@media(prefers-reduced-motion:reduce) {
+  .page-atmosphere,.app .pagehead,.m-main>.m-screen-stack,.m-main>.m-studio-wrap,
+  .palette-option[data-swatch]:has(:checked) .palette-swatch>i {animation:none;}
+}
+@media print {
+  :root[data-palette] .app .workspace {margin:0;}
+  .page-atmosphere {display:none;}
+}
+
+:root[data-palette=moonrise] :is(.app .care-hero.hero,.m-shell .m-child-card) {
+  background:linear-gradient(110deg,#1a1a43,#2d3264);
+  border-radius:6px;
+}
+:root[data-palette=moonrise] .app :is(.care-hero.hero,.care-hero-copy) {min-height:179px;}
+:root[data-palette=moonrise] :is(.care-hero,.m-child-card)>.growth-rings {
+  --motif-opacity:.5;
+  width:36%;
+  right:0;
+  opacity:.5;
+  transform:translateY(-50%);
+  animation:moonrise-grid .4s ease-out both;
+}
+:root[data-palette=moonrise] :is(.care-hero,.m-child-card) .growth-rings i {
+  aspect-ratio:1;
+  border-radius:4px;
+  transform:rotate(45deg);
+}
+:root[data-palette=moonrise] .app .care-hero .hero-profile {text-decoration:none;border-bottom:1px solid currentColor;}
+:root[data-palette=moonrise] .m-quick-chips {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+:root[data-palette=moonrise] .m-quick-chips .m-chip-btn {width:100%;justify-content:flex-start;border-radius:5px;}
+
+:root[data-palette=tideline] .app .pagehead {grid-template-columns:minmax(0,1fr);}
+:root[data-palette=tideline] .app .pagehead-copy,
+:root[data-palette=tideline] .app .pagehead .headadd {justify-self:center;}
+:root[data-palette=tideline] .app .pagehead .eyedate {justify-content:center;}
+:root[data-palette=tideline] :is(.app .care-hero.hero,.m-shell .m-child-card) {
+  background:linear-gradient(140deg,#214652,#153241 48%,#202b4c);
+  border-radius:23px 23px 13px 13px;
+}
+:root[data-palette=tideline] .app .care-hero-copy {
+  width:100%;
+  align-items:center;
+  text-align:center;
+}
+:root[data-palette=tideline] .app .care-hero .herostats {justify-content:center;}
+:root[data-palette=tideline] :is(.care-hero,.m-child-card)>.growth-rings {
+  --motif-opacity:.35;
+  opacity:.35;
+  inset:auto -12% -100%;
+  width:125%;
+  transform:rotate(-12deg);
+  animation:tideline-wave .56s ease-out both;
+}
+:root[data-palette=tideline] :is(.care-hero,.m-child-card) .growth-rings i {
+  aspect-ratio:3.7;
+  color:#b8e9df;
+}
+:root[data-palette=tideline] :is(.care-hero,.m-child-card) .growth-rings b {display:none;}
+:root[data-palette=tideline] .m-shell .m-child-card {padding-block:18px;}
+:root[data-palette=tideline] .m-stat-pair {grid-template-columns:1fr;}
+:root[data-palette=tideline] .m-stat-pair .m-mini-card {
+  display:grid;
+  align-items:center;
+  grid-template-columns:minmax(110px,1fr) auto;
+  column-gap:8px;
+  min-height:62px;
+  text-align:left;
+}
+:root[data-palette=tideline] .m-stat-pair .m-mini-card>span:last-child {grid-column:2;text-align:right;}
+@media(min-width:841px) {
+  :root[data-palette=tideline] .app .today-layout {grid-template-columns:minmax(0,1fr);}
+  :root[data-palette=tideline] .app .today-followup {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:start;
+  }
+  :root[data-palette=tideline] .app .today-followup .handoff {grid-row:span 2;}
+}
+
+.m-shell .catalogue-studio .main-shop-prices {display:flex;flex-wrap:wrap;gap:6px;}
+.m-shell .catalogue-studio .shop-price-pill {
+  display:inline-flex;
+  align-items:center;
+  padding:6px 8px;
+  min-height:44px;
+}

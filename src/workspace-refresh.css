@@ -1,0 +1,326 @@
+/* Shared surfaces for the browser workspace and the standalone mobile shell. */
+:root {
+  --workspace-gap:clamp(12px,1.5vw,22px);
+  --workspace-edge:clamp(17px,2.7vw,38px);
+  --workspace-round:24px;
+  --surface-raised:color-mix(in srgb,var(--paper) 94%,var(--ambient));
+  --surface-recessed:color-mix(in srgb,var(--bg) 80%,var(--paper));
+  --surface-shadow:0 14px 34px -25px color-mix(in srgb,var(--ink) 31%,transparent);
+}
+:root[data-palette=moonrise] {--workspace-round:10px;}
+:root[data-palette=tideline] {--workspace-round:27px;}
+:root[data-palette=nursery] {--workspace-round:28px;}
+
+.app {
+  --rail-text:var(--ink);
+  --rail-sub:var(--sub);
+  --rail-line:var(--border);
+  --rail-selected:var(--tint);
+  --rail-accent:var(--accent);
+}
+:root .app .side {
+  background:var(--paper);
+  color-scheme:light dark;
+  box-shadow:var(--surface-shadow);
+  color:var(--ink);
+  padding:21px 13px 14px;
+}
+:root .app .side .brand {padding-inline:8px;}
+:root .app .side .brand b {font-size:29px;}
+:root .app .side .brand small {font-size:11px;letter-spacing:0;}
+:root .app .side .profileSelect {
+  margin:22px 0 15px;
+  min-height:56px;
+  border-radius:calc(var(--workspace-round) * .56);
+  background:var(--surface-recessed);
+}
+:root .app .side .nav {
+  min-height:37px;
+  padding-inline:10px;
+  border-radius:calc(var(--workspace-round) * .44);
+}
+:root .app .side .nav.active {
+  color:var(--accent);
+  background:var(--tint);
+  border-color:color-mix(in srgb,var(--accent) 23%,transparent);
+}
+:root .app .side .nav.active::before {
+  content:"";
+  position:absolute;
+  inset:9px auto 9px 0;
+  width:2px;
+  border-radius:6px;
+  background:currentColor;
+}
+:root .app .side .nav svg {flex-shrink:0;}
+:root .app .side nav h3 {letter-spacing:.04em;}
+:root .app .side nav>div+div {margin-top:11px;}
+:root .app .side .account {min-height:48px;padding-inline:8px;}
+
+:root .app .topbar,:root .m-shell .m-header {
+  min-height:62px;
+  background:color-mix(in srgb,var(--paper) 90%,transparent);
+  backdrop-filter:blur(16px);
+  border-block-end:1px solid var(--border);
+}
+:root .app .topbar {padding-inline:var(--workspace-edge);}
+:root .app .topbar .workspace-search {
+  border-radius:12px;
+  background:var(--surface-recessed);
+  min-height:38px;
+}
+:root :is(.app .topbar,.m-shell .m-header) .iconbtn {
+  min-width:38px;
+  min-height:38px;
+  border-radius:11px;
+  background:var(--paper);
+}
+:root :is(.app .topbar,.m-shell .m-header) .iconbtn:hover {background:var(--tint);}
+:root .app main,:root .m-shell .m-main {
+  background:
+    radial-gradient(ellipse 46rem 17rem at 78% 0,color-mix(in srgb,var(--ambient) 11%,transparent),transparent),
+    var(--bg);
+}
+:root .app main {padding-inline:var(--workspace-edge);}
+:root .app .pagehead {
+  min-height:104px;
+  padding:clamp(15px,2.2vw,26px);
+  margin-bottom:var(--workspace-gap);
+  border:1px solid var(--border);
+  border-radius:var(--workspace-round);
+  background:linear-gradient(115deg,var(--paper) 45%,color-mix(in srgb,var(--paper) 88%,var(--view-accent)));
+  box-shadow:var(--surface-shadow);
+}
+:root .app .pagehead .page-atmosphere {width:min(36%,370px);}
+:root .app .pagehead h1 {font-size:clamp(32px,4.1vw,56px);line-height:1.04;}
+:root .app .pagehead p {max-width:55ch;}
+:root .app .pagehead .headadd {border-radius:12px;min-height:44px;}
+:root .app .today-page .pagehead {
+  min-height:0;
+  padding:6px 0 10px;
+  border:0;
+  background:none;
+  box-shadow:none;
+}
+:root .app .today-page .page-atmosphere {display:none;}
+:root .app .today-page .page-heading-line {margin-bottom:0;}
+:root .app .today-page .pagehead h1 {font-size:clamp(36px,4.5vw,63px);}
+
+:root :is(.app,.m-shell) :is(.card,.m-mini-card,.m-next-card,.m-sleep-card,.m-info-card,.m-sum-card,.timeline-body) {
+  border-radius:var(--workspace-round);
+  box-shadow:var(--surface-shadow);
+}
+:root :is(.app,.m-shell) :is(.card,.m-mini-card,.m-sum-card) {
+  border-color:var(--border);
+}
+:root :is(.app,.m-shell) :is(.btn,.seg,.profileChoice,.m-chip-btn) {
+  border-radius:calc(var(--workspace-round) * .49);
+}
+:root :is(.app,.m-shell) :is(.btn,.m-chip-btn):not(.primary) {color:var(--ink);}
+:root :is(.app,.m-shell) :is(.btn,.m-chip-btn):hover:not(:disabled) {
+  border-color:var(--accent);
+}
+:root :is(.app,.m-shell) :is(.card h2,.today-snapshot h2,.rhythm-head h2) {
+  letter-spacing:-.025em;
+}
+:root :is(.app,.m-shell) :is(.sleep-studio-nav,.report-tabs,.catalogue-categories) {gap:6px;}
+:root :is(.app,.m-shell) :is(.pregnancy-opening,.sound-player,.market-banner,.story-library-hero) {
+  border-radius:var(--workspace-round);
+  box-shadow:var(--surface-shadow);
+}
+:root :is(.app,.m-shell) .pregnancy-opening {border:1px solid color-mix(in srgb,var(--ambient) 48%,var(--border));}
+:root :is(.app,.m-shell) .sound-player {border:1px solid color-mix(in srgb,var(--masthead-blue) 55%,var(--border));}
+:root :is(.app,.m-shell) .catalogue-categories button {min-height:40px;}
+
+.today-lead {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(250px,.46fr);
+  gap:var(--workspace-gap);
+  margin-bottom:var(--workspace-gap);
+  align-items:stretch;
+}
+.today-lead-single {grid-template-columns:minmax(0,1fr);}
+:root .app .today-lead .care-hero {
+  display:flex;
+  min-height:295px;
+  margin:0;
+  border-radius:var(--workspace-round);
+  background:#322448;
+  color:#fff9ff;
+  border:1px solid color-mix(in srgb,var(--ambient) 68%,#322448);
+  box-shadow:var(--surface-shadow);
+  isolation:isolate;
+}
+:root .app .today-lead .care-hero-pregnancy {background:#4a304d;}
+:root[data-palette=moonrise] .app .today-lead .care-hero {background:#211e47;}
+:root[data-palette=tideline] .app .today-lead .care-hero {background:#1e3c43;}
+:root[data-palette=nursery] .app .today-lead .care-hero {background:#3b2943;}
+:root .app .today-lead .care-hero::after {content:none;}
+.care-hero-art {
+  position:absolute;
+  inset:0 0 0 auto;
+  height:100%;
+  width:74%;
+  object-fit:cover;
+  object-position:74% center;
+  pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent 5%,#000 56%);
+  z-index:-1;
+}
+:root .app .today-lead .care-hero-copy {
+  min-width:0;
+  width:76%;
+  min-height:0;
+  padding:clamp(22px,3.1vw,44px);
+  justify-content:center;
+  align-items:flex-start;
+  text-align:left;
+}
+:root .app .today-lead .care-hero h2 {
+  max-width:11ch;
+  font-size:clamp(41px,5.4vw,77px);
+  line-height:.96;
+  margin-block:12px 11px;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+  text-shadow:0 2px 18px #21172985;
+}
+:root .app .today-lead .hero-greeting {margin-bottom:11px;font-size:14px;color:#f1e4ff;}
+:root .app .today-lead .care-stage {background:#201430d9;color:#fff7ff;}
+:root .app .today-lead .herostats {gap:8px;justify-content:flex-start;flex-wrap:wrap;color:#fff3ff;}
+:root .app .today-lead .hero-profile {
+  border:1px solid #ffffff70;
+  background:#211633e6;
+  padding:8px 12px;
+  min-height:40px;
+  margin-top:17px;
+  border-radius:10px;
+  color:#fff7ff;
+  text-decoration:none;
+}
+:root .app .today-lead .hero-profile:hover {background:#3d2b59;}
+
+.today-snapshot {display:grid;align-content:center;gap:10px;padding:14px;}
+:root .app .today-snapshot .sectionhead {margin:0 0 2px;gap:7px;}
+:root .app .today-snapshot .sectionhead h2 {font-size:17px;line-height:1.18;}
+.today-snapshot .datepick {min-height:36px;flex:none;}
+:root .app .today-snapshot .care-metrics {grid-template-columns:minmax(0,1fr);gap:7px;}
+:root .app .today-snapshot .metric {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  min-height:52px;
+  padding:8px 10px;
+  gap:0 6px;
+  border-radius:calc(var(--workspace-round) * .56);
+  box-shadow:none;
+}
+:root .app .today-snapshot .metricHead {gap:7px;flex-wrap:nowrap;}
+:root .app .today-snapshot .metricHead b {line-height:1.16;}
+:root .app .today-snapshot .metricValue {font-size:20px;margin:0;text-align:right;}
+:root .app .today-snapshot .metric>small {grid-column:2;text-align:right;}
+:root .app .today-snapshot .care-spark {display:none;}
+:root .app .today-quick button {border-radius:calc(var(--workspace-round) * .58);padding:10px;}
+:root .app .today-tools {
+  padding:14px;
+  gap:0;
+  border-radius:var(--workspace-round);
+  background:var(--paper);
+  box-shadow:var(--surface-shadow);
+}
+.today-tools h2 {font-size:17px;padding:3px 6px 9px;}
+:root .app .today-tools button {min-height:52px;}
+:root .app .today-layout {gap:var(--workspace-gap);}
+:root .app :is(.today-main,.today-followup) {gap:var(--workspace-gap);}
+
+:root .m-shell .m-child-card {
+  display:grid;
+  grid-template-columns:1fr auto;
+  min-height:172px;
+  color:#fff5ff;
+  border-radius:var(--workspace-round);
+  background:#36254f;
+  isolation:isolate;
+  padding:19px;
+}
+:root[data-palette=tideline] .m-shell .m-child-card {background:#183744;}
+:root[data-palette=moonrise] .m-shell .m-child-card {background:#202048;}
+:root[data-palette=nursery] .m-shell .m-child-card {background:#432d51;}
+:root .m-shell .m-child-card[data-profile-kind=pregnancy] {grid-template-columns:auto minmax(0,1fr) auto;}
+:root .m-shell .m-child-card:not([data-profile-kind=pregnancy]) .m-child-art {display:none;}
+:root .m-shell .m-child-card .m-child-meta strong {
+  display:block;
+  max-width:12ch;
+  font:690 clamp(27px,7.3vw,39px)/1 var(--editorial);
+  letter-spacing:-.048em;
+  overflow-wrap:anywhere;
+}
+:root .m-shell .m-child-card .m-child-meta {min-width:0;}
+:root .m-shell .m-child-card .care-hero-art {width:76%;object-position:62%;}
+:root .m-shell .m-main :is(.m-greeting-block,.m-subscreen-head,.m-studio-wrap>.m-screen-title) {
+  border-radius:var(--workspace-round);
+  box-shadow:var(--surface-shadow);
+}
+:root .m-shell .m-main .m-greeting-block {padding:9px 2px 3px;background:none;border:0;box-shadow:none;}
+:root .m-shell .m-greeting-block .m-h1 {font-size:clamp(34px,8vw,49px);}
+:root :is(.app .mobiletabs,.m-shell .m-tabbar) {
+  background:color-mix(in srgb,var(--paper) 94%,transparent);
+  backdrop-filter:blur(16px);
+  border-color:var(--border);
+}
+
+/* Detail views use rows for records and larger surfaces for context. */
+:root :is(.app,.m-shell) :is(.timeline-stat,.growth-kpi,.report-tiles>div) {
+  border-radius:calc(var(--workspace-round) * .64);
+  box-shadow:none;
+  border:1px solid var(--border);
+}
+:root :is(.app,.m-shell) :is(.timeline-stat,.growth-kpi,.report-tiles>div) strong {
+  font-variant-numeric:tabular-nums;
+}
+:root :is(.app,.m-shell) :is(.timeline-controls,.planner-panel,.growth-panel,.report-cover) {
+  background:linear-gradient(165deg,var(--surface-raised),var(--paper) 52%);
+}
+:root :is(.app,.m-shell) :is(.timeline-search,.planner-item,.event-row) {
+  border-radius:calc(var(--workspace-round) * .46);
+}
+:root :is(.app,.m-shell) :is(.planner-item,.event-row):hover {
+  background:var(--tint);
+}
+:root dialog {
+  border-radius:var(--workspace-round);
+  box-shadow:0 28px 90px #15102360;
+}
+:root dialog .modalbody>header {
+  padding-bottom:13px;
+  border-bottom:1px solid var(--border);
+}
+:root dialog .modalbody :is(input,select,textarea):not([type=checkbox],[type=radio]) {
+  border-radius:calc(var(--workspace-round) * .45);
+}
+@media(max-width:1050px) {
+  .today-lead {grid-template-columns:minmax(0,1fr) minmax(240px,.56fr);}
+  .today-lead-single {grid-template-columns:minmax(0,1fr);}
+}
+@media(max-width:840px) {
+  :root .app .side {padding-top:26px;}
+}
+@media(max-width:700px) {
+  .today-lead {grid-template-columns:minmax(0,1fr);}
+  :root .app .today-lead .care-hero {min-height:236px;}
+  :root .app .today-lead .care-hero h2 {font-size:clamp(39px,9vw,60px);}
+  :root .app .today-snapshot .care-metrics {grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;}
+  :root .app .today-snapshot .metric {display:block;min-height:90px;padding:7px;}
+  :root .app .today-snapshot .metricHead {display:flex;flex-wrap:wrap;gap:4px;}
+  :root .app .today-snapshot .metricValue {text-align:left;margin-top:4px;font-size:18px;}
+  :root .app .today-snapshot .metric>small {text-align:left;}
+}
+@media(max-width:420px) {
+  :root .app .pagehead {padding:13px;}
+  :root .app .today-page .pagehead {padding-inline:0;}
+  :root .app .pagehead .page-atmosphere {opacity:.55;}
+  :root .app .today-quick button {padding-inline:4px;}
+}
+@media print {
+  :root .app main,:root .m-shell .m-main {background:#fff;}
+}

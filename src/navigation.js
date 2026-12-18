@@ -1,5 +1,5 @@
 import {
-  Bell, BookOpen, CalendarDays, ChartNoAxesCombined, Clock3, FileText,
+  Bell, BookOpen, CalendarDays, ChartNoAxesCombined, Clock3, FileText, Layers3, Settings2,
   Heart, LayoutDashboard, Milk, MoonStar, Orbit, ShieldCheck,
   ShoppingBag, Smartphone, Sparkles, Palette, UsersRound, Watch,
 } from 'lucide-react';
@@ -17,16 +17,19 @@ export const navigation = [
   },
   {
     label: 'Studios',
+    disclosure: true, icon:Layers3,
     pages: [
       {id:'Feeding lab', icon:Milk, description:'Scan labels and review feeding records.', mood:'clay'},
       {id:'Sleep tracker', title:'Sleep Studio', icon:Clock3, description:'Time naps and see the week’s logged sleep.', mood:'night'},
       {id:'Sleep sounds', icon:MoonStar, description:'White noise, gentle rain and a lullaby with a sleep timer.', mood:'night', railParent:'Sleep tracker'},
+      {id:'Storybooks', icon:BookOpen, description:'Read original short, medium and long bedtime books.', mood:'night', railParent:'Sleep tracker'},
       {id:'Pregnancy studio', title:'Pregnancy Studio', icon:Orbit, description:'Explore development and keep a pregnancy journal.', action:'entry', mood:'clay'},
       {id:'Baby catalogue', icon:ShoppingBag, description:'Compare prices across Australian stores.', mood:'market'},
     ],
   },
   {
     label: 'Family resources',
+    disclosure: true, icon:Heart,
     pages: [
       {id:'Health visits', icon:Heart, description:'Schedule appointments and record visits and immunisations.', mood:'clinical'},
       {id:'Health reports', icon:FileText, description:'Prepare a summary for your next care visit.', mood:'clinical'},
@@ -35,7 +38,7 @@ export const navigation = [
   },
   {
     label: 'Workspace settings',
-    disclosure: true,
+    disclosure: true, icon:Settings2,
     pages: [
       {id:'Care team', icon:UsersRound, description:'Manage who can view and contribute to family care.', mood:'privacy'},
       {id:'Connected devices', icon:Watch, description:'Manage access to family device services.', mood:'privacy'},

@@ -1,8 +1,9 @@
+import GrowthMeasurements from './GrowthMeasurements.jsx';
 import {palettes} from './useAppearance.js';
 import ConcernSupport from './ConcernSupport.jsx';
 import {BrandMark} from './Identity.jsx';
-import React,{lazy,Suspense,useEffect,useId,useRef,useState} from 'react';
-import {Activity,ArrowRight,ArrowUpRight,Bell,CalendarDays,Check,ChevronRight,Database,Download,FileText,Footprints,History,ImageOff,KeyRound,LockKeyhole,Milk,Plus,Send,ShieldCheck,Sparkles,Upload,UsersRound} from 'lucide-react';
+import React,{lazy,Suspense,useEffect,useRef,useState} from 'react';
+import {Activity,ArrowRight,ArrowUpRight,Bell,CalendarDays,Check,ChevronRight,Database,Download,FileText,History,ImageOff,KeyRound,LockKeyhole,Milk,Plus,Send,ShieldCheck,Sparkles,Upload,UsersRound} from 'lucide-react';
 import {kinds,profileInfo,dateLabel,clock,guides} from './domain.js';
 import {Avatar,Tile,Empty} from './ui.jsx';
 import {answer} from './assistant.js';
@@ -12,6 +13,7 @@ import Timeline from './Timeline.jsx';
 const Pregnancy=lazy(()=>import('./Pregnancy.jsx'));
 const Report=lazy(()=>import('./Report.jsx'));
 const SleepSounds=lazy(()=>import('./SleepSounds.jsx'));
+const Storybooks=lazy(()=>import('./StoryLibrary.jsx'));
 const SleepTracker=lazy(()=>import('./SleepTracker.jsx'));
 const HealthVisits=lazy(()=>import('./HealthVisits.jsx'));
 const DeviceSimulator=lazy(()=>import('./DeviceSimulator.jsx'));
@@ -19,46 +21,8 @@ const Catalogue=lazy(()=>import('./FeedingTools.jsx').then(module=>({default:mod
 const Devices=lazy(()=>import('./FeedingTools.jsx').then(module=>({default:module.Devices})));
 const FeedingLab=lazy(()=>import('./FeedingTools.jsx').then(module=>({default:module.FeedingLab})));
 const stageGuide={Pregnancy:'Keep your appointment questions and movement observations together.',Newborn:'Keep feeds, sleep, nappy changes and health visits together for your newborn check-ups.',Baby:'Record new skills, feeding changes and measurements as your baby grows.',Toddler:'Capture first words, play and everyday routines to share at care visits.',Child:'Keep school milestones, health appointments and activity notes in one place.',Teen:'Discuss privacy and consent together before adding adolescent care notes.',Adult:'Review consent and access with the adult before continuing a shared record.'};
-function GrowthChart({points,min,max,onSelect,current,metric}){
-  const fillId=useId();
-  const plotted=points.map(({x,y})=>x+','+y).join(' ');
-  const precision=metric==='weight'?2:1;
-  return <figure className="growth-figure">
-    <figcaption className="contextline">Caregiver-recorded {metric}</figcaption>
-    <svg className="growthchart" viewBox="0 0 600 190" role="img" aria-label={'Recorded '+metric+' over time'}>
-      <defs><linearGradient id={fillId} x2="0%" y2="100%"><stop offset="0%" stopColor="currentColor" stopOpacity=".24"/><stop offset="100%" stopColor="currentColor" stopOpacity=".03"/></linearGradient></defs>
-      {[0,1,2,3].map(i=><g key={i}><line x1="43" y1={31+44*i} x2="580" y2={31+44*i}/><text x="2" y={35+44*i}>{(max-(max-min)*i/3).toFixed(precision)}</text></g>)}
-      <polygon points={points[0].x+',163 '+plotted+' '+points.at(-1).x+',163'} fill={'url(#'+fillId+')'}/>
-      <polyline points={plotted} fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/>
-      {points.map(({x,y,entry})=><circle key={entry.id} cx={x} cy={y} r={current.id===entry.id?6:4.5}
-        aria-hidden="true" onClick={()=>onSelect(entry.id)}>
-        <title>{dateLabel(entry.at)} · {entry.value} {kinds[metric].unit}</title>
-      </circle>)}
-    </svg>
-    <div className="spread contextline"><span>{dateLabel(points[0].entry.at)}</span>{points.length>1&&<span>{dateLabel(points.at(-1).entry.at)}</span>}</div>
-    <label>Inspect measurement<select value={current.id} onChange={event=>onSelect(event.target.value)}>
-      {points.map(({entry})=><option key={entry.id} value={entry.id}>{dateLabel(entry.at)} · {entry.value} {kinds[metric].unit}</option>)}
-    </select></label>
-  </figure>;
-}
-
 function Growth({p,entries,canEdit,add}){
-  const [metric,setMetric]=useState('weight');
-  const [selected,setSelected]=useState(null);
-  const measurements=entries.filter(entry=>entry.type===metric).reverse();
-  const current=measurements.find(entry=>entry.id===selected)||measurements.at(-1);
   const info=profileInfo(p);
-  const values=measurements.map(entry=>entry.value);
-  const low=values.length?Math.min(...values):0;
-  const high=values.length?Math.max(...values):1;
-  const pad=Math.max((high-low)*.2,metric==='weight'?.02:.2);
-  const min=Math.max(0,low-pad),max=high+pad;
-  const start=Date.parse(measurements[0]?.at);
-  const elapsed=Date.parse(measurements.at(-1)?.at)-start;
-  const points=measurements.map(entry=>({
-    x:elapsed>0?45+525*(Date.parse(entry.at)-start)/elapsed:307,
-    y:163-132*(entry.value-min)/(max-min),entry,
-  }));
   const latestWeight=entries.find(e=>e.type==='weight');
   const latestHeight=entries.find(e=>e.type==='height');
   return <div className="stack">
@@ -76,18 +40,7 @@ function Growth({p,entries,canEdit,add}){
       <span className="guidance-ic" aria-hidden="true"><Sparkles size={16}/></span>
       <span className="guidance-copy"><strong>The app adapts as {p.name.split(' ')[0]} grows</strong><small>Your tools, guidance and dashboards update automatically for each stage.</small></span>
     </div>
-    <section className="card stack growth-panel">
-      <div className="spread"><SectionHeading icon={Footprints} title="Growth chart"/>
-        <div className="seg" role="group" aria-label="Growth measurement">
-          {['weight','height'].map(key=><button aria-pressed={metric===key} className={metric===key?'sel':''} key={key} onClick={()=>{setMetric(key);setSelected(null);}}>{kinds[key].label}</button>)}
-        </div>
-      </div>
-      {current?<><div className="growth-reading"><div className="bigvalue">{current.value} <small>{kinds[metric].unit}</small></div>
-        <p className="contextline">{dateLabel(current.at)} · measured {kinds[metric].label.toLowerCase()}</p></div>
-        <GrowthChart {...{points,min,max,metric,current}} onSelect={setSelected}/>
-      </>:<Empty>Record a measurement to start this chart.</Empty>}
-      {canEdit&&<button className="btn" onClick={()=>add(metric)}><Plus size={15}/>Add measurement</button>}
-    </section>
+    <GrowthMeasurements key={p.id} {...{p,entries,canEdit,add}}/>
     <section className="card stack growth-care-card"><h2>{info.stage} care</h2><p>{stageGuide[info.stage]}</p>
       <p className="contextline">Age determines the stage shown. Growth values come from dated measurements. A clinician can assess development and interpret growth.</p>
       <a href={p.kind==='pregnancy'?guides.pregnancy:guides.parent} rel="noreferrer" target="_blank" className="link">Australian family guidance <ArrowUpRight size={14}/></a>
@@ -290,7 +243,7 @@ function Appearance({preferences}){
       <div className="palette-options">
         {palettes.map(({id,label,detail})=><label className="palette-option" key={id} data-swatch={id}>
           <input type="radio" name="palette" value={id} checked={palette===id} onChange={()=>setPalette(id)}/>
-          <span className="palette-swatch" aria-hidden="true"><i/><i/><i/></span>
+          <span className="palette-swatch" aria-hidden="true"><i/><i/><i/><BrandMark palette={id}/></span>
           <span><strong>{label}</strong><small>{detail}</small></span>
         </label>)}
       </div>
@@ -316,13 +269,14 @@ const pages={
   'Connected devices':Devices,
   'Sleep tracker':SleepTracker,
   'Sleep sounds':SleepSounds,
+  Storybooks,
   'Health visits':HealthVisits,
   'iPhone & Android sim':DeviceSimulator,
 };
 
 export default function Pages(props){
   if(props.page==='Care planner'){
-    return <div className="stack"><Planner {...props}/><ReminderSettings alerts={props.alerts}/></div>;
+    return <div className="stack"><Planner {...props}/><ReminderSettings alerts={props.alerts} csrf={props.state?.csrf}/></div>;
   }
   const Page=pages[props.page];
   return Page?<Suspense fallback={<p className="contextline" role="status">Opening view…</p>}><Page {...props}/></Suspense>:null;

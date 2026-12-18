@@ -1,6 +1,7 @@
+import CareHandoff from './CareHandoff.jsx';
 import React,{useEffect,useState} from 'react';
-import {ArrowRight,ChevronRight,Cloud,CloudRain,Clock3,Download,Heart,MapPin,MoonStar,Plus,RefreshCw,ScanLine,Sparkles,Sun} from 'lucide-react';
-import {GrowthRings} from './Identity.jsx';
+import {ArrowRight,BookOpen,ChevronRight,Cloud,CloudRain,Clock3,Download,MapPin,MoonStar,Plus,ScanLine,Sparkles,Sun} from 'lucide-react';
+import {CareHeroArt,GrowthRings,ThemeEmoji} from './Identity.jsx';
 import {Tile,DatePick,Empty} from './ui.jsx';
 import {kinds,profileInfo,localDay,dateLabel,clock,duration,stamp,sleepMinutesOnDay} from './domain.js';
 import {TimelineRows} from './Timeline.jsx';
@@ -64,17 +65,18 @@ function LocalTimeWeather(){
   </section>;
 }
 
-function Hero({p,entries,go}) {
+function Hero({p,entries,go,tick}) {
   const info=profileInfo(p);
   const prenatal=p.kind==='pregnancy';
   const weight=entries.find(e=>e.type==='weight')?.value;
   const height=entries.find(e=>e.type==='height')?.value;
-  const hour=new Date().getHours();
+  const hour=new Date(tick).getHours();
   const greeting=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
   return <section className={'hero care-hero'+(prenatal?' care-hero-pregnancy':'')}>
+    {!prenatal&&<CareHeroArt/>}
     <GrowthRings/>
     <div className="care-hero-copy">
-      <p className="hero-greeting">{greeting} · Here’s how {p.name.split(' ')[0]} is doing today.</p>
+      <p className="hero-greeting">{greeting}</p>
       <span className="care-stage"><span/>{info.stage}</span>
       <h2>{p.name}</h2>
       <div className="herostats"><span>{info.age}</span>{prenatal
@@ -117,9 +119,11 @@ function eventWhen(entry) {
   return [localDay(entry.at)===localDay()?clock(entry.at):dateLabel(entry.at),entry.by].filter(Boolean).join(' · ');
 }
 
+const prioritySymbols={feed:'feed',sleep:'night',appointment:'reminder'};
+
 function CarePriority({type,label,value,caption,onClick,disabled=false,live=false}) {
   return <button className={'care-priority priority-'+type+(live?' is-live':'')} disabled={disabled} onClick={onClick}>
-    <Tile type={type}/>
+    <ThemeEmoji kind={prioritySymbols[type]}/>
     <span className="priority-copy"><small>{live&&<i className="live-dot" aria-hidden="true"/>}{label}</small><strong>{value}</strong>{caption&&<small>{caption}</small>}</span>
     {!disabled&&<ChevronRight className="priority-arrow" size={16}/>}
   </button>;
@@ -218,41 +222,6 @@ function ParentBabyCheckin({p,canEdit,setModal,go}){
   </section>;
 }
 
-function Handoff({p,state,entries,reminders,openEntry,openRem,go,tick,refresh,toast,mutate}) {
-  const [busy,setBusy]=useState(false);
-  const seen=state.handoffSeen?.[p.id];
-  const cutoff=seen||new Date(tick-8*3600000).toISOString();
-  const changedAt=row=>row.history?.at(-1)?.at||row.recordedAt||row.at;
-  const changes=entries.filter(row=>changedAt(row)>cutoff).sort((a,b)=>changedAt(b).localeCompare(changedAt(a)));
-  const tasks=reminders.filter(row=>row.category==='Task'&&!row.done);
-  async function run(task,message){
-    setBusy(true);
-    try{await task();toast(message);}catch(error){toast(error.message);}
-    finally{setBusy(false);}
-  }
-  return <section className="card handoff">
-    <div className="handoff-heading"><span><Heart size={15}/></span><h2>Care handoff</h2>
-      <button aria-label="Refresh care handoff" className="iconbtn" disabled={busy} onClick={()=>run(refresh,'Care handoff updated')}><RefreshCw size={15}/></button>
-    </div>
-    <div className="handoff-summary"><h3>{seen?'Since you last checked':'Last 8 hours'}</h3>
-      <p className="contextline">{changes.length?changes.length+' care '+(changes.length===1?'update':'updates'):'You’re caught up.'}{seen&&' · Checked '+dateLabel(seen)+' at '+clock(seen)}</p>
-      <TimelineRows entries={changes.slice(0,3)} openEntry={openEntry} showDate/>
-      {changes.length>3&&<button className="link" onClick={()=>go('Daily log')}>Open full timeline <ArrowRight size={14}/></button>}
-      <button className="btn" disabled={busy||!changes.length} onClick={()=>run(
-        ()=>mutate('handoff-seen',{profile:p.id,through:state.serverAt}),'Handoff marked as checked')}>Mark as checked</button>
-    </div>
-    <div className="handoff-tasks"><h3>Open tasks</h3>
-      {tasks.length?tasks.slice(0,3).map(row=>{
-        const claimant=state.members.find(person=>person.id===row.claimedBy);
-        return <button className="plannerrow" key={row.id} onClick={()=>openRem(row)}><Tile type="milestone"/><span>
-          <strong>{row.title}</strong><small>{claimant?'Claimed by '+claimant.name:'Available to claim'}</small>
-        </span><ChevronRight size={14}/></button>;
-      }):<p className="contextline">No open tasks.</p>}
-      <button className="link" onClick={()=>go('Care planner')}>Open care planner <ArrowRight size={14}/></button>
-    </div>
-  </section>;
-}
-
 export function PlannerRows({rows,onOpen}) {
   const types={Feeding:'feed',Sleep:'sleep',Medication:'medication',Vaccination:'vaccine',Appointment:'appointment',Task:'milestone'};
   return rows.length?rows.map(r=><button key={r.id} className="plannerrow" onClick={()=>onOpen(r)}>
@@ -271,7 +240,13 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
     product:lastBottle.bottle?.label||lastBottle.formula?.label,scoops:lastBottle.bottle?.scoops,
     formula:lastBottle.formula,detail:lastBottle.detail}):add('feed');
   return <>
-  <Hero p={p} entries={entries} go={go}/>
+  <div className={prenatal?'today-lead today-lead-single':'today-lead'}>
+    <Hero p={p} entries={entries} go={go} tick={tick}/>
+    {!prenatal&&<section className="card today-snapshot" aria-labelledby="today-snapshot-title">
+      <div className="sectionhead"><h2 id="today-snapshot-title">Day at a glance</h2><DatePick value={day} onChange={setDay}/></div>
+      <Stats entries={today} allEntries={entries} day={day} open={filterLog}/>
+    </section>}
+  </div>
   <div className="today-layout">
     <div className="today-main">
     {canEdit&&<div className="today-quick" role="group" aria-label="Quick care actions">
@@ -280,7 +255,6 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
     </div>}
     {!prenatal&&<Priorities {...{lastFeed,timer,next,tick,openEntry,openRem,go}}/>}
     {!prenatal&&<CareRhythmStrip p={p} entries={today} day={day} tick={tick} openEntry={openEntry} add={add} canEdit={canEdit}/>}
-    {!prenatal&&<section className="today-snapshot"><div className="sectionhead"><h2>Day at a glance</h2><DatePick value={day} onChange={setDay}/></div><Stats entries={today} allEntries={entries} day={day} open={filterLog}/></section>}
     <section className="card today-activity">
       <div className="spread"><h2>Recent activity</h2><button className="link" onClick={()=>go('Daily log')}>Open timeline <ArrowRight size={14}/></button></div>
       <TimelineRows entries={today.slice(0,4)} openEntry={openEntry}/>
@@ -289,7 +263,7 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
     </section>
     </div>
     <div className="today-followup">
-    {!prenatal&&<Handoff key={p.id} {...{p,state,entries,reminders,openEntry,openRem,go,tick,refresh,toast,mutate}}/>}
+    {!prenatal&&<CareHandoff key={p.id} {...{p,state,entries,reminders,openEntry,openRem,go,tick,refresh,toast,mutate,canEdit}}/>}
     {prenatal&&<section className="card"><h2>Care planner</h2><PlannerRows rows={reminders.filter(r=>!r.done).slice(0,3)} onOpen={openRem}/></section>}
     <button type="button" className="guidance-banner" onClick={()=>go(prenatal?'Pregnancy studio':'Growth & profile')}>
       <span className="guidance-ic" aria-hidden="true"><Sparkles size={16}/></span>
@@ -297,10 +271,12 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
       <ChevronRight size={16} aria-hidden="true"/>
     </button>
     <ParentBabyCheckin p={p} canEdit={canEdit} setModal={setModal} go={go}/>
-    <section className="today-tools">
+    <section className="today-tools" aria-labelledby="today-tools-heading">
+      <h2 id="today-tools-heading">Explore LifeLog</h2>
       <button onClick={()=>go('LifeLog assistant')}><Tile icon={Sparkles} colour="violet"/><span><strong>LifeLog assistant</strong><small>Ask about the latest care records</small></span><ArrowRight size={16}/></button>
       <button onClick={()=>go('Sleep sounds')}><Tile icon={MoonStar} colour="blue"/><span><strong>Sleep sounds</strong><small>White noise, rain and a lullaby</small></span><ArrowRight size={16}/></button>
       <button onClick={()=>go('Feeding lab')}><Tile icon={ScanLine} colour="mint"/><span><strong>Feeding lab</strong><small>Scan a formula label or bottle</small></span><ArrowRight size={16}/></button>
+      <button onClick={()=>go('Storybooks')}><Tile icon={BookOpen} colour="peach"/><span><strong>Storybooks</strong><small>Illustrated stories with read-aloud</small></span><ArrowRight size={16}/></button>
       <a className="today-tool-link" href="/LifeLog-Presentation.mp4" download="LifeLog-Presentation.mp4"><Tile icon={Download} colour="peach"/><span><strong>Download demo video</strong><small>Narrated 720p MP4 walkthrough (3.6 MB)</small></span><Download size={16}/></a>
     </section>
     <details className="today-utilities"><summary>Local time and weather</summary><LocalTimeWeather/></details>

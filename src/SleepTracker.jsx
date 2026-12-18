@@ -32,16 +32,20 @@ export default function SleepTracker({p,state,entries,canEdit,mutate,openEntry,a
   const dayTitle=selected.date===day?'Today':dateLabel(selected.date);
   return <div className="studio-stack sleep-studio">
     <SleepStudioNav active="tracker" go={go}/>
+    <div className={'sleep-console'+(canEdit&&p.kind==='born'?' has-recorder':'')}>
     <section className={'sleep-opening studio-reveal '+(timer?'sleep-running':'')}>
       <div className="sleep-opening-copy"><span className="studio-kicker"><MoonStar size={16}/> Sleep timer</span><h2>{timer?'Sleep in progress':'Time a sleep'}</h2>
         {timer?<>
           <p>Started by {timer.by} at {clock(timer.at)}.</p>
           {(timer.feedBefore&&timer.feedBefore!=='none'||timer.sleepHealth&&timer.sleepHealth!=='none'||timer.detail)&&<small className="sleep-timer-notes">{sleepSummaryParts(timer).join(' · ')}</small>}
-        </>:<p>Start a timer and record the feed type, any vomit or sickness, and sleep notes.</p>}</div>
-      <div className="sleep-clock" style={{'--sweep':elapsed%60*6+'deg'}} aria-hidden="true"><span><MoonStar size={44} strokeWidth={1.2}/></span><i/><i/><i/></div>
-      <div className="sleep-action">
+        </>:<p>Start a timer for a nap or night sleep.</p>}
         {timer&&<strong className="timer-readout" aria-label="Elapsed sleep">{Math.floor(elapsed/60)}:{String(elapsed%60).padStart(2,'0')}</strong>}
-        {canEdit&&p.kind==='born'&&<AsyncForm key={timer?timer.id:'start'} button={timer?'End sleep and save':'Start sleep'} save={values=>timer
+      </div>
+      <div className="sleep-clock" style={{'--sweep':elapsed%60*6+'deg'}} aria-hidden="true"><span><MoonStar size={44} strokeWidth={1.2}/></span><i/><i/><i/></div>
+    </section>
+      {canEdit&&p.kind==='born'&&<section className="card sleep-recorder" aria-labelledby="sleep-recorder-title">
+        <h2 id="sleep-recorder-title">Session details</h2>
+        <AsyncForm key={timer?timer.id:'start'} button={timer?'End sleep and save':'Start sleep'} save={values=>timer
           ? mutate('sleep-end',{profile:p.id,id:timer.id,feedBefore:values.feedBefore||undefined,sleepHealth:values.sleepHealth||undefined,detail:values.detail||undefined})
           : mutate('sleep-start',{profile:p.id,sleepKind:values.sleepKind,feedBefore:values.feedBefore||undefined,sleepHealth:values.sleepHealth||undefined,detail:values.detail||undefined})}>
           <div className="sleep-form-fields">
@@ -50,9 +54,9 @@ export default function SleepTracker({p,state,entries,canEdit,mutate,openEntry,a
             <label>Vomit / sickness check<select name="sleepHealth" defaultValue={timer?.sleepHealth||'none'}>{Object.entries(sleepHealthOptions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
             <label>Sleep notes (optional)<input name="detail" maxLength={180} defaultValue={timer?.detail||''} placeholder="e.g. Burped well, settled after cuddle"/></label>
           </div>
-        </AsyncForm>}
-      </div>
-    </section>
+        </AsyncForm>
+      </section>}
+    </div>
     <div className="sleep-reading-grid">
     <section className="card stack sleep-history">
       <div className="spread"><h2>Seven days of logged sleep</h2>{canEdit&&<button className="btn" onClick={()=>add('sleep')}>Log a sleep</button>}</div>

@@ -1,9 +1,10 @@
 import {useEffect,useState} from 'react';
 
 export const palettes=[
-  {id:'aurora',label:'Aurora',detail:'Lavender and mint'},
-  {id:'moonrise',label:'Moonrise',detail:'Indigo and violet'},
-  {id:'tideline',label:'Tideline',detail:'Mint and plum'},
+  {id:'aurora',label:'Aurora',detail:'Lavender and mint · Soft panels'},
+  {id:'moonrise',label:'Moonrise',detail:'Indigo and violet · Compact workspace'},
+  {id:'tideline',label:'Tideline',detail:'Mint and plum · Journal layout'},
+  {id:'nursery',label:'Baby Days',detail:'Peach and sky blue · Nursery layout'},
 ];
 const initialValues={'lifelog-theme':'light','lifelog-motion':'animated','lifelog-palette':'aurora'};
 

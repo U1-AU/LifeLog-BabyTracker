@@ -1,39 +1,19 @@
 import {useEffect,useRef,useState} from 'react';
-import {stamp} from './domain.js';
-
-const quietDefaults={enabled:false,start:'22:00',end:'07:00'};
-export function inQuietHours(at,{enabled,start,end}){
-  if(!enabled||start===end)return false;
-  const time=stamp(at,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-  return start<end?time>=start&&time<end:time>=start||time<end;
-}
+import {readReminderSound,ringReminder} from './reminderSounds.js';
+import {inQuietHours,isClockTime,quietDefaults,receivesReminder} from './notificationRules.js';
+export {inQuietHours} from './notificationRules.js';
 
 function readQuietHours(){
   try{
     const value=JSON.parse(localStorage.getItem('lifelog-quiet-hours'));
-    const valid=time=>typeof time==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(time);
-    if(valid(value?.start)&&valid(value?.end))return {...value,enabled:value.enabled===true};
+    if(isClockTime(value?.start)&&isClockTime(value?.end))return {...value,enabled:value.enabled===true};
   }catch{}
   return quietDefaults;
 }
 
-function ring(context){
-  const now=context.currentTime;
-  for (const [offset,hz] of [[0,523],[.17,659]]){
-    const tone=context.createOscillator();
-    const gain=context.createGain();
-    tone.frequency.value=hz;
-    gain.gain.setValueAtTime(.001,now+offset);
-    gain.gain.exponentialRampToValueAtTime(.06,now+offset+.04);
-    gain.gain.exponentialRampToValueAtTime(.001,now+offset+.19);
-    tone.connect(gain).connect(context.destination);
-    tone.start(now+offset);
-    tone.stop(now+offset+.2);
-  }
-}
-
 export function useReminderAlerts(reminders,tick,me){
   const [sound,setSound]=useState(false);
+  const [soundSettings,setSoundSettings]=useState(readReminderSound);
   const [notifications,setNotifications]=useState(false);
   const [status,setStatus]=useState('');
   const [quiet,setQuiet]=useState(readQuietHours);
@@ -46,11 +26,33 @@ export function useReminderAlerts(reminders,tick,me){
     try{localStorage.setItem('lifelog-quiet-hours',JSON.stringify(next));}catch{}
     return next;
   });}
-  function notify(test=false){
-    const alert=new Notification(test?'LifeLog test alert':'LifeLog reminder',{
-      body:test?'This browser can display LifeLog alerts.':'Open your private care planner for details.',
-      tag:'lifelog-care',silent:true,
+  function updateSound(change){
+    setSoundSettings(previous=>{
+      const next={...previous,...change};
+      try{localStorage.setItem('lifelog-reminder-sound',JSON.stringify(next));}catch{}
+      return next;
     });
+  }
+  async function playTone(){
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio)throw Error('This browser cannot play reminder tones.');
+    audio.current??=new Audio();
+    await audio.current.resume();
+    ringReminder(audio.current,soundSettings);
+  }
+  async function previewTone(){
+    try{
+      await playTone();
+      setStatus(soundSettings.volume?'Reminder tone played.':'Reminder tone volume is muted.');
+    }catch{setStatus('This browser could not play the reminder tone.');}
+  }
+  async function notify(test=false){
+    const title=test?'LifeLog test alert':'LifeLog reminder';
+    const options={body:test?'This browser can display LifeLog alerts.':'Open your private care planner for details.',
+      tag:'lifelog-care',silent:true};
+    const worker=await navigator.serviceWorker?.getRegistration();
+    if(worker?.active)return worker.showNotification(title,options);
+    const alert=new Notification(title,options);
     visibleAlerts.current.forEach(item=>item.close());
     visibleAlerts.current.add(alert);
     alert.onclose=()=>visibleAlerts.current.delete(alert);
@@ -60,11 +62,11 @@ export function useReminderAlerts(reminders,tick,me){
     if(!sound&&!notifications){setStatus('Enable a delivery method before testing.');return;}
     const outcomes=[];
     if(sound){
-      try{await audio.current.resume();ring(audio.current);outcomes.push('Test chime played.');}
+      try{await playTone();outcomes.push(soundSettings.volume?'Test chime played.':'Reminder tone volume is muted.');}
       catch{outcomes.push('The browser could not play the test chime.');}
     }
     if(notifications){
-      try{notify(true);outcomes.push('Test browser alert requested.');}
+      try{await notify(true);outcomes.push('Test browser alert requested.');}
       catch{outcomes.push('The browser rejected the test alert.');}
     }
     setStatus(outcomes.join(' '));
@@ -72,10 +74,7 @@ export function useReminderAlerts(reminders,tick,me){
   async function toggleSound(){
     if(sound){setSound(false);return;}
     try{
-      const Audio=window.AudioContext||window.webkitAudioContext;
-      audio.current??=new Audio();
-      await audio.current.resume();
-      ring(audio.current);
+      await playTone();
       if(!notifications)enabledAt.current=Date.now();
       setSound(true);
       setStatus('Reminder sound enabled for this tab.');
@@ -93,9 +92,7 @@ export function useReminderAlerts(reminders,tick,me){
         setStatus('Browser alerts are unavailable or permission was declined.');
         return;
       }
-      // Some browsers expose permission but support notifications only through a service worker.
-      const probe=new Notification('LifeLog alerts enabled',{body:'Care reminders will use a generic message.',silent:true});
-      probe.close();
+      await notify(true);
       if(!sound)enabledAt.current=Date.now();
       setNotifications(true);
       setStatus('Browser alerts enabled for this tab.');
@@ -114,18 +111,15 @@ export function useReminderAlerts(reminders,tick,me){
     if(!sound&&!notifications)return;
     const due=reminders.filter(item=>{
       const dueAt=Date.parse(item.due);
-      const claimant=item.claimedBy===me?.id;
-      const recipient=item.assigneeId===me?.id||(item.assigneeId===undefined&&item.assignee===me?.name);
-      const shared=item.assigneeId===null||item.assignee==='Shared'||!item.assignee;
-      return (item.claimedBy?claimant:recipient||shared)&&!item.done&&dueAt>=enabledAt.current&&dueAt<=tick&&!seen.current.has(item.id+item.due);
+      return receivesReminder(item,me)&&!item.done&&dueAt>=enabledAt.current&&dueAt<=tick&&!seen.current.has(item.id+item.due);
     });
     if(!due.length)return;
     due.forEach(item=>seen.current.add(item.id+item.due));
     if(inQuietHours(tick,quiet)||due.every(item=>inQuietHours(item.due,quiet)))return;
-    if(sound&&audio.current?.state==='running')ring(audio.current);
+    if(sound&&audio.current?.state==='running')ringReminder(audio.current,soundSettings);
     if(notifications){
-      try{notify();}catch{setNotifications(false);setStatus('Browser alerts stopped. Your reminders remain in the care planner.');}
+      notify().catch(()=>{setNotifications(false);setStatus('Browser alerts stopped. Your reminders remain in the care planner.');});
     }
-  },[reminders,tick,sound,notifications,me,quiet]);
-  return {sound,notifications,status,toggleSound,toggleNotifications,quiet,updateQuiet,testAlert};
+  },[reminders,tick,sound,notifications,me,quiet,soundSettings]);
+  return {sound,notifications,status,toggleSound,toggleNotifications,quiet,updateQuiet,testAlert,soundSettings,updateSound,previewTone};
 }

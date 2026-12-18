@@ -12,6 +12,11 @@ import '../care-design.css';
 import '../fieldnotes.css';
 import '../studio-console.css';
 import '../theme.css';
+import '../theme-layouts.css';
+import '../nursery.css';
+import '../theme-signatures.css';
+import '../workspace-refresh.css';
+import '../studio-workspaces.css';
 import MobileApp from './MobileApp.jsx';
 
 createRoot(document.getElementById('root')).render(<MobileApp />);

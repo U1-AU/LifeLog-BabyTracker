@@ -1,0 +1,174 @@
+/* A shared page vocabulary with a visual signature for each palette. */
+.theme-emoji {
+  display:inline-grid;
+  place-items:center;
+  flex:none;
+  width:38px;
+  height:38px;
+  border-radius:13px;
+  background:var(--tint);
+  border:1px solid var(--border);
+  font-size:19px;
+  line-height:1;
+}
+.theme-emoji>[data-symbol] {display:none;}
+:root:is([data-palette=aurora],:not([data-palette])) .theme-emoji>[data-symbol=aurora],
+:root[data-palette=moonrise] .theme-emoji>[data-symbol=moonrise],
+:root[data-palette=tideline] .theme-emoji>[data-symbol=tideline],
+:root[data-palette=nursery] .theme-emoji>[data-symbol=nursery] {display:block;}
+:root[data-palette=moonrise] .theme-emoji {border-radius:5px;background:var(--blue);}
+:root[data-palette=tideline] .theme-emoji {border-radius:50%;background:var(--mint);}
+:root[data-palette=nursery] .theme-emoji {border-radius:15px;background:var(--peach);}
+.app .care-priority>.theme-emoji {width:33px;height:33px;font-size:17px;}
+.m-shell .m-header-route>.theme-emoji,
+.m-shell .m-brand>.theme-emoji {
+  width:24px;
+  height:24px;
+  font:13px/1 system-ui,sans-serif;
+  border-radius:8px;
+}
+.m-shell .m-header-route>.lifelog-mark {width:24px;flex:none;display:grid;}
+.m-shell .m-header-route>.m-route-title {min-width:0;}
+.m-shell .m-header-route>.theme-emoji {margin-left:1px;}
+@media(max-width:620px) {
+  .app .page-heading-line>.theme-emoji {width:30px;height:30px;border-radius:9px;font-size:16px;}
+  .app .care-priority>.theme-emoji {width:27px;height:27px;font-size:14px;}
+}
+@media(max-width:360px) {
+  .m-shell .m-header-route {gap:4px;}
+  .m-shell .m-header-route>.lifelog-mark,.m-shell .m-header-route>.theme-emoji {width:21px;height:21px;}
+}
+
+/* CSS marks appear in the app and independently in every palette swatch. */
+:is([data-palette=aurora] .lifelog-mark:not([data-logo]),.lifelog-mark[data-logo=aurora]) {
+  background:linear-gradient(145deg,#decbff,#bfa1f5);
+  color:#38255d;
+}
+:is([data-palette=moonrise] .lifelog-mark:not([data-logo]),.lifelog-mark[data-logo=moonrise]) {
+  --logo-surface:#212549;
+  background:var(--logo-surface);
+  color:#f4e9ff;
+  border:1px solid #a293db;
+  border-radius:9px;
+}
+:is([data-palette=moonrise] .lifelog-mark:not([data-logo]),.lifelog-mark[data-logo=moonrise]) i {
+  border:0;
+  border-radius:50%;
+  background:currentColor;
+  transform:none;
+}
+:is([data-palette=moonrise] .lifelog-mark:not([data-logo]),.lifelog-mark[data-logo=moonrise]) i:nth-child(1) {
+  width:55%;
+  left:17%;
+  top:22%;
+}
+:is([data-palette=moonrise] .lifelog-mark:not([data-logo]),.lifelog-mark[data-logo=moonrise]) i:nth-child(1)::after {
+  content:"";
+  position:absolute;
+  inset:-14% -16% 28% 29%;
+  border-radius:50%;
+  background:var(--logo-surface);
+}
+:is([data-palette=moonrise] .lifelog-mark:not([data-logo]),.lifelog-mark[data-logo=moonrise]) i:nth-child(2) {
+  width:24%;
+  right:17%;
+  top:20%;
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+}
+:is([data-palette=moonrise] .lifelog-mark:not([data-logo]),.lifelog-mark[data-logo=moonrise]) i:nth-child(3) {
+  width:9%;
+  right:21%;
+  bottom:24%;
+}
+:is([data-palette=tideline] .lifelog-mark:not([data-logo]),.lifelog-mark[data-logo=tideline]) {
+  background:#d6f1e8;
+  color:#225664;
+  border-radius:50% 50% 50% 23%;
+}
+:is([data-palette=tideline] .lifelog-mark:not([data-logo]),.lifelog-mark[data-logo=tideline]) i {
+  width:68%;
+  aspect-ratio:2.5;
+  transform:rotate(-17deg);
+  border:0;
+  border-bottom:1.8px solid currentColor;
+  border-radius:0 0 60% 58%;
+  background:none;
+}
+:is([data-palette=tideline] .lifelog-mark:not([data-logo]),.lifelog-mark[data-logo=tideline]) i:nth-child(1) {top:23%;left:17%;}
+:is([data-palette=tideline] .lifelog-mark:not([data-logo]),.lifelog-mark[data-logo=tideline]) i:nth-child(2) {top:39%;left:15%;}
+:is([data-palette=tideline] .lifelog-mark:not([data-logo]),.lifelog-mark[data-logo=tideline]) i:nth-child(3) {top:53%;left:13%;}
+.palette-swatch .lifelog-mark {
+  z-index:1;
+  width:clamp(24px,4vw,37px);
+  box-shadow:0 2px 12px #16102432;
+}
+
+/* Accents on content panels keep form surfaces readable in both colour modes. */
+:root:is([data-palette=aurora],:not([data-palette])) :is(.app main,.m-shell .m-main)
+  :is(.card,.metric,.m-mini-card,.m-sum-card,.retail-product) {
+  box-shadow:0 5px 18px color-mix(in srgb,var(--orbital) 11%,transparent);
+}
+:root[data-palette=moonrise] :is(.app main,.m-shell .m-main)
+  :is(.card,.metric,.m-mini-card,.m-sum-card,.retail-product) {
+  border-block-start-color:color-mix(in srgb,var(--view-accent) 65%,var(--border));
+  box-shadow:inset -2px 0 color-mix(in srgb,var(--view-accent) 18%,transparent);
+}
+:root[data-palette=tideline] :is(.app main,.m-shell .m-main)
+  :is(.card,.metric,.m-mini-card,.m-sum-card,.retail-product) {
+  border-inline-start:3px solid color-mix(in srgb,var(--view-accent) 51%,var(--border));
+  box-shadow:0 3px 9px color-mix(in srgb,var(--orbital) 9%,transparent);
+}
+:root[data-palette=nursery] :is(.app main,.m-shell .m-main)
+  :is(.card,.metric,.m-mini-card,.m-sum-card,.retail-product) {
+  box-shadow:inset 0 3px color-mix(in srgb,var(--ambient) 28%,transparent),var(--shadow);
+}
+
+/* Each page uses one short, palette-specific banner entrance. */
+.page-atmosphere>b {
+  position:absolute;
+  display:block;
+  pointer-events:none;
+  color:var(--view-accent);
+}
+.page-atmosphere>b:nth-of-type(1) {top:37%;right:25%;}
+.page-atmosphere>b:nth-of-type(2) {top:65%;right:40%;}
+:root:is([data-palette=aurora],:not([data-palette])) .page-atmosphere>b {
+  width:12px;
+  height:12px;
+  background:currentColor;
+  clip-path:polygon(50% 0,61% 37%,100% 50%,61% 63%,50% 100%,39% 63%,0 50%,39% 37%);
+  opacity:.62;
+  animation:signature-spark .68s ease-out;
+}
+:root[data-palette=moonrise] .page-atmosphere>b {
+  width:38%;
+  border-top:1px solid currentColor;
+  opacity:.65;
+  animation:signature-scan .5s ease-out;
+}
+:root[data-palette=tideline] .page-atmosphere>b {
+  top:auto;
+  bottom:11%;
+  width:39%;
+  aspect-ratio:6;
+  border-top:1px solid currentColor;
+  border-radius:55%;
+  opacity:.45;
+  animation:signature-tide .65s ease-out;
+}
+:root[data-palette=tideline] .page-atmosphere>b:nth-of-type(2) {bottom:3%;}
+:root[data-palette=nursery] .page-atmosphere>b {
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#cda372;
+  opacity:.6;
+  animation:signature-drift .6s ease-out;
+}
+@keyframes signature-spark {from {opacity:0;scale:.5;}to {opacity:.62;scale:1;}}
+@keyframes signature-scan {from {opacity:0;translate:36px -9px;}to {opacity:.65;translate:0 0;}}
+@keyframes signature-tide {from {opacity:0;translate:-18px 7px;}to {opacity:.45;translate:0 0;}}
+@keyframes signature-drift {from {opacity:0;translate:12px -10px;}to {opacity:.6;translate:0 0;}}
+@media(prefers-reduced-motion:reduce) {.page-atmosphere>b {animation:none!important;}}
+
+.m-shell .m-brand>.theme-emoji [data-symbol] {font:inherit;}

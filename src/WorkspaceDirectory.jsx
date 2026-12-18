@@ -2,13 +2,13 @@ import React,{useId,useState} from 'react';
 import {ArrowRight,Search} from 'lucide-react';
 import {navigation} from './navigation.js';
 
-export function WorkspaceDirectory({go,includePreviews=false,focusSearch=false}){
+export function WorkspaceDirectory({go,includePreviews=false,focusSearch=false,compact=false}){
   const [query,setQuery]=useState('');
   const labelId=useId();
   const words=query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const groups=navigation
     .map(({label,pages})=>({label,pages:pages.filter(({id,title,description,preview,railParent})=>{
-      if((preview&&!includePreviews)||(railParent&&!words.length))return false;
+      if((preview&&!includePreviews)||(railParent&&id!=='Storybooks'&&!words.length))return false;
       const searchable=[id,title,description,label].filter(Boolean).join(' ').toLowerCase();
       return words.every(word=>searchable.includes(word));
     })}))
@@ -28,16 +28,19 @@ export function WorkspaceDirectory({go,includePreviews=false,focusSearch=false})
       {words.length>0&&<p className="contextline directory-count" role="status">
         {count?count+(count===1?' screen found':' screens found'):'No screens match your search.'}
       </p>}
-      {groups.map(({label,pages})=><section key={label} className="directory-group" aria-label={label}>
-        <h3>{label}</h3>
-        <div className="directory-list">
+      {groups.map(({label,pages})=>{
+        const collapsed=compact&&!words.length&&['Family resources','Workspace settings'].includes(label);
+        const items=<div className="directory-list">
           {pages.map(({id,title,icon:Icon})=><button key={id} type="button" onClick={()=>go(id)}>
             <Icon size={18} aria-hidden="true"/>
             <span>{title||id}</span>
             <ArrowRight size={15} aria-hidden="true"/>
           </button>)}
-        </div>
-      </section>)}
+        </div>;
+        return collapsed
+          ?<details key={label} className="directory-group directory-disclosure"><summary>{label}</summary>{items}</details>
+          :<section key={label} className="directory-group" aria-label={label}><h3>{label}</h3>{items}</section>;
+      })}
     </div>
   </form>;
 }

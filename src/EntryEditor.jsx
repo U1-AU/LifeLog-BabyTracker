@@ -21,6 +21,7 @@ export function EntryEditor({modal,p,save,linkedDoctors=[]}) {
   const [keepFormula,setKeepFormula]=useState(Boolean(modal.repeat&&modal.formula));
   const [detailText,setDetailText]=useState(existing?.detail??modal.detail??'');
   const [requestId]=useState(()=>crypto.randomUUID());
+  const quickBottle=modal.repeat&&type==='feed';
   const spec=kinds[type];
   const carriedFormula=type==='feed'&&modal.repeat?modal.formula:null;
   return <AsyncForm button={editing?'Save correction':'Save entry'} save={values=>{
@@ -46,11 +47,15 @@ export function EntryEditor({modal,p,save,linkedDoctors=[]}) {
       : save('entry',{...body,type,requestId},'Entry added to the timeline');
   }}>
     <div className="entry-context"><Tile type={type}/><span><strong>{existing?'Correct '+spec.title.toLowerCase():spec.title}</strong><small>{p.name} · Fictional record</small></span></div>
-    {modal.repeat&&<p className="contextline">Previous feed details are prefilled. Check the amount and time for this feed before saving.</p>}
-    {!editing&&<label>Entry type<select value={type} onChange={e=>setType(e.target.value)}>{Object.entries(kinds).map(([key,item])=><option key={key} value={key}>{item.label}</option>)}</select></label>}
-    <label>When · device time<input type="datetime-local" name="at" defaultValue={deviceTime(existing?.at?Date.parse(existing.at):Date.now())} required max={deviceTime()}/></label>
-    {spec.unit&&<label>{spec.field} ({spec.unit})<input key={type} type="number" step="any" min=".01" max={Math.max(spec.max,existing?.value||0)} name="value" required defaultValue={existing?.value??(type===modal.type?modal.value:undefined)}/></label>}
-    {type==='feed'&&<BottleFields product={existing?.bottle?.label||existing?.formula?.label||modal.product} scoops={existing?.bottle?.scoops??modal.scoops}/>}
+    {modal.repeat&&<p className="contextline">Confirm the amount drunk. The time defaults to when you opened this entry.</p>}
+    {!editing&&!quickBottle&&<label>Entry type<select value={type} onChange={e=>setType(e.target.value)}>{Object.entries(kinds).map(([key,item])=><option key={key} value={key}>{item.label}</option>)}</select></label>}
+    {!quickBottle&&<label>When · device time<input type="datetime-local" name="at" defaultValue={deviceTime(existing?.at?Date.parse(existing.at):Date.now())} required max={deviceTime()}/></label>}
+    {spec.unit&&<label>{spec.field} ({spec.unit})<input key={type} data-initial-focus={quickBottle?true:undefined} type="number" step="any" min=".01" max={Math.max(spec.max,existing?.value||0)} name="value" required defaultValue={existing?.value??(type===modal.type?modal.value:undefined)}/></label>}
+    {type==='feed'&&(quickBottle?<details className="quick-bottle-details">
+      <summary>Bottle details · now{modal.product?' · '+modal.product:''}</summary>
+      <label>When · device time<input type="datetime-local" name="at" defaultValue={deviceTime(existing?.at?Date.parse(existing.at):Date.now())} required max={deviceTime()}/></label>
+      <BottleFields product={modal.product} scoops={modal.scoops}/>
+    </details>:<BottleFields product={existing?.bottle?.label||existing?.formula?.label||modal.product} scoops={existing?.bottle?.scoops??modal.scoops}/>)}
     {carriedFormula&&<label className="checkline"><input type="checkbox" checked={keepFormula} onChange={e=>setKeepFormula(e.target.checked)}/>Keep confirmed nutrition label ({carriedFormula.label} · {measure(carriedFormula.per100.energy)} kJ/100 mL)</label>}
     {(type==='breastfeed'||type==='pump')&&<label>Side<select name="side" defaultValue={existing?.side||'left'}><option value="left">Left side</option><option value="right">Right side</option><option value="both">Both sides</option></select></label>}
     {type==='solids'&&<label>Observed reaction<select name="reaction" defaultValue={existing?.reaction||'none'}><option value="none">No reaction noted</option><option value="mild">Mild / watch closely</option><option value="watch">Discuss with clinician</option></select></label>}

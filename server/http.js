@@ -10,7 +10,7 @@ const types={
   '.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2',
   '.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml',
   '.ico':'image/x-icon','.gz':'application/gzip','.wasm':'application/wasm',
-  '.webmanifest':'application/manifest+json','.mp4':'video/mp4',
+  '.webmanifest':'application/manifest+json','.mp4':'video/mp4','.m4a':'audio/mp4',
 };
 
 export function securityHeaders(response,camera){
@@ -56,11 +56,38 @@ export function serveAsset(request,response,path){
   try{filename=resolve(base,'.'+decodeURIComponent(relative==='/'?'/index.html':relative));}
   catch{fail(400,'Invalid asset path.');}
   const type=types[extname(filename)];
-  if(!filename.startsWith(base+sep)||!type||!statSync(filename,{throwIfNoEntry:false})?.isFile()){
+  const info=filename.startsWith(base+sep)&&type&&statSync(filename,{throwIfNoEntry:false});
+  if(!info?.isFile()){
     fail(404,'Page unavailable.');
+  }
+  if(type==='audio/mp4'){
+    serveAudio(request,response,filename,info.size);
+    return;
   }
   response.writeHead(200,{'Content-Type':type});
   response.end(request.method==='HEAD'?undefined:readFileSync(filename));
+}
+
+function serveAudio(request,response,filename,size){
+  const headers={'Content-Type':'audio/mp4','Accept-Ranges':'bytes'};
+  let start=0,end=size-1,status=200;
+  if(request.headers.range){
+    const match=/^bytes=(\d*)-(\d*)$/.exec(request.headers.range);
+    if(match&&(match[1]||match[2])){
+      start=match[1]?Number(match[1]):Math.max(0,size-Number(match[2]));
+      end=match[1]&&match[2]?Math.min(size-1,Number(match[2])):size-1;
+    }
+    if(!match||(!match[1]&&!match[2])||start>end||start>=size){
+      response.writeHead(416,{...headers,'Content-Range':`bytes */${size}`});
+      response.end();
+      return;
+    }
+    headers['Content-Range']=`bytes ${start}-${end}/${size}`;
+    status=206;
+  }
+  headers['Content-Length']=end-start+1;
+  response.writeHead(status,headers);
+  response.end(request.method==='HEAD'?undefined:readFileSync(filename).subarray(start,end+1));
 }
 
 export function sessionToken(request){

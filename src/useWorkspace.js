@@ -2,7 +2,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {useAppearance} from './useAppearance.js';
 import {createOfflineQueue,removeLegacyDrafts} from './offlineQueue.js';
 
-async function request(path, body, csrf) {
+export async function request(path, body, csrf) {
   let response;
   try {
     response = await fetch('/api/'+path, body===undefined ? {cache:'no-store'} : {

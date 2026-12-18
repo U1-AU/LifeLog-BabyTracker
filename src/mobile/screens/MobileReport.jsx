@@ -1,3 +1,4 @@
+import VisitBrief from '../../VisitBrief.jsx';
 import React, { useState } from 'react';
 import { Activity, ChartNoAxesCombined, ChevronRight, Download, FileText, Flag, Milk, ShieldCheck } from 'lucide-react';
 import { localDay, profileInfo, shiftDay } from '../../domain.js';
@@ -74,6 +75,8 @@ export default function MobileReport({ p, entries }) {
           <Download size={17} />
         </button>
       </div>
+
+      <VisitBrief key={p.id} p={p} entries={entries}/>
 
       <div className="m-filter-row center" role="group" aria-label="Report period">
         {[['7', 'This week'], ['30', 'This month'], ['all', 'All time']].map(([val, label]) => (

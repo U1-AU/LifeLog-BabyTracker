@@ -1,10 +1,11 @@
+import CareHandoff from '../../CareHandoff.jsx';
 import React from 'react';
 import { Activity, Baby, Bell, ChevronRight, Droplets, Milk, MoonStar, NotebookPen, Orbit, Sparkles } from 'lucide-react';
 import { clock, dateLabel, duration, kinds, localDay, profileInfo, shiftDay, sleepMinutesOnDay } from '../../domain.js';
 import { Avatar } from '../../ui.jsx';
-import { GrowthRings } from '../../Identity.jsx';
+import { CareHeroArt, GrowthRings } from '../../Identity.jsx';
 
-export default function MobileHome({ p, entries, reminders, day, tick, add, canEdit, go, openEntry, openRem, setModal }) {
+export default function MobileHome({ p, entries, reminders, day, tick, add, canEdit, go, openEntry, openRem, setModal, state, refresh, toast, mutate }) {
   const info = profileInfo(p);
   const firstName = p.name.split(' ')[0];
   const prenatal = p.kind === 'pregnancy';
@@ -61,7 +62,8 @@ export default function MobileHome({ p, entries, reminders, day, tick, add, canE
         <p className="m-subcopy">Here’s how {firstName} is doing today.</p>
       </div>
 
-      <button type="button" className="m-child-card" onClick={() => setModal({ kind: 'switch' })}>
+      <button type="button" className="m-child-card" data-profile-kind={p.kind} onClick={() => setModal({ kind: 'switch' })}>
+        {!prenatal&&<CareHeroArt/>}
         <GrowthRings/>
         <span className="m-child-art" aria-hidden="true">
           <Avatar id={p.avatar || (prenatal ? 'moon' : 'bear')} />
@@ -158,6 +160,8 @@ export default function MobileHome({ p, entries, reminders, day, tick, add, canE
           ))}
         </div>
       </button>
+
+      {!prenatal&&<CareHandoff key={p.id} {...{p,state,entries,reminders,openEntry,openRem,go,tick,refresh,toast,mutate,canEdit}}/>}
 
       <button
         type="button"

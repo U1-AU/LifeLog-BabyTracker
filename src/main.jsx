@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
-import {ArrowRight,Bell,CalendarDays,Check,ChevronDown,ChevronRight,ChevronsUpDown,Clock3,LockKeyhole,Menu,Moon,MoonStar,Plus,Search,Settings2,Sun,X} from 'lucide-react';
+import {ArrowRight,Bell,CalendarDays,Check,ChevronDown,ChevronRight,ChevronsUpDown,Clock3,LockKeyhole,Menu,Moon,MoonStar,Plus,Search,Sun,X} from 'lucide-react';
 import {duration,localDay,profileInfo,recent,stamp} from './domain.js';
 import Dashboard from './Dashboard.jsx';
 import {AsyncForm,Avatar,Modal} from './ui.jsx';
@@ -18,8 +18,13 @@ import './workspace-design.css';
 import './fieldnotes.css';
 import './studio-console.css';
 import './theme.css';
+import './theme-layouts.css';
+import './nursery.css';
+import './theme-signatures.css';
+import './workspace-refresh.css';
+import './studio-workspaces.css';
 import {useReminderAlerts} from './reminderAlerts.js';
-import {BrandMark,GrowthRings} from './Identity.jsx';
+import {BrandMark,PageAtmosphere,ThemeEmoji} from './Identity.jsx';
 import {mobileDestinations,navigation,pageFor,pageFromHash} from './navigation.js';
 import {useWorkspace} from './useWorkspace.js';
 import {DraftStatus} from './DraftStatus.jsx';
@@ -27,9 +32,11 @@ import {WorkspaceDirectory} from './WorkspaceDirectory.jsx';
 const simDevice=typeof location!=='undefined'?new URLSearchParams(location.search).get('sim'):'';
 function Sidebar({drawer,mobile,profile,info,page,go,setModal,state,close}){
  const selected=pageFor(page).railParent||page;
- const [expanded,setExpanded]=useState(null);
- const hasSettingsPage=navigation.some(group=>group.disclosure&&group.pages.some(item=>item.id===selected));
- const settingsOpen=expanded?.page===selected?expanded.open:hasSettingsPage;
+ const [expanded,setExpanded]=useState({});
+ function groupOpen(label,pages){
+   const chosen=expanded[label];
+   return chosen?.route===page?chosen.open:pages.some(item=>item.id===selected);
+ }
  function renderLink({id,title,icon:Icon,railParent,preview}){
    if(railParent||(simDevice&&preview))return null;
    const active=selected===id;
@@ -47,15 +54,18 @@ function Sidebar({drawer,mobile,profile,info,page,go,setModal,state,close}){
      <Avatar id={profile.avatar||(profile.kind==='pregnancy'?'moon':'bear')}/><span><strong>{profile.name}</strong><small>{info.age} · {info.stage}</small></span><ChevronsUpDown size={15}/>
    </button>
    <nav aria-label="Workspace">
-     {navigation.map(({label,pages,disclosure})=>disclosure
-       ? <div className="rail-settings" key={label}>
-           <button type="button" className="nav rail-disclosure" aria-expanded={settingsOpen}
-             aria-controls="rail-settings-pages" onClick={()=>setExpanded({page:selected,open:!settingsOpen})}>
-             <Settings2 size={17} aria-hidden="true"/><span>{label}</span><ChevronDown size={15} aria-hidden="true"/>
-           </button>
-           <div id="rail-settings-pages" className="rail-settings-pages" hidden={!settingsOpen}>{pages.map(renderLink)}</div>
-         </div>
-       : <div className="rail-group" key={label}><h3>{label}</h3>{pages.map(renderLink)}</div>)}
+     {navigation.map(({label,pages,disclosure,icon:Icon},index)=>{
+       if(!disclosure)return <div className="rail-group" key={label}>{pages.map(renderLink)}</div>;
+       const open=groupOpen(label,pages);
+       const id='rail-group-'+index;
+       return <div className="rail-settings" key={label}>
+         <button type="button" className="nav rail-disclosure" aria-expanded={open} aria-controls={id}
+           onClick={()=>setExpanded(previous=>({...previous,[label]:{route:page,open:!open}}))}>
+           <Icon size={17} aria-hidden="true"/><span>{label}</span><ChevronDown size={15} aria-hidden="true"/>
+         </button>
+         <div id={id} className="rail-settings-pages" hidden={!open}>{pages.map(renderLink)}</div>
+       </div>;
+     })}
    </nav>
    <div className="sidebottom">
      <button className="account" onClick={()=>setModal({kind:'avatar'})}><Avatar id={state.memberAvatars?.[state.me.id]||'star'}/><span><strong>{state.me.name}</strong><small>Change your avatar</small></span><ChevronRight size={14}/></button>
@@ -74,12 +84,12 @@ function MobileTabs({page,go,openMenu,openLog,canEdit,inactive}) {
   </div>;
 }
 function PageHeader({route,tick,canEdit,onAdd}){
-  const {icon:Icon,title,id,description,action,section,mood}=route;
+  const {title,id,description,action,section,mood}=route;
   return <div className="pagehead" data-mood={mood}>
-    <GrowthRings/>
+    <PageAtmosphere/>
     <div className="pagehead-copy">
       <div className="eyedate"><CalendarDays size={13}/>{id==='Overview'?stamp(tick,{weekday:'long',day:'numeric',month:'long'}):section}</div>
-      <div className="page-heading-line"><span className="page-mark" aria-hidden="true"><Icon size={22}/></span><h1>{title||id}</h1></div>
+      <div className="page-heading-line"><ThemeEmoji kind={mood}/><h1>{title||id}</h1></div>
       {description&&<p>{description}</p>}
     </div>
     {canEdit&&action&&<button className="primary headadd" onClick={onAdd}><Plus size={17}/>{action==='reminder'?'Add reminder':'Add entry'}</button>}

@@ -22,7 +22,9 @@ export function openStore(dir,{keyPath=process.env.LIFELOG_KEY_PATH}={}){
  db.exec(`PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000;
  CREATE TABLE IF NOT EXISTS family(id TEXT PRIMARY KEY, blob BLOB NOT NULL);
  CREATE TABLE IF NOT EXISTS member(id TEXT PRIMARY KEY, family TEXT REFERENCES family(id), role TEXT NOT NULL, name BLOB NOT NULL, credential TEXT UNIQUE);
- CREATE TABLE IF NOT EXISTS session(token TEXT PRIMARY KEY, member TEXT REFERENCES member(id) ON DELETE CASCADE, csrf TEXT NOT NULL, expiry INTEGER NOT NULL, seen INTEGER NOT NULL);`);
+ CREATE TABLE IF NOT EXISTS session(token TEXT PRIMARY KEY, member TEXT REFERENCES member(id) ON DELETE CASCADE, csrf TEXT NOT NULL, expiry INTEGER NOT NULL, seen INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS push_device(token TEXT PRIMARY KEY REFERENCES session(token) ON DELETE CASCADE,
+   endpoint_hash TEXT NOT NULL UNIQUE, blob BLOB NOT NULL);`);
  const memberCols=db.prepare('PRAGMA table_info(member)').all().map(c=>c.name);
  if(!memberCols.includes('allowed_profiles'))db.exec('ALTER TABLE member ADD COLUMN allowed_profiles BLOB');
  function sealWithKey(aesKey,aad,value){const iv=randomBytes(12),c=createCipheriv('aes-256-gcm',aesKey,iv);c.setAAD(Buffer.from(aad));const buf=Buffer.concat([c.update(JSON.stringify(value),'utf8'),c.final()]);return Buffer.concat([iv,c.getAuthTag(),buf]);}
@@ -115,5 +117,19 @@ export function openStore(dir,{keyPath=process.env.LIFELOG_KEY_PATH}={}){
    return counts;
   });
  }
- return {db,demo,auth,mutate,data,members,addMember,start,transaction,rotateOwnerKey,refreshDemoNames,exportEncryptedBackup,importEncryptedBackup};
+ function readPush(tokenHash){
+  const row=db.prepare('SELECT blob FROM push_device WHERE token=?').get(tokenHash);
+  return row?read('push:'+tokenHash,row.blob):null;
+ }
+ function savePush(tokenHash,endpointHash,device){
+  db.prepare('INSERT INTO push_device VALUES (?,?,?) ON CONFLICT(token) DO UPDATE SET endpoint_hash=excluded.endpoint_hash,blob=excluded.blob')
+    .run(tokenHash,endpointHash,seal('push:'+tokenHash,device));
+ }
+ function savePushProgress(tokenHash,revision,device){
+  const current=readPush(tokenHash);
+  if(current?.revision===revision){
+    db.prepare('UPDATE push_device SET blob=? WHERE token=?').run(seal('push:'+tokenHash,device),tokenHash);
+  }
+ }
+ return {db,readPush,savePush,savePushProgress,demo,auth,mutate,data,members,addMember,start,transaction,rotateOwnerKey,refreshDemoNames,exportEncryptedBackup,importEncryptedBackup};
 }

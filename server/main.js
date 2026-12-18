@@ -11,9 +11,10 @@ import {livePrices,searchLiveAustralianStores} from './prices.js';
 import {avatars} from '../src/avatars.js';
 import {fetchCityWeather} from './weather.js';
 import {writeCareRecord} from './careRecords.js';
+import {configuredPush,createReminderPush} from './reminderPush.js';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath}={}){
- const store=openStore(dir,{keyPath}),rate=new Map();
+export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath,pushConfig=configuredPush(process.env,{dir})}={}){
+ const store=openStore(dir,{keyPath}),rate=new Map(),push=createReminderPush(store,pushConfig);
  function limited(key,max){const now=Date.now();if(!rate.has(key)||rate.get(key).until<now)rate.set(key,{count:0,until:now+60000});if(++rate.get(key).count>max)fail(429,'Please try again in a minute.');}
  const serve=transport?.create||http.createServer;
  const server=serve(async(req,res)=>{
@@ -82,6 +83,7 @@ export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath}={}){
    }));
    return out({entries:rows.slice(offset,offset+limit),total:rows.length,offset,limit,hasMore:offset+limit<rows.length});
  }
+ if(req.method==='GET'&&path==='/api/push')return out(push.getStatus(token));
  if(req.method==='GET'&&path==='/api/audit'){
    if(m.role!=='owner')fail(403,'Owner access required.');
    const {audit=[]}=store.data(m.family);
@@ -94,6 +96,25 @@ export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath}={}){
  }
  if(req.method!=='POST')fail(405,'Method unavailable.');
  if(req.headers['x-csrf-token']!==m.csrf)fail(403,'Request verification failed.');
+ if(path==='/api/push'){
+   limited('push:'+m.id,15);
+   push.save(token,b);
+   return out({ok:true});
+ }
+ if(path==='/api/push/disable'){
+   fields(b,[]);
+   push.remove(token);
+   return out({ok:true});
+ }
+ if(path==='/api/push/quiet'){
+   push.updateQuiet(token,b);
+   return out({ok:true});
+ }
+ if(path==='/api/push/test'){
+   fields(b,['receipt']);
+   limited('push-test:'+m.id,3);
+   return out(await push.test(token,b.receipt));
+ }
  if(path==='/api/prices'){
    fields(b,['product']);
    const product=retailProducts.find(item=>item.id===b.product);
@@ -182,6 +203,11 @@ export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath}={}){
  out(writeCareRecord({store,path,b,m,members,canAccessProfile}));
  }catch(e){out({error:e.status?e.message:'Request could not be completed.'},e.status||500);}
  });
- server.requestTimeout=15000;server.headersTimeout=10000;server.on('close',()=>store.db.close());return {server,store};
+ server.requestTimeout=15000;server.headersTimeout=10000;
+ const ticker=pushConfig?setInterval(()=>void push.deliverDue().catch(()=>{}),30_000):null;
+ ticker?.unref();
+ server.on('close',()=>{clearInterval(ticker);store.db.close();});
+ return {server,store,push};
+
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){process.umask(0o077);const port=Number(process.env.PORT||4173);createApp(process.env.LIFELOG_DATA||resolve(root,'.private'),undefined,{camera:process.env.LIFELOG_DEMO_CAMERA==='1',keyPath:process.env.LIFELOG_KEY_PATH}).server.listen(port,'127.0.0.1',()=>console.log('LifeLog is available at http://127.0.0.1:'+port));}

@@ -146,17 +146,27 @@ export default function LiveRetail({csrf}) {
   const visible = matching.filter(p => !saleOnly || items[p.id]?.rows?.some(onSale));
   return <section className="studio-stack live-retail catalogue-studio">
     <div className="catalogue-opening studio-reveal">
-      <div className="catalogue-opening-copy"><span className="studio-kicker"><ShoppingBag size={16}/> Chemist Warehouse · Woolworths · Coles &amp; AU retailers</span>
-      <h2>Compare baby essentials</h2><p>Live SKU checks &amp; AUD reference prices across {retailProducts.length + EXTRA_DIRECTORY_ITEMS.length} searchable Australian formulas, pharmacy &amp; baby essentials. Main shops: Chemist Warehouse, Woolworths &amp; Coles.</p>
-      <div className="wrap">
-        <button className="primary" disabled={anyBusy||!matching.length} onClick={()=>matching.forEach(check)}><RefreshCw className={anyBusy?'rotating':''} size={16}/>{anyBusy?'Checking stores…':'Check live prices'}</button>
-        <a className="btn cw-primary" href={chemistWarehouseSearchUrl(query.trim() || 'baby formula nappies')} target="_blank" rel="noreferrer"><Store size={15}/>Chemist Warehouse <ArrowUpRight size={14}/></a>
-        <a className="btn woolies-btn" href={woolworthsSearchUrl(query.trim() || 'baby formula nappies')} target="_blank" rel="noreferrer">Woolworths <ArrowUpRight size={14}/></a>
-        <a className="btn coles-btn" href={colesSearchUrl(query.trim() || 'baby formula nappies')} target="_blank" rel="noreferrer">Coles <ArrowUpRight size={14}/></a>
-      </div></div>
+      <div className="catalogue-opening-copy">
+        <span className="studio-kicker"><ShoppingBag size={16}/> Australian retailers</span>
+        <h2>Compare baby essentials</h2>
+        <p>Find formula, bottles and nursery essentials. Compare AUD reference prices and check selected products for live offers.</p>
+        <button className="primary" disabled={anyBusy||!matching.length} onClick={()=>matching.forEach(check)}>
+          <RefreshCw className={anyBusy?'rotating':''} size={16}/>{anyBusy?'Checking stores…':'Check live prices'}
+        </button>
+      </div>
+      <div className="catalogue-display" aria-hidden="true">
+        {['avent-260.jpg','eldita-kent.jpg','ergopouch-cocoon.webp'].map(image=>
+          <img key={image} src={import.meta.env.BASE_URL+'products/'+image} alt="" width="220" height="230" decoding="async"/>)}
+      </div>
     </div>
+    <nav className="catalogue-retailer-rail" aria-label="Shop main retailers">
+      {MAIN_SHOPS.map(id=><a className="catalogue-retailer-link" key={id}
+        href={mainShopSearchUrl(id,query.trim()||'baby formula nappies')} target="_blank" rel="noreferrer">
+        <StoreMark id={id}/><span><strong>{stores[id].name}</strong><small>{stores[id].type}</small></span><ArrowUpRight size={15}/>
+      </a>)}
+    </nav>
     <div className="catalogue-toolbar"><div className="market-controls">
-      <label className="market-search"><Search size={16}/><input aria-label="Search live products" type="search" placeholder="Search all products, formulas, brands, barcodes or stores (e.g. Aptamil, a2, Coles, Woolworths, CW)" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+      <label className="market-search"><Search size={16}/><input aria-label="Search live products" type="search" placeholder="Search by product, brand or barcode" value={query} onChange={e=>setQuery(e.target.value)}/></label>
       <div className="seg">
         <button className={!saleOnly?'sel':''} aria-pressed={!saleOnly} onClick={()=>setSaleOnly(false)}>All offers</button>
         <button className={saleOnly?'sel':''} aria-pressed={saleOnly} onClick={()=>{setSaleOnly(true);matching.filter(p=>!items[p.id]?.rows?.some(fresh)).forEach(check);}}>On sale</button>
@@ -212,7 +222,7 @@ export default function LiveRetail({csrf}) {
         const saleCount = data?.rows?.filter(onSale).length || 0;
         const rows = data?.rows || product.listings.map(item=>({store:item.store,url:new URL(item.path,stores[item.store].site).href,snapshotPrice:item.snapshotPrice}));
         const listedStores = new Set(rows.map(r=>r.store));
-        return <article key={product.id} className="retail-product studio-reveal" style={{animationDelay:(index*55)+'ms'}}>
+        return <article key={product.id} className="retail-product studio-reveal" style={{animationDelay:Math.min(index*45,180)+'ms'}}>
           <div className="product-photo">
             <img src={'/products/'+product.image} alt={product.name+' · '+product.detail} width="640" height="300"/>
             <span className="pill photo-category">{product.category}</span>

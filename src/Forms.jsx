@@ -13,7 +13,7 @@ export default function Forms({modal,close,state,p,selectProfile,setModal,mutate
  const save=async(path,body,msg)=>{
    const result=await mutate(path,body);
    const undo=path==='entry'&&result.entryId?()=>mutate('entry-hide',{profile:body.profile,id:result.entryId,revision:0}):null;
-   toast(msg,undo);
+   toast(result.queued?'Entry saved as a pending draft.':msg,undo);
    close();
  };
  let content;const k=modal.kind;

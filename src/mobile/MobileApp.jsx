@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { ArrowRight, Bell, BookOpen, CalendarDays, ChartNoAxesCombined, Check, ChevronLeft, Home, LockKeyhole, Moon, Menu, Plus, Sun } from 'lucide-react';
 import { localDay, profileInfo } from '../domain.js';
 import { AsyncForm } from '../ui.jsx';
-import { BrandMark } from '../Identity.jsx';
+import { BrandMark, PageAtmosphere, ThemeEmoji } from '../Identity.jsx';
 import { pageFor } from '../navigation.js';
 import Forms from '../Forms.jsx';
 import Pages from '../Pages.jsx';
@@ -34,6 +34,7 @@ const ROUTE_TITLES = {
   'Feeding lab': 'Feeding Lab',
   'Sleep tracker': 'Sleep Studio',
   'Sleep sounds': 'Sleep Sounds',
+  Storybooks: 'Storybooks',
   'Baby catalogue': 'Baby Catalogue',
   'Health visits': 'Health Visits',
   'Connected devices': 'Devices & Install',
@@ -154,6 +155,7 @@ export default function MobileApp() {
     filterLog: (type, d) => { setFilter(type); setDay(d); go('Daily log'); },
   };
 
+  const mood=pageFor(page).mood||(page==='More'?'privacy':'daily');
   const isHome = page === 'Overview';
   const backTarget = ['Overview', 'Daily log', 'Growth & profile', 'More'].includes(page) ? 'Overview' : 'More';
 
@@ -164,13 +166,16 @@ export default function MobileApp() {
           <div className="m-brand">
             <BrandMark/>
             <span>LifeLog</span>
+            <ThemeEmoji/>
           </div>
         ) : (
           <div className="m-header-route">
             <button type="button" className="iconbtn" aria-label="Go back" onClick={() => go(backTarget)}>
               <ChevronLeft size={20} />
             </button>
-            <span>{ROUTE_TITLES[page]}</span>
+            <BrandMark/>
+            <span className="m-route-title">{ROUTE_TITLES[page]}</span>
+            <ThemeEmoji kind={mood}/>
           </div>
         )}
 
@@ -184,7 +189,8 @@ export default function MobileApp() {
         </div>
       </header>
 
-      <main id="main-content" className="m-main" data-mood={pageFor(page).mood||(page==='More'?'privacy':'daily')} tabIndex={-1}>
+      <main id="main-content" className="m-main" data-mood={mood} tabIndex={-1}>
+        <PageAtmosphere key={page}/>
         <DraftStatus workspace={workspace}/>
 
         <Suspense fallback={<p className="contextline" role="status">Opening view…</p>}>
@@ -192,7 +198,7 @@ export default function MobileApp() {
         {page === 'Growth & profile' && <MobileGrowth {...sharedProps} />}
         {page === 'Daily log' && <MobileTimeline {...sharedProps} />}
         {page === 'LifeLog assistant' && <MobileAssistant {...sharedProps} />}
-        {page === 'Care planner' && <><MobilePlanner {...sharedProps}/><ReminderSettings alerts={alerts}/></>}
+        {page === 'Care planner' && <><MobilePlanner {...sharedProps}/><ReminderSettings alerts={alerts} csrf={state.csrf}/></>}
         {page === 'Health reports' && <MobileReport {...sharedProps} />}
         {page === 'More' && <MobileMore go={go} simDevice={simDevice}/>}
         {!['Overview', 'Growth & profile', 'Daily log', 'LifeLog assistant', 'Care planner', 'Health reports', 'More'].includes(page) && (
