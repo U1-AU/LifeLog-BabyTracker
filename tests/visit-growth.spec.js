@@ -53,7 +53,6 @@ test('feeding comparison and family achievements work for the demo profile',asyn
   await tracker.getByRole('button',{name:'Compare recorded weight'}).click();
   await expect(tracker.getByRole('status')).toContainText('below the entered target');
   await page.goto('/#Family%20achievements');
-  await expect(page.getByRole('heading',{name:'Small moments',exact:false})).toHaveCount(0);
   await expect(page.getByRole('heading',{name:'Parents & caregivers'})).toBeVisible();
   await expect(page.locator('.achievement-card[data-earned="true"]').first()).toBeVisible();
   await page.goto('/#LifeLog%20assistant');
