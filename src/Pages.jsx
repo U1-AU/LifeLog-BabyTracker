@@ -1,3 +1,4 @@
+import {FamilyAchievements} from './FamilyProgress.jsx';
 import GrowthMeasurements from './GrowthMeasurements.jsx';
 import {palettes} from './useAppearance.js';
 import ConcernSupport from './ConcernSupport.jsx';
@@ -260,6 +261,7 @@ const pages={
   'Growth & profile':Growth,
   'Pregnancy studio':Pregnancy,
   'Health reports':Report,
+  'Family achievements':FamilyAchievements,
   'LifeLog assistant':Assistant,
   'Care team':Team,
   'Privacy & access':Privacy,

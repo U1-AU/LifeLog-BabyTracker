@@ -13,3 +13,16 @@
 .growth-figure .growthchart text {fill:var(--sub);}
 .growth-figure .growthchart line {stroke:var(--border);}
 @media print {.visit-brief {display:none!important;}}
+.family-progress-head {display:flex;align-items:center;gap:15px;}
+.family-progress-head>svg {flex:none;color:var(--accent);}
+.family-progress-head h2,.family-achievements :is(h3,h4) {margin:0;}
+.family-progress-grid,.achievement-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,142px),1fr));gap:10px;margin:0;}
+.family-progress-grid>div,.achievement-card {border:1px solid var(--border);border-radius:14px;padding:12px;background:var(--tint);}
+.family-progress-grid dt,.achievement-card p,.achievement-card small {color:var(--sub);font-size:.83rem;}
+.family-progress-grid dd {margin:3px 0 0;font-size:1.35rem;font-weight:750;}
+.achievement-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));}
+.achievement-card {display:flex;align-items:flex-start;gap:12px;}
+.achievement-card>svg {flex:none;color:var(--accent);}
+.achievement-card p {margin-block:5px;}
+.achievement-card[data-earned=true] {background:color-mix(in srgb,var(--accent) 10%,var(--surface,#fff));}
+.achievement-card[data-earned=true] small {font-weight:700;}

@@ -36,6 +36,7 @@ const ROUTE_TITLES = {
   'Sleep sounds': 'Sleep Sounds',
   Storybooks: 'Storybooks',
   'Baby catalogue': 'Baby Catalogue',
+  'Family achievements': 'Family Achievements',
   'Health visits': 'Health Visits',
   'Connected devices': 'Devices & Install',
   'Care team': 'Care Team',

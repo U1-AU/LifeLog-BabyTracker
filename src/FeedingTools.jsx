@@ -3,6 +3,7 @@ import {ArrowUpRight, Clock3, Download, Laptop, Milk, RefreshCw, ScanBarcode, Se
 import {AsyncForm, BottleFields, bottleFields, DatePick, Tile} from './ui.jsx';
 import {clock, deviceTime, localDay} from './domain.js';
 import {measure, nutrients, nutritionFor, nutritionSummary, products} from './feeding.js';
+import {FeedingProgress} from './FamilyProgress.jsx';
 import Scanner from './Scanner.jsx';
 import {productByBarcode} from './scanReading.js';
 import LiveRetail from './LiveRetail.jsx';
@@ -35,7 +36,7 @@ const formulaGroups = [
   ['Workspace & Saved Labels', opt => opt.stage === 'demo' || opt.stage === 'saved'],
 ];
 
-export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setDay}) {
+export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setDay, go}) {
   const [code, setCode] = useState('');
   const [matched, setMatched] = useState(null);
   const [labelReading, setLabelReading] = useState(null);
@@ -189,6 +190,7 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
     toast('Formula feed saved');
   }
   return <div className="stack">
+    <FeedingProgress key={p.id} {...{p,entries,go}}/>
     <section className="card stack">
       <div className="spread"><div><h2>Feeding totals</h2><p className="contextline">{p.name} · {summary.count} feeds · {measure(summary.volume)} mL recorded</p></div><DatePick value={day} onChange={setDay}/></div>
       <p className="contextline">Nutrition estimates cover {measure(summary.covered)} mL with a prepared-formula label.</p>

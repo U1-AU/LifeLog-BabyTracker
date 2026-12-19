@@ -1,7 +1,7 @@
 import {
   Bell, BookOpen, CalendarDays, ChartNoAxesCombined, Clock3, FileText, Layers3, Settings2,
   Heart, LayoutDashboard, Milk, MoonStar, Orbit, ShieldCheck,
-  ShoppingBag, Smartphone, Sparkles, Palette, UsersRound, Watch,
+  ShoppingBag, Smartphone, Sparkles, Star, Palette, UsersRound, Watch,
 } from 'lucide-react';
 
 export const navigation = [
@@ -33,6 +33,7 @@ export const navigation = [
     pages: [
       {id:'Health visits', icon:Heart, description:'Schedule appointments and record visits and immunisations.', mood:'clinical'},
       {id:'Health reports', icon:FileText, description:'Prepare a summary for your next care visit.', mood:'clinical'},
+      {id:'Family achievements', icon:Star, description:'Celebrate favourite moments and family care habits.', mood:'assistant'},
       {id:'LifeLog assistant', icon:Sparkles, description:'Review care records and find parenting support.', mood:'assistant'},
     ],
   },
