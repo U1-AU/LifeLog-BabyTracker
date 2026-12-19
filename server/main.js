@@ -11,9 +11,11 @@ import {livePrices,searchLiveAustralianStores} from './prices.js';
 import {avatars} from '../src/avatars.js';
 import {fetchCityWeather} from './weather.js';
 import {writeCareRecord} from './careRecords.js';
+import {assistantIdea,assistantIdeasModel} from './assistantIdeas.js';
 import {configuredPush,createReminderPush} from './reminderPush.js';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath,pushConfig=configuredPush(process.env,{dir})}={}){
+ const localIdeas=assistantIdeasModel(process.env);
  const store=openStore(dir,{keyPath}),rate=new Map(),push=createReminderPush(store,pushConfig);
  function limited(key,max){const now=Date.now();if(!rate.has(key)||rate.get(key).until<now)rate.set(key,{count:0,until:now+60000});if(++rate.get(key).count>max)fail(429,'Please try again in a minute.');}
  const serve=transport?.create||http.createServer;
@@ -57,7 +59,7 @@ export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath,pushC
    const doctors=(family.doctors||[]).filter(d=>canAccessProfile(d.profile));
    const seen={};
    for(const [pid,val] of Object.entries(handoffSeen?.[m.id]||{}))if(canAccessProfile(pid))seen[pid]=val;
-   return out({memberAvatars:family.memberAvatars||{},profiles,entries,reminders,sleepTimers,feedTimers,doctors,handoffSeen:seen,serverAt:new Date().toISOString(),members:roster,me:{id:m.id,name:m.name,role:m.role,allowedProfiles:m.allowedProfiles},csrf:m.csrf,features:{camera}});
+   return out({memberAvatars:family.memberAvatars||{},profiles,entries,reminders,sleepTimers,feedTimers,doctors,handoffSeen:seen,serverAt:new Date().toISOString(),members:roster,me:{id:m.id,name:m.name,role:m.role,allowedProfiles:m.allowedProfiles},csrf:m.csrf,features:{camera,localIdeas:Boolean(localIdeas)}});
  }
  if(req.method==='GET'&&path==='/api/entries'){
    const pid=url.searchParams.get('profile');
@@ -96,6 +98,11 @@ export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath,pushC
  }
  if(req.method!=='POST')fail(405,'Method unavailable.');
  if(req.headers['x-csrf-token']!==m.csrf)fail(403,'Request verification failed.');
+ if(path==='/api/assistant/ideas'){
+   fields(b,['topic']);
+   limited('assistant-ideas',3);
+   return out({answer:await assistantIdea(localIdeas,b.topic)});
+ }
  if(path==='/api/push'){
    limited('push:'+m.id,15);
    push.save(token,b);

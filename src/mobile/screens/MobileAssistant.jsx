@@ -1,3 +1,4 @@
+import AssistantIdeas from '../../AssistantIdeas.jsx';
 import ConcernSupport from '../../ConcernSupport.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { Activity, ArrowRight, Bell, ChartNoAxesCombined, Milk, Send, Sparkles } from 'lucide-react';
@@ -5,7 +6,7 @@ import { clock, kinds } from '../../domain.js';
 import { BrandMark } from '../../Identity.jsx';
 import { answer } from '../../assistant.js';
 
-export default function MobileAssistant({ p, entries, reminders, openEntry, openRem, add, go, canEdit }) {
+export default function MobileAssistant({ p, entries, reminders, openEntry, openRem, add, go, canEdit, state }) {
   const [chat, setChat] = useState([]);
   const [q, setQ] = useState('');
   const end = useRef(null);
@@ -31,7 +32,7 @@ export default function MobileAssistant({ p, entries, reminders, openEntry, open
       <ConcernSupport key={p.id}/>
 
       <div className="m-filter-row center" role="group" aria-label="Suggested questions">
-        {['Summarise today’s log', 'When was the last feed?', 'I feel overwhelmed'].map((prompt) => (
+        {['Summarise today’s log', 'When was the last feed?', 'What was the latest weight?', 'I feel overwhelmed'].map((prompt) => (
           <button key={prompt} type="button" className="m-filter-chip" onClick={() => submit(prompt)}>
             {prompt}
           </button>
@@ -98,16 +99,17 @@ export default function MobileAssistant({ p, entries, reminders, openEntry, open
 
       <form className="m-ask-bar" onSubmit={(e) => { e.preventDefault(); submit(q); }}>
         <input
-          aria-label="Ask LifeLog AI anything"
+          aria-label="Assistant question"
           value={q}
           maxLength={400}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Ask LifeLog AI anything…"
+          placeholder="Ask about care records or parenting…"
         />
         <button type="submit" className="m-send-btn" aria-label="Send question" disabled={!q.trim()}>
           <Send size={15} />
         </button>
       </form>
+      <AssistantIdeas state={state}/>
     </div>
   );
 }

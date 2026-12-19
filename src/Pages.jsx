@@ -1,6 +1,7 @@
 import {FamilyAchievements} from './FamilyProgress.jsx';
 import GrowthMeasurements from './GrowthMeasurements.jsx';
 import {palettes} from './useAppearance.js';
+import AssistantIdeas from './AssistantIdeas.jsx';
 import ConcernSupport from './ConcernSupport.jsx';
 import {BrandMark} from './Identity.jsx';
 import React,{lazy,Suspense,useEffect,useRef,useState} from 'react';
@@ -121,7 +122,7 @@ function CalmBreathBubble(){
   </div>;
 }
 
-function Assistant({p,entries,reminders,openEntry,openRem,add,go,canEdit}){
+function Assistant({p,entries,reminders,openEntry,openRem,add,go,canEdit,state}){
   const [chat,setChat]=useState([]),[q,setQ]=useState(''),end=useRef();
   function submit(question){
     if(!question.trim())return;
@@ -137,7 +138,7 @@ function Assistant({p,entries,reminders,openEntry,openRem,add,go,canEdit}){
     </div>
     <ConcernSupport key={p.id}/>
     <CalmBreathBubble/>
-    <div className="assistant-prompts" role="group" aria-label="Suggested questions">{['Summarise today’s log','When was the last feed?','Summarise sleep in the last 7 days','Help me prepare for a visit','I feel overwhelmed'].map(prompt=><button key={prompt} className="btn assistant-prompt-chip" onClick={()=>submit(prompt)}>{prompt}</button>)}</div>
+    <div className="assistant-prompts" role="group" aria-label="Suggested questions">{['Summarise today’s log','When was the last feed?','What was the latest weight?','Summarise sleep in the last 7 days','Help me prepare for a visit','I feel overwhelmed'].map(prompt=><button key={prompt} className="btn assistant-prompt-chip" onClick={()=>submit(prompt)}>{prompt}</button>)}</div>
     <div className="chat" aria-live="polite">{chat.map((message,i)=>{
       const records=(message.recordIds||[]).map(id=>entries.find(row=>row.id===id)).filter(Boolean);
       const reminder=reminders.find(row=>row.id===message.reminderId);
@@ -158,6 +159,7 @@ function Assistant({p,entries,reminders,openEntry,openRem,add,go,canEdit}){
       <input aria-label="Assistant question" value={q} maxLength={400} onChange={e=>setQ(e.target.value)} placeholder="Ask a parenting or log question…"/>
       <button className="primary" aria-label="Send question" disabled={!q.trim()}><Send size={16}/></button>
     </form>
+    <AssistantIdeas state={state}/>
     <p className="contextline">Questions stay on this device and clear when you leave. For health advice call <a href="tel:1800022222">healthdirect on 1800 022 222</a>. In an emergency call <a href="tel:000">000</a>.</p>
   </section>;
 }
@@ -281,5 +283,5 @@ export default function Pages(props){
     return <div className="stack"><Planner {...props}/><ReminderSettings alerts={props.alerts} csrf={props.state?.csrf}/></div>;
   }
   const Page=pages[props.page];
-  return Page?<Suspense fallback={<p className="contextline" role="status">Opening view…</p>}><Page {...props}/></Suspense>:null;
+  return Page?<Suspense fallback={<p className="contextline" role="status">Opening view…</p>}><Page key={props.page==='LifeLog assistant'?props.p.id:undefined} {...props}/></Suspense>:null;
 }

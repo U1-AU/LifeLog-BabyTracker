@@ -198,7 +198,7 @@ export default function MobileApp() {
         {page === 'Overview' && <MobileHome {...sharedProps} />}
         {page === 'Growth & profile' && <MobileGrowth {...sharedProps} />}
         {page === 'Daily log' && <MobileTimeline {...sharedProps} />}
-        {page === 'LifeLog assistant' && <MobileAssistant {...sharedProps} />}
+        {page === 'LifeLog assistant' && <MobileAssistant key={p.id} {...sharedProps} />}
         {page === 'Care planner' && <><MobilePlanner {...sharedProps}/><ReminderSettings alerts={alerts} csrf={state.csrf}/></>}
         {page === 'Health reports' && <MobileReport {...sharedProps} />}
         {page === 'More' && <MobileMore go={go} simDevice={simDevice}/>}
