@@ -43,3 +43,20 @@ test('growth chart filters records and exposes measured values without using the
   await expect(panel.getByRole('row').nth(1)).toContainText('cm');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+test('feeding comparison and family achievements work for the demo profile',async({page})=>{
+  await page.goto('/#Feeding%20lab');
+  const tracker=page.getByRole('region',{name:'Feeding & weight check-in'});
+  await expect(tracker).toBeVisible();
+  await tracker.getByText('Compare with a clinician-provided target').click();
+  await tracker.getByLabel('Clinician-provided target (kg)').fill('4');
+  await tracker.getByRole('button',{name:'Compare recorded weight'}).click();
+  await expect(tracker.getByRole('status')).toContainText('below the entered target');
+  await page.goto('/#Family%20achievements');
+  await expect(page.getByRole('heading',{name:'Small moments',exact:false})).toHaveCount(0);
+  await expect(page.getByRole('heading',{name:'Parents & caregivers'})).toBeVisible();
+  await expect(page.locator('.achievement-card[data-earned="true"]').first()).toBeVisible();
+  await page.goto('/#LifeLog%20assistant');
+  await page.getByRole('button',{name:'What was the latest weight?'}).click();
+  await expect(page.locator('.answer').last()).toContainText('kg');
+});
