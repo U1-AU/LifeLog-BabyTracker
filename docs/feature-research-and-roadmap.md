@@ -45,3 +45,7 @@ This is a research and code review of the standalone LifeLog workspace. It uses 
 4. **Add specialist depth after validation.** Expand original pregnancy visuals, enhance sleep insights, extend catalogue coverage through permitted data sources and evaluate authorised wearable access. Keep clinical media assessment and treatment recommendations outside the release until reviewed.
 
 A useful first pilot would compare the same four tasks on desktop, iPhone and Android with fictional data: repeat a feed, end a sleep timer, acknowledge a handoff and send a test reminder. Capture time, error recoveries and participant feedback without adding tracking SDKs.
+
+## Implementation update
+
+The private LAN test server now requires a per-device client certificate and a workspace access key. Clinical and security review and physical-device push delivery still need verification. Health reports now includes a selective, downloadable visit brief. Growth adds raw weight and height history, date filters, attribution and an accessible table. Feeding Lab shows weekly feed totals and an optional comparison with a clinician-provided weight. The assistant adds weight and visit questions, with an optional local model for fixed creative prompts. Family achievements are derived from recorded milestones and care actions. See [private HTTPS testing](./private-https-test.md) and [feeding, growth and assistant validation](./feeding-growth-assistant.md).
