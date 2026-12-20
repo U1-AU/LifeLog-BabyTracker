@@ -38,25 +38,31 @@ export function BrandMark({palette}) {
         <circle cx="24" cy="12" r="4.5" fill="#ffe5ac"/>
         <path d="M12 25q6 -5 12 0t12 0M17 30q4 -3 8 0t6 0" fill="none" stroke="#c6f6e7" strokeWidth="2.2" strokeLinecap="round"/>
       </g>
-      <g className="crest-nursery" fill="white">
-        <circle cx="13" cy="13" r="4.5"/><circle cx="35" cy="13" r="4.5"/>
-        <circle cx="18" cy="24" r="1.6"/><circle cx="30" cy="24" r="1.6"/>
-        <ellipse cx="24" cy="28" rx="3" ry="2"/>
+      <g className="crest-nursery">
+        <circle cx="15" cy="14" r="4.8" fill="#ffe8d6"/>
+        <circle cx="33" cy="14" r="4.8" fill="#ffe8d6"/>
+        <circle cx="24" cy="24" r="10.5" fill="#fffbf5"/>
+        <ellipse cx="19.5" cy="24.5" rx="1.7" ry="1.2" fill="#f9a8d4" opacity=".85"/>
+        <ellipse cx="28.5" cy="24.5" rx="1.7" ry="1.2" fill="#f9a8d4" opacity=".85"/>
+        <circle cx="20.4" cy="22.4" r="1.45" fill="#4a1d4f"/>
+        <circle cx="27.6" cy="22.4" r="1.45" fill="#4a1d4f"/>
+        <path d="M21.8 26.8Q24 29.2 26.2 26.8" stroke="#be185d" strokeWidth="1.9" strokeLinecap="round" fill="none"/>
+        <path d="M12 36q2 -2 4 0q-2 2 -4 0M34 34q2 -2 4 0q-2 2 -4 0" fill="#fde68a"/>
       </g>
     </svg>
   </span>;
 }
 
 const sectionIcons = {
-  daily: { g: ['#f59e0b', '#ec4899'], p: 'M12 4v3M12 17v3M4 12h3M17 12h3M6.3 6.3l2.1 2.1M15.6 15.6l2.1 2.1M17.7 6.3l-2.1 2.1M8.4 15.6l-2.1 2.1M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z' },
-  clinical: { g: ['#0ea5e9', '#10b981'], p: 'M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3Zm-3 9h2l1.2-2.5 1.8 5 1.2-2.5H15' },
-  clay: { g: ['#ec4899', '#8b5cf6'], p: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z' },
-  night: { g: ['#6366f1', '#0ea5e9'], p: 'M15.5 14.5A6.5 6.5 0 0 1 9.5 6c0-.4.1-.9.2-1.3A7 7 0 1 0 19.3 14c-.4.2-.9.5-1.3.5h-2.5Z' },
-  market: { g: ['#10b981', '#0284c7'], p: 'M6 7h12l-1 12H7L6 7Zm3-2a3 3 0 0 1 6 0v2H9V5Z' },
-  assistant: { g: ['#7c3aed', '#0ea5e9'], p: 'M12 3l2.2 6.2L20 11.5l-5.8 2.3L12 20l-2.2-6.2L4 11.5l5.8-2.3L12 3Z' },
-  privacy: { g: ['#0f766e', '#2563eb'], p: 'M7 11V8a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h1Zm2 0h6V8a3 3 0 0 0-6 0v3Z' },
-  feed: { g: ['#10b981', '#3b82f6'], p: 'M9 4h6v3l2 3v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9l2-3V4Zm1 8h4m-4 4h4' },
-  reminder: { g: ['#f97316', '#7c3aed'], p: 'M12 4a5 5 0 0 0-5 5v4l-1.5 2h13L17 13V9a5 5 0 0 0-5-5Zm-2 13a2 2 0 0 0 4 0' },
+  daily: { g: ['#fb7185', '#f59e0b'], p: 'M12 4v3M12 17v3M4 12h3M17 12h3M6.3 6.3l2.1 2.1M15.6 15.6l2.1 2.1M17.7 6.3l-2.1 2.1M8.4 15.6l-2.1 2.1M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z' },
+  clinical: { g: ['#ec4899', '#0ea5e9'], p: 'M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3Zm-3 9h2l1.2-2.5 1.8 5 1.2-2.5H15' },
+  clay: { g: ['#f472b6', '#a855f7'], p: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z' },
+  night: { g: ['#7c3aed', '#f472b6'], p: 'M15.5 14.5A6.5 6.5 0 0 1 9.5 6c0-.4.1-.9.2-1.3A7 7 0 1 0 19.3 14c-.4.2-.9.5-1.3.5h-2.5Z' },
+  market: { g: ['#10b981', '#0ea5e9'], p: 'M6 7h12l-1 12H7L6 7Zm3-2a3 3 0 0 1 6 0v2H9V5Z' },
+  assistant: { g: ['#9d174d', '#7c3aed'], p: 'M12 3l2.2 6.2L20 11.5l-5.8 2.3L12 20l-2.2-6.2L4 11.5l5.8-2.3L12 3Z' },
+  privacy: { g: ['#0284c7', '#10b981'], p: 'M7 11V8a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h1Zm2 0h6V8a3 3 0 0 0-6 0v3Z' },
+  feed: { g: ['#10b981', '#38bdf8'], p: 'M9 4h6v3l2 3v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9l2-3V4Zm1 8h4m-4 4h4' },
+  reminder: { g: ['#f97316', '#ec4899'], p: 'M12 4a5 5 0 0 0-5 5v4l-1.5 2h13L17 13V9a5 5 0 0 0-5-5Zm-2 13a2 2 0 0 0 4 0' },
 };
 
 export function ThemeEmoji({kind='daily'}) {
