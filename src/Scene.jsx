@@ -2,10 +2,10 @@ import React,{useId} from 'react';
 import './scenes.css';
 
 const colours={
-  aurora:['#302453','#6951a9','#faaccb'],
-  moonrise:['#0b1338','#282458','#846fc7'],
-  tideline:['#10506a','#29a9b2','#ffcf9f'],
-  nursery:['#76458a','#da86a3','#ffceac'],
+  aurora:['#4433ae','#ac71fa','#ffb6b6'],
+  moonrise:['#161453','#494bcc','#ec91eb'],
+  tideline:['#06789e','#30d5cf','#ffeea2'],
+  nursery:['#a96ece','#ff92ad','#ffdc9f'],
 };
 
 function Landscape({kind}){
@@ -19,7 +19,13 @@ function Landscape({kind}){
     </defs>
     <rect width="400" height="180" fill={`url(#${id})`}/>
     {Array.from({length:42},(_,i)=><circle key={i} cx={(i*167)%399} cy={(i*i*17+8)%134} r={i%4?.8:1.7} fill="white" opacity=".65"/>)}
+    {[ [87,51,5],[162,28,3],[330,41,6],[315,91,3],[52,89,4] ].map(([x,y,r])=>
+      <g key={x} transform={`translate(${x} ${y}) scale(${r/5})`}>
+        <path className="glint" style={{animationDelay:-(x%5)+'s'}} d="M0 -7Q1 -1 5 0Q1 1 0 7Q-1 1 -5 0Q-1 -1 0 -7" fill="#fff5cc"/>
+      </g>)}
     {kind==='aurora'&&<>
+      <circle cx="263" cy="67" r="31" fill="#fff3ba"/>
+      <circle cx="263" cy="67" r="39" fill="#ffe7ab" opacity=".18"/>
       <g className="veil" stroke={`url(#${id}a)`} fill="none">
         {Array.from({length:30},(_,i)=><path key={i} d={`M-60 ${90+i} Q50 ${-40+i*3} 158 ${66+i} T320 ${41+i*2} T460 ${75+i}`} opacity={.7-i*.02}/>)}
       </g>
@@ -31,12 +37,15 @@ function Landscape({kind}){
     {kind==='moonrise'&&<g transform="translate(236 88) rotate(-19)">
       {[66,88,114,145].map(r=><ellipse key={r} rx={r} ry={r*.42} fill="none" stroke="#dfd1ff" opacity=".37"/>)}
       <circle r="52" fill={`url(#${id}b)`}/>
+      <path d="M-51 -12Q-10 9 51 -12M-41 -30Q0 -11 41 -30" fill="none" stroke="#fff5e8" opacity=".42" strokeWidth="5"/>
       <path d="M-113 0A113 46 0 0 0 113 0" fill="none" stroke="#ffefd4" strokeWidth="3"/>
       <g className="satellite"><circle cx="76" r="8" fill="#8bf1ed"/><circle cx="-76" r="4" fill="#ffd3aa"/></g>
     </g>}
     {kind==='tideline'&&<>
       <circle cx="260" cy="84" r="48" fill="#fff2c8"/>
       <path d="M171 52q9 -4 15 5q1 -9 11 -10M143 69q7 -2 12 4q1 -7 9 -8" stroke="white" strokeWidth="2" fill="none"/>
+      <path d="M214 91V46L181 90H214M218 58V91H238Z" fill="#fff6e2"/>
+      <path d="M176 94H243L230 110H190Z" fill="#f46d6c"/>
       {['#a0f5df','#489db0','#256584','#153f60'].map((fill,i)=><g key={fill} transform={`translate(0 ${97+i*18})`}>
         <path className="surf" style={{animationDelay:-i*2+'s'}} d="M-120 0Q-65 -21 0 0T120 0T240 0T360 0T480 0T600 0V110H-120Z" fill={fill} stroke="#cffafa" strokeWidth="1.3"/>
       </g>)}
@@ -46,6 +55,8 @@ function Landscape({kind}){
         <path d="M199 36C217 -4 287 14 274 56Q270 72 246 97H224Q185 56 199 36Z" fill="#ffe0aa"/>
         <path d="M235 14Q196 30 229 97H241Q277 33 235 14" fill="#fff8e7"/>
         <path d="M224 97L229 109H242L246 97" stroke="#fce4d6" fill="none"/>
+        <g fill="#ac613f"><circle cx="227" cy="96" r="4"/><circle cx="243" cy="96" r="4"/><circle cx="235" cy="102" r="10"/></g>
+        <g fill="#48273b"><circle cx="231" cy="101" r="1.4"/><circle cx="239" cy="101" r="1.4"/><ellipse cx="235" cy="105" rx="2" ry="1.4"/></g>
         <rect x="225" y="108" width="20" height="15" rx="4" fill="#9d4d63"/>
         <path d="M235 120q-10 -8 0 -6q9 -3 0 6" fill="#ffd9af"/>
       </g>

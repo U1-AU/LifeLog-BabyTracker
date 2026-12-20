@@ -1,5 +1,5 @@
 import {
-  Bell, BookOpen, CalendarDays, ChartNoAxesCombined, Clock3, FileText, Layers3, Settings2,
+  Bell, BookOpen, CalendarDays, ChartNoAxesCombined, FileText, Layers3, Settings2,
   Heart, LayoutDashboard, Milk, MoonStar, Orbit, ShieldCheck,
   ShoppingBag, Smartphone, Sparkles, Star, Palette, UsersRound, Watch,
 } from 'lucide-react';
@@ -11,7 +11,7 @@ export const navigation = [
       {id:'Overview', title:'Today', icon:LayoutDashboard, action:'entry'},
       {id:'Daily log', title:'Care timeline', icon:BookOpen, description:'A lifetime of little moments and care records.', action:'entry', mood:'clinical'},
       {id:'Growth & profile', title:'Growth & insights', icon:ChartNoAxesCombined, description:'Follow measurements and development over time.', action:'entry', mood:'market'},
-      {id:'Care planner', icon:CalendarDays, description:'Coordinate reminders, appointments and everyday care.', action:'reminder', mood:'clinical'},
+      {id:'Care planner', icon:CalendarDays, description:'Coordinate reminders, appointments and everyday care.', action:'reminder', mood:'reminder'},
 
     ],
   },
@@ -19,8 +19,8 @@ export const navigation = [
     label: 'Studios',
     disclosure: true, icon:Layers3,
     pages: [
-      {id:'Feeding lab', icon:Milk, description:'Scan labels and review feeding records.', mood:'clay'},
-      {id:'Sleep tracker', title:'Sleep Studio', icon:Clock3, description:'Time naps and see the week’s logged sleep.', mood:'night'},
+      {id:'Feeding lab', icon:Milk, description:'Scan labels and review feeding records.', mood:'feed'},
+      {id:'Sleep tracker', title:'Sleep Studio', icon:MoonStar, description:'Time naps and see the week’s logged sleep.', mood:'night'},
       {id:'Sleep sounds', railParent:'Sleep tracker', icon:MoonStar, description:'White noise, gentle rain and a lullaby with a sleep timer.', mood:'night'},
       {id:'Pregnancy studio', title:'Pregnancy Studio', icon:Orbit, description:'Explore development and keep a pregnancy journal.', action:'entry', mood:'clay'},
       {id:'Storybooks', railParent:'Sleep tracker', icon:BookOpen, description:'Read together or listen to a story.', mood:'night'},

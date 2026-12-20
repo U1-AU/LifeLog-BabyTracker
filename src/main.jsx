@@ -43,11 +43,11 @@ function Sidebar({drawer,mobile,profile,info,page,go,setModal,state,close}){
    const chosen=expanded[label];
    return chosen?chosen.open:true;
  }
- function renderLink({id,title,icon:Icon,railParent,preview}){
+ function renderLink({id,title,icon:Icon,railParent,preview,mood}){
    if(railParent||(simDevice&&preview))return null;
    const active=selected===id;
    return <button key={id} type="button" aria-current={active?'page':undefined}
-     className={active?'nav active':'nav'} onClick={()=>go(id)}>
+     data-tone={mood||'daily'} className={active?'nav active':'nav'} onClick={()=>go(id)}>
      <Icon size={17} aria-hidden="true"/>
      <span>{title||id}</span>
      {active&&<ChevronRight className="rail-current-arrow" size={15} aria-hidden="true"/>}

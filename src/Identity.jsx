@@ -20,8 +20,10 @@ export function BrandMark({palette}) {
     <svg viewBox="0 0 48 48" width="42" height="42" fill="none">
       <defs><linearGradient id={id} x2="1" y2="1">
         <stop stopColor="var(--mark-light,#ac83ff)"/><stop offset="1" stopColor="var(--mark-deep,#5537bf)"/>
-      </linearGradient></defs>
+      </linearGradient>
+      <linearGradient id={id+'shine'} x2="0" y2="1"><stop stopColor="white" stopOpacity=".4"/><stop offset="1" stopColor="white" stopOpacity="0"/></linearGradient></defs>
       <rect x="1" y="1" width="46" height="46" rx="15" fill={`url(#${id})`}/>
+      <path d="M4 19Q4 4 18 4H31Q44 4 44 17Q21 11 4 27Z" fill={`url(#${id}shine)`}/>
       <path d="M24 39C16 33 8 28 10 21Q13 12 24 21Q35 12 38 21C40 28 32 33 24 39Z" stroke="white" strokeWidth="3" strokeLinejoin="round"/>
       <g className="crest-aurora">
         <circle cx="21" cy="11" r="4" fill="white"/>
@@ -62,15 +64,15 @@ export function ThemeEmoji({kind='daily'}) {
   const gid=React.useId();
   return <span className="theme-emoji theme-emoji-svg" aria-hidden="true">
     {identities.map((identity,index)=><span key={identity} data-symbol={identity}>
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none">
         <defs>
           <linearGradient id={`${gid}-${index}`} x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor={spec.g[0]}/>
             <stop offset="100%" stopColor={spec.g[1]}/>
           </linearGradient>
         </defs>
-        <rect width="24" height="24" rx="7" fill={`url(#${gid}-${index})`} opacity="0.18"/>
-        <path d={spec.p} stroke={`url(#${gid}-${index})`} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <rect width="24" height="24" rx="7" fill={`url(#${gid}-${index})`} opacity="1"/>
+        <path d={spec.p} transform="translate(1.8 1.8) scale(.85)" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
       </svg>
     </span>)}
   </span>;
