@@ -13,6 +13,7 @@ export function writeCareRecord({store,path,b,m,members,canAccessProfile}){
  const p=s.profiles.find(p=>p.id===b.profile);if(!p)fail(404,'Profile unavailable.');
  if(!canAccessProfile(p.id))fail(403,'You do not have access to this profile.');
  if(path==='/api/profile-update'){fields(b,['profile','name','date']);if(b.name!==undefined)p.name=str(b.name,48);if(b.date!==undefined)p.date=profileDate(b.date,p.kind);recordAudit(s,m,'PROFILE_UPDATED',{profile:p.id});return;}
+ if(path==='/api/profile-delete'){if(m.role!=='owner')fail(403,'Owner access required.');fields(b,['profile']);if(s.profiles.length<=1)fail(400,'Keep at least one family profile.');s.profiles=s.profiles.filter(x=>x.id!==p.id);s.entries=s.entries.filter(e=>e.profile!==p.id);s.reminders=s.reminders.filter(r=>r.profile!==p.id);if(s.sleepTimers)delete s.sleepTimers[p.id];if(s.feedTimers)delete s.feedTimers[p.id];if(s.doctors)s.doctors=s.doctors.filter(d=>d.profile!==p.id);recordAudit(s,m,'PROFILE_DELETED',{profile:p.id});return;}
  if(path==='/api/birth'){if(m.role!=='owner')fail(403,'Owner access required.');fields(b,['profile','date','name']);if(p.kind!=='pregnancy')fail(400,'Birth already recorded.');const born=profileDate(b.date,'born');if(Math.abs(Date.parse(born)-Date.parse(p.date))>280*86400000)fail(400,'Check birth date against due date.');p.dueDate=p.date;p.date=born;p.kind='born';p.name=str(b.name,48);}
  else if(path==='/api/sleep-start'){
    fields(b,['profile','sleepKind','feedBefore','sleepHealth','detail']);

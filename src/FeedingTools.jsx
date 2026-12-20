@@ -10,7 +10,7 @@ import LiveRetail from './LiveRetail.jsx';
 import {LiveWidgetShowcase} from './LiveWidgets.jsx';
 
 import {MAIN_SHOPS,stores,chemistWarehouseSearchUrl,woolworthsSearchUrl,colesSearchUrl,mainShopSearchUrl,retailProducts} from './retail.js';
-import {AUSTRALIAN_FORMULAS,FEATURED_BOTTLE_PHOTOS,FEATURED_FORMULA_PHOTOS,lowestKnownPrice,normText,searchAustralianCatalogue} from './australianCatalogue.js';
+import {AUSTRALIAN_FORMULAS,BOTTLE_CATALOGUE,FEATURED_BOTTLE_PHOTOS,FEATURED_FORMULA_PHOTOS,lowestKnownPrice,normText,resolveFeedVisuals,searchAustralianCatalogue} from './australianCatalogue.js';
 
 const retailFormulaIds = new Set(retailProducts.filter(p=>p.category==='Formula').map(p=>p.id));
 const metaOf = id => AUSTRALIAN_FORMULAS.find(f=>f.id===id);
@@ -100,8 +100,24 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
         return formulaTokens.every(tok => hay.includes(tok) || compact.includes(tok));
       }).slice(0, 10)
     : [];
+  const [selectedPresetBottle, setSelectedPresetBottle] = useState(BOTTLE_CATALOGUE[1].name);
+  const [bottleTimerStart, setBottleTimerStart] = useState(null);
+  const [bottleTimerTick, setBottleTimerTick] = useState(() => Date.now());
+  useEffect(() => {
+    if (!bottleTimerStart) return;
+    const id = setInterval(() => setBottleTimerTick(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [bottleTimerStart]);
+
   const selectedPreset = allFormulaChoices.find(o => o.key === selectedFormulaKey) || null;
-  const demoFormula = selectedPreset ? selectedPreset.per100 : null;
+  const autoEstimatedPer100 = selectedPreset && !selectedPreset.per100
+    ? (selectedPreset.stage === '3' || selectedPreset.stage === '4'
+      ? { energy: 265, protein: 2.2, fat: 2.8, carbs: 7.6 }
+      : { energy: 280, protein: 1.4, fat: 3.4, carbs: 7.4 })
+    : null;
+  const demoFormula = selectedPreset ? (selectedPreset.per100 || autoEstimatedPer100) : null;
+  const formulaIsEstimate = Boolean(selectedPreset && !selectedPreset.per100);
+  const bottleVisual = resolveFeedVisuals(selectedPreset?.name || '', selectedPresetBottle);
   const previewImage = selectedPreset ? selectedPreset.image : null;
   const previewName = selectedPreset ? selectedPreset.name : '';
   const previewDetail = selectedPreset ? selectedPreset.detail : '';
@@ -208,13 +224,17 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
   async function save(values) {
     const ml = Number(values.volume);
     const per100 = Object.fromEntries(nutrients.map(([key]) => [key, Number(values[key])]));
+    const bNote = selectedPresetBottle ? `Bottle: ${selectedPresetBottle}` : '';
+    const tNote = bottleTimerStart ? `Feed timer: ${Math.max(1, Math.round((Date.now() - bottleTimerStart) / 60000))}m` : '';
+    const extraDetail = [values.product, bNote, tNote, hasAmounts ? `Offered ${offeredNum} mL · Leftover ${leftoverMl} mL` : ''].filter(Boolean).join(' · ');
     await mutate('entry', {
       profile:p.id, type:'feed', at:new Date(values.at).toISOString(), value:ml,
-      detail:values.product, formula:{label:values.product, per100},
+      detail:extraDetail, formula:{label:values.product, per100},
       bottle:bottleFields({...values,formulaName:values.product}),
     });
     setVolume('');
     setOffered('');
+    setBottleTimerStart(null);
     toast('Formula feed saved');
   }
   return <div className="stack">
@@ -382,8 +402,30 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
         </div>
       </div>}
       <AsyncForm key={revision} button="Save formula feed" save={save}>
-        <label>Feed time · device time<input name="at" type="datetime-local" defaultValue={deviceTime()} required max={deviceTime()}/></label>
-        <label>Formula label<input name="product" maxLength={80} required defaultValue={previewName}/></label>
+        <div className="spread" style={{gap:8,flexWrap:'wrap'}}>
+          <label style={{flex:'1 1 220px'}}>Feed time · device time<input name="at" type="datetime-local" defaultValue={deviceTime()} required max={deviceTime()}/></label>
+          <div style={{display:'flex',alignItems:'flex-end',gap:8}}>
+            {!bottleTimerStart
+              ? <button type="button" className="btn" onClick={()=>{setBottleTimerStart(Date.now());setBottleTimerTick(Date.now());}}>Start feed timer</button>
+              : <button type="button" className="btn track-selected" onClick={()=>setBottleTimerStart(null)}>Timer: {Math.floor((bottleTimerTick-bottleTimerStart)/60000)}:{String(Math.floor(((bottleTimerTick-bottleTimerStart)/1000)%60)).padStart(2,'0')} (Stop)</button>}
+          </div>
+        </div>
+        <div className="formgrid">
+          <label>Formula label<input name="product" maxLength={80} required defaultValue={previewName}/></label>
+          <label>Bottle brand &amp; type (inc. anti-colic)<select value={selectedPresetBottle} onChange={e=>setSelectedPresetBottle(e.target.value)}>
+            <option value="">Choose bottle brand / anti-colic…</option>
+            {BOTTLE_CATALOGUE.map(b=><option key={b.id} value={b.name}>{b.name}{b.antiColic?' · Anti-colic':''}</option>)}
+          </select></label>
+        </div>
+        {bottleVisual.bottleImage&&<div className="feed-visual-item" role="status">
+          <img src={bottleVisual.bottleImage} alt={selectedPresetBottle} width="46" height="46"/>
+          <span><strong>{selectedPresetBottle}</strong><small>{bottleVisual.bottleDetail}</small></span>
+        </div>}
+        <div className="wrap" style={{alignItems:'center'}} role="group" aria-label="Quick bottle volumes">
+          <button type="button" className="btn" onClick={()=>setVolume(v=>String(Math.max(10,(Number(v)||15)-5)))}>-5 mL</button>
+          <button type="button" className="btn" onClick={()=>setVolume(v=>String((Number(v)||10)+5))}>+5 mL</button>
+          {[10,30,60,90,120,150,180].map(ml=><button key={ml} type="button" className={'btn '+(String(volume)===String(ml)?'track-selected':'')} onClick={()=>setVolume(String(ml))}>{ml} mL</button>)}
+        </div>
         <div className="formgrid">
           <label>Volume offered (mL, optional)<input type="number" min="0" max="5000" step="any" value={offered} onChange={e=>setOffered(e.target.value)} placeholder="Prepared bottle amount"/></label>
           <label>Volume drunk (mL)<input name="volume" type="number" min=".01" max="5000" step="any" value={volume} onChange={e=>setVolume(e.target.value)} required/></label>
@@ -392,6 +434,12 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
           ? `Offered ${offeredNum} mL · Consumed ${consumedNum} mL · Leftover ${leftoverMl} mL — prepared nutrition below uses ${consumedNum} mL consumed.`
           : 'Consumed volume exceeds offered volume; check both amounts.'}</p>}
         <BottleFields showFormula={false}/>
+        {demoFormula && consumedNum > 0 && <div className="feed-visual-item" role="status" aria-label="Auto-calculated feed nutrition">
+          <span>
+            <strong>Auto-calculated for {consumedNum} mL{formulaIsEstimate?' (standard reference — verify tin)':''}</strong>
+            <small>{nutrients.map(([key,label,unit])=>`${measure(nutritionFor(consumedNum,demoFormula)[key])} ${unit} ${label.toLowerCase()}`).join(' · ')}</small>
+          </span>
+        </div>}
         <div className="formgrid">{nutrients.map(([key,label,unit,max]) =>
           <label key={key}>{label} ({unit} per 100 mL)<input name={key} type="number" step="any" min={key==='energy'?'.01':0} max={max} required defaultValue={demoFormula?.[key]}/></label>)}</div>
         <label className="checkline"><input type="checkbox" required/>I checked the values against the prepared-formula column.</label>
@@ -399,26 +447,6 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
       {demoFormula && <p className="contextline">Sample label · {nutrients.map(([key,label,unit])=>measure(nutritionFor(1,demoFormula)[key])+' '+unit+' '+label.toLowerCase()).join(' · ')} per mL.</p>}
       <a className="link" href="https://www.foodstandards.gov.au/consumer/special-purpose-foods/infant-formula-products" target="_blank" rel="noreferrer">How to read a formula label <ArrowUpRight size={15}/></a>
     </section>}
-    <section className="card stack" aria-label="Calm feed assistant for nervous parents">
-      <div className="spread">
-        <div className="control-label"><Tile icon={Milk} colour="violet"/><div><h2>Feed assistant for nervous parents</h2><p className="contextline">Calm paced-feeding, anti-colic bottle and spit-up guidance — non-diagnostic.</p></div></div>
-        <button type="button" className="btn" onClick={()=>go('LifeLog assistant')}>Open Voice AI Helper</button>
-      </div>
-      <div className="wrap" role="group" aria-label="Feeding reassurance topics">
-        {[
-          ['pace','How to pace a bottle'],
-          ['colic','Colic & vented bottles'],
-          ['spitup','Spit-up vs vomiting'],
-          ['help','When to seek medical care'],
-        ].map(([k,label])=><button key={k} type="button" className={'btn '+(feedTipKey===k?'track-selected':'')} aria-pressed={feedTipKey===k} onClick={()=>setFeedTipKey(k)}>{label}</button>)}
-      </div>
-      <p className="contextline" role="status">{{
-        pace:'Hold the bottle mostly horizontal so baby controls the flow, pause every few minutes to burp, and stop gently when baby turns away or relaxes their hands.',
-        colic:'Anti-colic bottles (such as Dr. Brown’s internal vent, Philips Avent AirFree, Tommee Tippee Advanced Anti-Colic or MAM Easy Start) help reduce air bubbles. Check teat flow isn’t too fast.',
-        spitup:'Small milky spit-ups (possets) are common while babies are growing. Keep upright 15–20 minutes after feeds and log any forceful vomiting or fewer wet nappies.',
-        help:'For feeding or vomiting worries, call healthdirect on 1800 022 222 (24/7) or your GP/MCH nurse. In an emergency call 000.',
-      }[feedTipKey]}</p>
-    </section>
   </div>;
 }
 

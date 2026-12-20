@@ -6,7 +6,7 @@ import './assistant-dock.css';
 
 const suggestions={
   'Growth & profile':['What was the latest weight?','Summarise growth in the last 7 days'],
-  'Feeding lab':['When was the last feed?','How many feeds today?'],
+  'Feeding lab':['When was the last feed?','How to pace a bottle','Colic & vented bottles','Spit-up vs vomiting'],
   'Sleep tracker':['Summarise sleep in the last 7 days','When was the last sleep?'],
   'Health reports':['Help me prepare for a visit','When was the last appointment?'],
   'Care planner':['When is the next appointment?','I feel overwhelmed'],

@@ -296,9 +296,19 @@ body {
   white-space: nowrap;
   flex: 0 1 auto;
   min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   cursor: pointer;
   box-shadow: 0 8px 22px -6px rgba(17, 13, 34, 0.42);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.notch-secondary {
+  color: #cbd5e1;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .live-notch:hover {
@@ -588,6 +598,40 @@ main > * {
   .live-widgets.compact .live-widgets-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.lifelog-brand-animated {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: transparent !important;
+  box-shadow: 0 10px 22px -8px rgba(79, 70, 229, 0.55);
+  border-radius: 12px;
+}
+
+.lifelog-brand-animated i {
+  display: none !important;
+}
+
+@keyframes llLogoPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+@keyframes llOrbitDot {
+  0%, 100% { opacity: 0.7; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+
+.lifelog-logo-svg {
+  animation: llLogoPulse 3.2s ease-in-out infinite;
+}
+
+.ll-orbit-dot {
+  transform-origin: 30px 10px;
+  animation: llOrbitDot 2.4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
