@@ -3,6 +3,8 @@ import {AudioLines, CloudRain, Heart, MoonStar, Music2, Play, Sparkles, Square, 
 import {Tile} from './ui.jsx';
 import SleepStudioNav from './SleepStudioNav.jsx';
 
+import {connectTrack,volumeGain} from './sleepAudio.js';
+
 const tracks = [
   {id:'white', title:'White noise', detail:'A steady, even hush', icon:AudioLines, colour:'violet'},
   {id:'pink', title:'Pink noise', detail:'Balanced warm hush for settling', icon:AudioLines, colour:'peach'},
@@ -15,8 +17,6 @@ const tracks = [
   {id:'breath', title:'Anti-anxiety 4-7-8 calm', detail:'Slow grounding harmonic swell for parents', icon:Sparkles, colour:'violet'},
   {id:'lullaby', title:'Moonlight lullaby', detail:'An original, softly played melody', icon:Music2, colour:'peach'},
 ];
-
-import {connectTrack,volumeGain} from './sleepAudio.js';
 
 export default function SleepSounds({go}) {
   const [layer,setLayer]=useState('');
@@ -139,8 +139,12 @@ export default function SleepSounds({go}) {
     }
   }
 
-  function choose(id){
-    if(selected===id)return;
+  function choose(id,immediate=false){
+    if(selected===id&&playing)return;
+    if(!volume&&(playing||immediate)){
+      setMessage('Raise the volume before switching tracks.');
+      return;
+    }
     const blend=id===layer?'':layer;
     setLayer(blend);
     setSelected(id);
@@ -148,7 +152,7 @@ export default function SleepSounds({go}) {
       closeAudio();
       setPlaying(false);
       play(id,blend,remaining);
-    }
+    }else if(immediate)play(id,blend);
   }
 
   const time = Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0');
@@ -174,12 +178,17 @@ export default function SleepSounds({go}) {
     </section>
     <div className="sound-settings-layout">
     <section className="card sound-library" aria-label="Choose a sound">
-      <h2>Sound library</h2><small>{playing?'Choose a sound to switch while playing.':'Choose a sound, then tap Play sound above.'}</small>
-      {tracks.map(item => <button key={item.id} className={'profileChoice '+(item.id === selected?'track-selected':'')}
+      <h2>Sound library</h2><small>{playing?'Choose a sound to switch while playing.':'Tap ▶ beside a sound to play it now.'}</small>
+      {tracks.map(item => <div className="sound-row" key={item.id}>
+        <button className={'profileChoice '+(item.id === selected?'track-selected':'')}
         aria-pressed={item.id === selected} disabled={starting} onClick={()=>choose(item.id)}>
         <Tile icon={item.icon} colour={item.colour}/>
         <span><strong>{item.title}</strong><small>{item.detail}</small></span>
-      </button>)}
+        </button>
+        {playing&&item.id===selected
+          ? <button className="btn" aria-label={'Stop '+item.title} onClick={()=>stop()}><Square size={16}/></button>
+          : <button className="btn" disabled={starting||!volume} aria-label={'Play '+item.title} onClick={()=>choose(item.id,true)}><Play size={17}/></button>}
+      </div>)}
     </section>
     <section className="card stack sound-controls">
       <h2>Playback settings</h2>

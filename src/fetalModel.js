@@ -36,7 +36,7 @@ function sweep(parent,material,points,radii){
 function sculptHead(parent,skin,rose,crease,maturity){
   const head=new T.Group();
   head.position.set(-.112,.337,.012);
-  head.rotation.set(.29+.08*maturity,-.68,-.115,'YXZ');
+  head.rotation.set(.21+.075*maturity,-.645,-.065,'YXZ');
   head.scale.setScalar(.33-.032*maturity);
   parent.add(head);
   const complexion=skin.clone();
@@ -146,20 +146,20 @@ export function buildModel(week){
   const fullness=.79+.26*m;
   for(const s of [-1,1]){
     curledLeg(group,skin,m,s);
-    const z=s*.154;
-    const handX=s===1?-.304:-.406,handY=s===1?.12+.048*m:.058;
+    const z=s===1?.154:-.128;
+    const handX=s===1?-.31:-.389,handY=s===1?.028+.034*m:.059;
     sweep(group,skin,[[.146,.037,z*.39],[.108,.027,z*.9],[.083,-.005,z*1.23],
       [.034,-.103,z*1.52],[-.02,-.144,z*1.61],[-.093,-.116,z*1.75],
       [handX+.073,handY-.081,z*1.91],[handX+.023,handY-.021,z*1.85]],
-      [.047,.092,.088,.075,.066,.072,.047,.041].map(v=>v*fullness));
+      [.046,.089,.085,.072,.066,.069,.047,.041].map(v=>v*fullness));
     oval(group,skin,[handX,handY,z*1.85],[.081,.059,.046]).rotation.z=-.68;
     for(let j=0;j<4;j++){
       const x=handX-.05+.024*j,y=handY+.01+.017*j;
       const length=[.043,.055,.059,.05][j];
-      const tip=[x-.038,y+length,z*1.70];
+      const tip=[x-.038,y+length,z*1.74];
       sweep(group,skin,[[x+.023,y-.011,z*1.85],[x-.012,y+.021,z*1.87],
         [x-.035,y+length-.009,z*1.81],tip],[.019,.017,.015,.013]);
-      oval(group,skin,tip,[.013,.013,.013],12);
+      oval(group,skin,tip,[.015,.015,.015],16);
     }
     oval(group,skin,[handX+.02,handY+.047,z*1.83],[.022,.048,.021]).rotation.z=.67;
   }

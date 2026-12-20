@@ -10,9 +10,9 @@ test('sound switches produce output and stop closes the graph',async({page})=>{
     };
   });
   await page.goto('/#Sleep%20sounds');
-  await page.getByRole('button',{name:'Play sound'}).click();
+  await page.getByRole('button',{name:'Play White noise'}).click();
   for(const title of ['White noise','Gentle rain','Moonlight lullaby','Womb heartbeat']){
-    if(title!=='White noise')await page.getByRole('button',{name:new RegExp(title)}).click();
+    if(title!=='White noise')await page.getByRole('button',{name:new RegExp('^'+title)}).click();
     await expect(page.getByRole('heading',{name:title})).toBeVisible();
     await expect(page.getByRole('button',{name:'Stop sound'})).toBeVisible();
     await expect.poll(()=>page.evaluate(()=>{
