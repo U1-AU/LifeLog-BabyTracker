@@ -956,44 +956,47 @@
 .m-tab-add-icon {display:grid;place-items:center;width:28px;height:26px;border-radius:9px;background:#6b3cba;color:#fff}
 .m-child-art .avatar {outline:3px solid var(--paper);outline-offset:2px}
 
-/* Distinct Native-Style Mobile Identity (Separated from Web Sidebar Layout) */
+/* Distinct Native-Style Baby & Nursery Mobile Identity (Separated from Web Sidebar Layout) */
 .m-shell {
-  background: radial-gradient(640px 420px at 88% -4%, rgba(16, 185, 129, 0.16), transparent 60%),
-              radial-gradient(540px 380px at 8% 12%, rgba(14, 165, 233, 0.14), transparent 60%),
-              #fbfaf6;
+  background: radial-gradient(640px 420px at 88% -4%, rgba(251, 207, 232, 0.34), transparent 60%),
+              radial-gradient(540px 380px at 8% 12%, rgba(147, 197, 253, 0.24), transparent 60%),
+              radial-gradient(500px 360px at 50% 94%, rgba(167, 243, 208, 0.18), transparent 60%),
+              #fff9f2;
 }
 :root[data-theme=dark] .m-shell {
-  background: radial-gradient(640px 420px at 88% -4%, rgba(16, 185, 129, 0.22), transparent 60%),
-              radial-gradient(540px 380px at 8% 12%, rgba(139, 92, 246, 0.24), transparent 60%),
-              #090811;
+  background: radial-gradient(640px 420px at 88% -4%, rgba(219, 39, 119, 0.22), transparent 60%),
+              radial-gradient(540px 380px at 8% 12%, rgba(56, 189, 248, 0.18), transparent 60%),
+              #151024;
 }
 .m-header {
-  border-radius: 0 0 22px 22px;
-  box-shadow: 0 10px 26px -14px rgba(17, 13, 34, 0.18);
+  border-radius: 0 0 24px 24px;
+  box-shadow: 0 10px 26px -14px rgba(107, 45, 92, 0.16);
 }
 .m-child-card, .m-next-card, .m-mini-card, .m-sleep-card, .m-info-card {
-  border-radius: 24px;
+  border-radius: 26px;
 }
 .m-tabbar {
   margin: 0 10px 10px;
-  border-radius: 24px;
-  border: 1px solid rgba(109, 40, 217, 0.16);
-  box-shadow: 0 16px 36px -14px rgba(17, 13, 34, 0.24);
+  border-radius: 26px;
+  border: 1px solid rgba(219, 39, 119, 0.18);
+  box-shadow: 0 16px 36px -14px rgba(107, 45, 92, 0.22);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
 .m-tab-add-icon {
-  background: linear-gradient(135deg, #10b981, #0ea5e9);
+  background-color: #831843;
+  background-image: linear-gradient(135deg, #be185d, #7e22ce);
 }
 .m-shell .m-child-card {
-  background: linear-gradient(145deg, #151129 0%, #241b4b 58%, #0f3448 100%) !important;
-  color: #f8fafc !important;
-  border: 1px solid rgba(167, 139, 250, 0.3) !important;
-  box-shadow: 0 20px 40px -18px rgba(15, 10, 38, 0.55) !important;
+  background-color: #3f1d4c !important;
+  background-image: linear-gradient(145deg, #3b1c47 0%, #632761 58%, #264869 100%) !important;
+  color: #fffdfb !important;
+  border: 1px solid rgba(251, 207, 232, 0.34) !important;
+  box-shadow: 0 20px 40px -18px rgba(74, 21, 75, 0.52) !important;
 }
 .m-shell .m-child-card small,
 .m-shell .m-child-card .m-child-wt {
-  color: #cbd5e1 !important;
+  color: #fde8f0 !important;
 }
 .m-shell .m-quick-chips {
   display: grid;
@@ -1002,16 +1005,16 @@
 }
 .m-shell .m-chip-btn {
   justify-content: center;
-  border-radius: 16px;
+  border-radius: 999px;
   padding: 10px 12px;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(16, 185, 129, 0.22);
-  box-shadow: 0 8px 20px -12px rgba(16, 185, 129, 0.35);
+  background: rgba(255, 253, 249, 0.94);
+  border: 1px solid rgba(244, 114, 182, 0.24);
+  box-shadow: 0 8px 20px -12px rgba(157, 23, 77, 0.22);
 }
 :root[data-theme=dark] .m-shell .m-chip-btn {
-  background: rgba(22, 18, 42, 0.9);
-  border-color: rgba(167, 139, 250, 0.25);
+  background: rgba(34, 24, 52, 0.92);
+  border-color: rgba(244, 180, 212, 0.28);
 }
 .m-header .live-notch.compact {
   flex-shrink: 0;

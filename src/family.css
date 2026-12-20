@@ -96,33 +96,51 @@
 :root,[data-logo=aurora]{--mark-light:#c67aff;--mark-deep:#5735d8;--bloom:#af75ff;--sea:#4cdccc}
 :root[data-palette=moonrise],[data-logo=moonrise]{--mark-light:#678eff;--mark-deep:#7435d8;--bloom:#787eff;--sea:#fa88cd}
 :root[data-palette=tideline],[data-logo=tideline]{--mark-light:#24d3bf;--mark-deep:#0065a5;--bloom:#18d5c0;--sea:#ffd066}
-:root[data-palette=nursery],[data-logo=nursery]{--mark-light:#ff9399;--mark-deep:#b439aa;--bloom:#ff83ab;--sea:#ffba62}
+:root[data-palette=nursery],[data-logo=nursery]{--mark-light:#fda4af;--mark-deep:#9d174d;--bloom:#f9a8d4;--sea:#93c5fd}
 :root[data-palette] :is(.app,.m-shell){
-  background:radial-gradient(ellipse at 92% 0,color-mix(in srgb,var(--sea) 15%,transparent),transparent 46%),
-    linear-gradient(146deg,color-mix(in srgb,var(--bloom) 14%,var(--bg)),var(--bg) 60%);
+  background:radial-gradient(ellipse at 92% 0,color-mix(in srgb,var(--sea) 18%,transparent),transparent 46%),
+    linear-gradient(146deg,color-mix(in srgb,var(--bloom) 15%,var(--bg)),var(--bg) 60%);
   background-size:100% 100vh;background-repeat:no-repeat;background-color:var(--bg)
 }
-:root .app .side .brand .lifelog-mark{width:46px;height:46px;background:none;border:none;box-shadow:0 5px 14px -6px var(--mark-deep);border-radius:15px}
+:root .app .side .brand .lifelog-mark{width:46px;height:46px;background:none;border:none;box-shadow:0 6px 16px -6px var(--mark-deep);border-radius:16px}
 :root .lifelog-mark svg{width:100%;height:100%;display:block}
-:root .app .side .profileSelect {background:linear-gradient(115deg,color-mix(in srgb,var(--bloom) 17%,var(--paper)),color-mix(in srgb,var(--sea) 12%,var(--paper)));border-radius:17px}
-.nav[data-tone=daily],.nav[data-tone=reminder]{--tone:#fa934c}
-.nav[data-tone=night],.nav[data-tone=privacy]{--tone:#628dff}
-.nav[data-tone=clinical],.nav[data-tone=clay]{--tone:#ff6790}
-.nav[data-tone=market],.nav[data-tone=feed]{--tone:#11bfa5}
-.nav[data-tone=assistant]{--tone:#a77afb}
-:root[data-palette] .app .side .nav[data-tone]{gap:10px;padding:6px 9px;border-radius:13px}
+:root .app .side .profileSelect {background:linear-gradient(115deg,color-mix(in srgb,var(--bloom) 20%,var(--paper)),color-mix(in srgb,var(--sea) 15%,var(--paper)));border-radius:20px}
+.nav[data-tone=daily],.nav[data-tone=reminder]{--tone:#fb923c}
+.nav[data-tone=night],.nav[data-tone=privacy]{--tone:#60a5fa}
+.nav[data-tone=clinical],.nav[data-tone=clay]{--tone:#f472b6}
+.nav[data-tone=market],.nav[data-tone=feed]{--tone:#10b981}
+.nav[data-tone=assistant]{--tone:#a855f7}
+:root[data-palette] .app .side .nav[data-tone]{gap:10px;padding:6px 9px;border-radius:16px}
 :root[data-palette] .app .side .nav[data-tone]>svg:first-child{
-  width:28px;height:28px;flex:none;padding:5px;border-radius:10px;stroke-width:2.2;
-  background:color-mix(in srgb,var(--tone) 19%,var(--paper));
-  color:color-mix(in srgb,var(--tone) 61%,var(--ink));opacity:1
+  width:28px;height:28px;flex:none;padding:5px;border-radius:11px;stroke-width:2.2;
+  background:color-mix(in srgb,var(--tone) 20%,var(--paper));
+  color:color-mix(in srgb,var(--tone) 64%,var(--ink));opacity:1
 }
 :root[data-palette] .app .side .nav.active[data-tone]{
   background:linear-gradient(110deg,color-mix(in srgb,var(--bloom) 31%,var(--paper)),color-mix(in srgb,var(--sea) 16%,var(--paper)));
   color:var(--ink);box-shadow:inset 3px 0 var(--accent)
 }
+:root[data-palette=nursery] .app .side .nav.active[data-tone]{
+  background-color:#831843;
+  background-image:linear-gradient(135deg,#9d174d 0%,#7e22ce 64%,#6d28d9 100%);
+  color:#ffffff;box-shadow:0 10px 24px -10px rgba(157,23,77,.5)
+}
+:root[data-palette=nursery] .app .side .nav.active[data-tone]>svg:first-child{
+  background:rgba(255,255,255,.22);color:#ffffff
+}
 :root[data-palette] .app .pagehead{
-  background:linear-gradient(105deg,var(--paper),color-mix(in srgb,var(--bloom) 17%,var(--paper)));
-  border:1px solid var(--border);isolation:isolate
+  background:linear-gradient(108deg,var(--paper) 0%,color-mix(in srgb,var(--bloom) 22%,var(--paper)) 54%,color-mix(in srgb,var(--sea) 20%,var(--paper)) 100%);
+  border:1px solid var(--border);border-radius:28px;isolation:isolate
+}
+:root[data-palette=nursery] .app .pagehead{
+  border-top:3px solid rgba(244,114,182,.42);
+  box-shadow:0 18px 38px -22px rgba(157,23,77,.24)
+}
+:root[data-palette] .app .pagehead .headadd{
+  background-color:#831843;
+  background-image:linear-gradient(135deg,#9d174d 0%,#7e22ce 100%);
+  color:#ffffff;border-radius:999px;border:0;
+  box-shadow:0 10px 22px -10px rgba(157,23,77,.52)
 }
 :root[data-palette] .app .pagehead .pagehead-copy{z-index:2}
 :root[data-palette] .app .pagehead .page-atmosphere{z-index:0;filter:saturate(1.14)}
