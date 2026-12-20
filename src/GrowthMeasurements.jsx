@@ -1,7 +1,8 @@
 import React,{useId,useState} from 'react';
 import {Plus} from 'lucide-react';
-import {dateLabel,duration,kinds,localDay,profileInfo,shiftDay} from './domain.js';
+import {dateLabel,dayDiff,duration,kinds,localDay,profileInfo,shiftDay} from './domain.js';
 import {computeParentStats} from './careStats.js';
+import {whoReferenceForMeasurement} from './whoGrowth.js';
 import {Empty} from './ui.jsx';
 import './visit-growth.css';
 
@@ -12,6 +13,8 @@ export default function GrowthMeasurements({p,entries,canEdit,add,mutate,toast})
   const [editName,setEditName]=useState(p.name);
   const [editDate,setEditDate]=useState(p.date);
   const [savingProfile,setSavingProfile]=useState(false);
+  const [whoSex,setWhoSex]=useState('female');
+  const [gestWeeks,setGestWeeks]=useState(40);
   const fillId=useId();
   const cutoff=windowDays==='all'?null:shiftDay(localDay(),1-Number(windowDays));
   const rows=entries.filter(entry=>!entry.archived&&entry.type===metric&&(!cutoff||localDay(entry.at)>=cutoff))
@@ -32,6 +35,15 @@ export default function GrowthMeasurements({p,entries,canEdit,add,mutate,toast})
   const line=points.map(({x,y})=>x+','+y).join(' ');
   const difference=rows.length>1?rows.at(-1).value-rows[0].value:null;
   const age=row=>p.kind==='born'&&localDay(row.at)>=p.date?profileInfo(p,localDay(row.at)).age:null;
+  const currentWho=current&&p.kind==='born'
+    ? whoReferenceForMeasurement({
+        metric,
+        value:current.value,
+        chronologicalDays:Math.max(0,dayDiff(localDay(current.at),p.date)),
+        sex:whoSex,
+        gestationalWeeks:gestWeeks,
+      })
+    : null;
 
   const stats=computeParentStats(entries);
 
@@ -116,7 +128,12 @@ export default function GrowthMeasurements({p,entries,canEdit,add,mutate,toast})
     {current?<><div className="growth-reading">
       <div className="bigvalue">{number.format(current.value)} <small>{unit}</small></div>
       <p className="contextline">{dateLabel(current.at)}{age(current)&&' · '+age(current)} · Recorded by {current.by}</p>
+      {currentWho&&<p className="contextline" role="status">WHO reference estimate: ~{currentWho.percentile}th percentile (z {currentWho.zScore >= 0 ? '+' : ''}{currentWho.zScore} · WHO 50th median {currentWho.median} {unit}{currentWho.isCorrected ? ' · corrected age' : ''}) — discuss interpretation with your clinician.</p>}
     </div>
+    {p.kind==='born'&&<div className="formgrid">
+      <label>WHO reference chart basis<select value={whoSex} onChange={e=>setWhoSex(e.target.value)}><option value="female">Girls (0–24 mo WHO LMS)</option><option value="male">Boys (0–24 mo WHO LMS)</option></select></label>
+      <label>Gestational weeks at birth (corrected age if &lt; 37)<input type="number" min="22" max="42" step="1" value={gestWeeks} onChange={e=>setGestWeeks(Math.min(42,Math.max(22,Number(e.target.value)||40)))}/></label>
+    </div>}
     <figure className="growth-figure">
       <figcaption className="growth-change contextline">Caregiver-recorded {name.toLowerCase()}
         {difference!==null&&<strong>{difference>0?'+':''}{number.format(difference)} {unit} across selected records</strong>}

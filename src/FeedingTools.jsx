@@ -11,6 +11,7 @@ import {LiveWidgetShowcase} from './LiveWidgets.jsx';
 
 import {MAIN_SHOPS,stores,chemistWarehouseSearchUrl,woolworthsSearchUrl,colesSearchUrl,mainShopSearchUrl,retailProducts} from './retail.js';
 import {AUSTRALIAN_FORMULAS,BOTTLE_CATALOGUE,FEATURED_BOTTLE_PHOTOS,FEATURED_FORMULA_PHOTOS,lowestKnownPrice,normText,resolveFeedVisuals,searchAustralianCatalogue} from './australianCatalogue.js';
+import {parseNutritionTable} from './nutritionParser.js';
 
 const retailFormulaIds = new Set(retailProducts.filter(p=>p.category==='Formula').map(p=>p.id));
 const metaOf = id => AUSTRALIAN_FORMULAS.find(f=>f.id===id);
@@ -101,6 +102,8 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
       }).slice(0, 10)
     : [];
   const [selectedPresetBottle, setSelectedPresetBottle] = useState(BOTTLE_CATALOGUE[1].name);
+  const [labelTextPaste, setLabelTextPaste] = useState('');
+  const [parsedNutr, setParsedNutr] = useState(null);
   const [bottleTimerStart, setBottleTimerStart] = useState(null);
   const [bottleTimerTick, setBottleTimerTick] = useState(() => Date.now());
   useEffect(() => {
@@ -115,8 +118,16 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
       ? { energy: 265, protein: 2.2, fat: 2.8, carbs: 7.6 }
       : { energy: 280, protein: 1.4, fat: 3.4, carbs: 7.4 })
     : null;
-  const demoFormula = selectedPreset ? (selectedPreset.per100 || autoEstimatedPer100) : null;
-  const formulaIsEstimate = Boolean(selectedPreset && !selectedPreset.per100);
+  const baseFormula = selectedPreset ? (selectedPreset.per100 || autoEstimatedPer100) : null;
+  const demoFormula = parsedNutr
+    ? {
+        energy: parsedNutr.energy ?? baseFormula?.energy ?? 280,
+        protein: parsedNutr.protein ?? baseFormula?.protein ?? 1.4,
+        fat: parsedNutr.fat ?? baseFormula?.fat ?? 3.4,
+        carbs: parsedNutr.carbs ?? baseFormula?.carbs ?? 7.4,
+      }
+    : baseFormula;
+  const formulaIsEstimate = Boolean(selectedPreset && !selectedPreset.per100 && !parsedNutr);
   const bottleVisual = resolveFeedVisuals(selectedPreset?.name || '', selectedPresetBottle);
   const previewImage = selectedPreset ? selectedPreset.image : null;
   const previewName = selectedPreset ? selectedPreset.name : '';
@@ -151,6 +162,7 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
   }
   function choosePreset(key) {
     setSelectedFormulaKey(key);
+    setParsedNutr(null);
     setRevision(n => n + 1);
   }
   async function runLiveStoreSearch(term, target) {
@@ -449,6 +461,19 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
           <img src={bottleVisual.bottleImage} alt={selectedPresetBottle} width="46" height="46"/>
           <span><strong>{selectedPresetBottle}</strong><small>{bottleVisual.bottleDetail}</small></span>
         </div>}
+        <details className="growth-records">
+          <summary>Auto-fill from scanned / copied tin label text (on-device)</summary>
+          <div className="stack" style={{gap:8,paddingTop:8}}>
+            <textarea rows={2} maxLength={400} value={labelTextPaste} onChange={e=>setLabelTextPaste(e.target.value)} placeholder="Paste per 100 mL nutrition panel text, e.g. Energy 280 kJ Protein 1.4g Fat 3.4g Carbohydrate 7.4g"/>
+            <div className="wrap">
+              <button type="button" className="btn" onClick={()=>{
+                const res=parseNutritionTable(labelTextPaste);
+                if(res){setParsedNutr(res);setRevision(n=>n+1);toast('Nutrition values extracted locally — verify against tin');}
+                else toast('Could not detect per-100 mL values; enter manually below');
+              }}>Extract nutrition values</button>
+            </div>
+          </div>
+        </details>
         <div className="wrap" style={{alignItems:'center'}} role="group" aria-label="Quick bottle volumes">
           <button type="button" className="btn" onClick={()=>setVolume(v=>String(Math.max(10,(Number(v)||15)-5)))}>-5 mL</button>
           <button type="button" className="btn" onClick={()=>setVolume(v=>String((Number(v)||10)+5))}>+5 mL</button>

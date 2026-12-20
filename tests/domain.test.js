@@ -12,6 +12,11 @@ import {formatLocalPrice,formatTemp,REGIONS} from '../src/regionConfig.js';
 import {tr} from '../src/i18n.js';
 import {linkLocalAccount,loadAccountPlan} from '../src/accountPlans.js';
 import {computeWidgetStats} from '../src/widgetStats.js';
+import {correctedAgeDays,whoReferenceForMeasurement} from '../src/whoGrowth.js';
+import {parseNutritionTable} from '../src/nutritionParser.js';
+import {evaluateSafetyRisk} from '../src/safetyAlerts.js';
+import {computeParentStats} from '../src/careStats.js';
+import {computeSleepFeedSync} from '../src/sleepSync.js';
 test('Hazel is one week old at demo creation in Melbourne',()=>{const now=Date.parse('2026-12-10T14:00:00Z'),p=seed(now).profiles[0];assert.equal(p.name,'Hazel Bennett');assert.equal(p.date,'2026-12-04');assert.equal(profileInfo(p,localDay(now)).age,'1 week old');});
 test('calendar birthdays across childhood to adulthood',()=>{for(const [today,stage] of [['2020-04-29','Newborn'],['2020-05-01','Baby'],['2021-04-01','Toddler'],['2024-04-01','Child'],['2033-04-01','Teen'],['2038-04-01','Adult']])assert.equal(profileInfo({date:'2020-04-01',kind:'born'},today).stage,stage);});
 test('pregnancy week uses estimated due date',()=>assert.equal(profileInfo({date:'2027-04-02',kind:'pregnancy'},'2026-12-11').week,24));
@@ -196,5 +201,23 @@ test('assistant session memory recalls earlier anxiety concern and links local a
   const pDemo=seed().profiles[0];
   const wStats=computeWidgetStats(pDemo,[{type:'feed',value:60,at:new Date().toISOString()}],[],{},Date.now());
   assert.equal(wStats.todayMl,60);
+});
+
+test('WHO reference percentile, corrected age, nutrition parser, safety risk, stats & sync work deterministically',()=>{
+  assert.equal(correctedAgeDays(70,36),42);
+  assert.equal(correctedAgeDays(70,40),70);
+  const who=whoReferenceForMeasurement({metric:'weight',value:3.23,chronologicalDays:0,sex:'female',gestationalWeeks:40});
+  assert.ok(who&&who.percentile>=45&&who.percentile<=55);
+  const parsed=parseNutritionTable('Per 100 mL prepared: Energy 285 kJ Protein 1.45 g Fat, total 3.5 g Carbohydrate 7.3 g');
+  assert.deepEqual(parsed,{energy:285,protein:1.45,fat:3.5,carbs:7.3});
+  assert.equal(evaluateSafetyRisk('baby is turning blue')?.severity,'critical');
+  assert.equal(evaluateSafetyRisk('high fever 39.2')?.severity,'urgent');
+  assert.equal(evaluateSafetyRisk('I feel overwhelmed')?.severity,'support');
+  const today=localDay();
+  const pStats=computeParentStats([{type:'feed',value:120,at:today+'T08:00:00'}],today);
+  assert.equal(pStats.totalMl7,120);
+  assert.equal(pStats.lowestFeedDay.feedMl,120);
+  const sync=computeSleepFeedSync(seed().profiles[0],[],{});
+  assert.ok(sync&&sync.guide.minAwakeMin>=40);
 });
 
