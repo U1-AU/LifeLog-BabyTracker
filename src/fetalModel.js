@@ -1,166 +1,112 @@
 import * as T from 'three';
 
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-
-const STAGE_RANGES = [
-  [3, 4, 1],
-  [5, 6, 2],
-  [7, 9, 3],
-  [10, 12, 4],
-  [13, 16, 5],
-  [17, 20, 6],
-  [21, 25, 7],
-  [26, 30, 8],
-  [31, 35, 9],
-  [36, 42, 10],
-];
-
-export function stageForWeek(week) {
-  const w = clamp(Math.round(Number(week) || 24), 3, 42);
-  for (const [minW, maxW, id] of STAGE_RANGES) {
-    if (w >= minW && w <= maxW) return id;
-  }
-  return 7;
+// Original clay study. Shape parameters are artistic, never patient measurements.
+const bell=(x,y,w,h)=>Math.exp(-((x/w)**2+(y/h)**2));
+function oval(parent,material,position,radii,segments=32){
+  const mesh=new T.Mesh(new T.SphereGeometry(1,segments,segments),material);
+  mesh.scale.set(...radii);
+  mesh.position.set(...position);
+  parent.add(mesh);
+  return mesh;
 }
 
-export function stageAssetPath(week) {
-  return `/art/fetal/stage-${String(stageForWeek(week)).padStart(2, '0')}.jpg`;
-}
-
-export function scaleForWeek(week) {
-  const w = clamp(Number(week) || 24, 3, 42);
-  const t = (w - 3) / 39;
-  // Grows smoothly across gestation (~0.85 at w24 -> ~0.97 at w32 -> 1.05 at w42)
-  return 0.72 + 0.33 * Math.pow(t, 0.72);
-}
-
-function createRadialFeatherTexture(size = 128) {
-  const data = new Uint8Array(size * size * 4);
-  const half = (size - 1) / 2;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const dx = (x - half) / half;
-      const dy = (y - half) / half;
-      const r = Math.hypot(dx, dy);
-      const t = clamp((r - 0.64) / 0.33, 0, 1);
-      const smooth = 1 - t * t * (3 - 2 * t);
-      const val = Math.round(clamp(smooth, 0, 1) * 255);
-      const idx = (y * size + x) * 4;
-      data[idx] = val;
-      data[idx + 1] = val;
-      data[idx + 2] = val;
-      data[idx + 3] = 255;
+// Sweep a variable radius along a curved centreline using parallel transport.
+function sweep(parent,material,points,radii){
+  const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
+  const n=points.length*6;
+  const geometry=new T.TubeGeometry(path,n,1,14,false);
+  const pos=geometry.attributes.position;
+  const v=new T.Vector3();
+  for(let i=0;i<=n;i++){
+    const t=i/n*(radii.length-1),j=Math.min(radii.length-2,Math.floor(t));
+    const radius=T.MathUtils.smoothstep(t-j,0,1)*(radii[j+1]-radii[j])+radii[j];
+    const center=path.getPointAt(i/n);
+    for(let k=0;k<=14;k++){
+      const index=i*15+k;
+      v.fromBufferAttribute(pos,index).sub(center).multiplyScalar(radius).add(center);
+      pos.setXYZ(index,v.x,v.y,v.z);
     }
   }
-  const tex = new T.DataTexture(data, size, size, T.RGBAFormat);
-  tex.needsUpdate = true;
-  tex.userData.owned = true;
-  return tex;
+  geometry.computeVertexNormals();
+  parent.add(new T.Mesh(geometry,material));
 }
 
-export function buildModel(week, {texture = null, depthData = null, depthSize = 0} = {}) {
-  const w = clamp(Math.round(Number(week) || 24), 3, 42);
-  const group = new T.Group();
-  group.name = 'fetal-stage-group';
+function sculptHead(parent,skin,rose,crease,maturity){
+  const head=new T.Group();
+  head.position.set(-.125,.355,.012);
+  head.rotation.set(.32,-.76,.23,'YXZ');
+  head.scale.setScalar(.338-.045*maturity);
+  parent.add(head);
+  const skull=oval(head,skin,[0,0,0],[1,1,1],112);
+  const pos=skull.geometry.attributes.position;
+  function relief(x,y){
+    const side=Math.abs(x);
+    return .13*bell(x,y+.26,.55,.52)
+      +.11*bell(side-.36,y+.29,.24,.21)
+      -.055*bell(side-.32,y+.07,.24,.11)
+      +.07*bell(side-.32,y-.07,.31,.105)
+      +.085*bell(x,y+.13,.105,.23)
+      +.16*bell(x,y+.265,.137,.088)
+      +.064*bell(side-.119,y+.297,.068,.048)
+      +.105*bell(x,y+.49,.31,.145)
+      +.19*bell(x,y+.71,.28,.16);
+  }
+  const width=y=>.936-.24*Math.max(0,-y);
+  const front=(x,y)=>Math.sqrt(Math.max(0,1-(x/width(y))**2-y*y))+relief(x,y);
+  for(let i=0;i<pos.count;i++){
+    const y=pos.getY(i),x=pos.getX(i)*width(y),z=pos.getZ(i);
+    pos.setXYZ(i,x,y,z>0?z+relief(x,y)*T.MathUtils.smoothstep(z,0,.35):z*1.05);
+  }
+  skull.geometry.computeVertexNormals();
+  function feature(mat,coords,r){
+    sweep(head,mat,coords.map(([x,y,d=0])=>[x,y,front(x,y)+d]),r);
+  }
+  for(const s of [-1,1]){
+    feature(crease,[[.15*s,-.105],[.26*s,-.135],[.38*s,-.136],[.5*s,-.099],[.555*s,-.078]],[.001,.011,.013,.008,.001]);
+    feature(skin,[[.15*s,-.09],[.27*s,-.099],[.39*s,-.102],[.53*s,-.072]],[.001,.036,.035,.001]);
+    feature(crease,[[.055*s,-.314],[.097*s,-.322],[.13*s,-.314]],[.001,.014,.001]);
+    oval(head,rose,[s*.887,-.185,.03],[.087,.191,.129]).rotation.x=.26;
+    sweep(head,skin,[[s*.92,-.305,.06],[s*.965,-.18,.13],[s*.95,-.04,.067],[s*.94,-.07,-.055],[s*.939,-.24,-.041]],[.003,.024,.033,.024,.004]);
+    feature(rose,[[0,-.465],[s*.07,-.455],[s*.15,-.483],[s*.208,-.49]],[.022,.028,.016,.001]);
+  }
+  feature(rose,[[-.19,-.49],[0,-.515],[.19,-.49]],[.001,.038,.001]);
+  feature(crease,[[-.2,-.49],[-.09,-.488,.017],[0,-.492,.025],[.09,-.488,.017],[.2,-.49]],[.001,.009,.008,.009,.001]);
+}
 
-  const seg = 72;
-  const planeGeo = new T.PlaneGeometry(1.78, 1.78, seg, seg);
-  const pos = planeGeo.attributes.position;
-
-  for (let i = 0; i < pos.count; i++) {
-    const ix = i % (seg + 1);
-    const iy = Math.floor(i / (seg + 1));
-    const u = ix / seg;
-    const v = iy / seg;
-    const nx = u * 2 - 1;
-    const ny = -(v * 2 - 1);
-    const rSq = nx * nx + ny * ny;
-    const domeMask = rSq < 1 ? Math.pow(1 - rSq, 1.35) : 0;
-    let relief = domeMask * 0.22;
-
-    if (depthData && depthSize > 1) {
-      const gx = clamp(Math.round(u * (depthSize - 1)), 0, depthSize - 1);
-      const gy = clamp(Math.round(v * (depthSize - 1)), 0, depthSize - 1);
-      const h = depthData[gy * depthSize + gx] || 0;
-      relief = domeMask * (0.07 + h * 0.27);
+export function buildModel(week){
+  const m=T.MathUtils.clamp((week-12)/30,0,1);
+  const group=new T.Group();
+  const clay=color=>new T.MeshStandardMaterial({color,roughness:.68});
+  const skin=clay(0xe7a48c),rose=clay(0xc67569),crease=clay(0x793d44);
+  sculptHead(group,skin,rose,crease,m);
+  const fullness=.78+.29*m;
+  sweep(group,skin,[[.02,.32,0],[.13,.145,0],[.196,.02,0],[.218,-.16,0],[.19,-.33,0],[.118,-.45,0],[.08,-.535,0]],
+    [.096,.127,.19*fullness,.225*fullness,.216*fullness,.163*fullness,.001]);
+  for(const s of [-1,1]){
+    const z=s*.154;
+    const lift=s===1?0:.08;
+    const knee=-.231-.065*m;
+    sweep(group,skin,[[.235,-.307,z*.66],[.084,-.393,z],[-.096,-.302,z*1.16],[knee,-.15+lift,z],[knee-.055,-.217+lift,z],[knee-.023,-.362+lift,z],[knee+.077,-.54+lift,z*.71]],
+      [.079,.138,.123,.095,.081,.087,.051].map(v=>v*fullness));
+    const foot=oval(group,skin,[knee-.006,-.561+lift,z*.71],[.136,.059,.069]);
+    foot.rotation.z=.16;
+    for(let j=0;j<5;j++)oval(group,skin,[knee-.133+.007*j,-.569+lift,z*.71+s*(j-2)*.023],[.032-.002*j,.021-.001*j,.016],12);
+    const handX=s===1?-.303:-.45,handY=s===1?.094:.033;
+    sweep(group,skin,[[.18,.039,z*.55],[.102,.012,z*1.1],[.048,-.109,z*1.54],[-.032,-.163,z*1.64],[-.138,-.09,z*1.75],[handX+.039,handY-.035,z*1.68]],
+      [.063,.081,.069,.064,.07,.042].map(v=>v*fullness));
+    oval(group,skin,[handX,handY,z*1.68],[.081,.057,.038]).rotation.z=-.68;
+    for(let j=0;j<4;j++){
+      const x=handX-.05+.024*j,y=handY+.01+.017*j;
+      sweep(group,skin,[[x+.023,y,z*1.68],[x-.022,y+.031,z*1.69],[x-.046,y+.067-j*.003,z*1.57],[x-.05,y+.074-j*.003,z*1.51]],[.017,.015,.012,.001]);
     }
-    pos.setZ(i, relief);
+    oval(group,skin,[handX+.02,handY+.047,z*1.65],[.022,.048,.021]).rotation.z=.67;
   }
-  pos.needsUpdate = true;
-  planeGeo.computeVertexNormals();
-
-  const alphaMap = createRadialFeatherTexture(128);
-  const reliefMat = new T.MeshStandardMaterial({
-    color: texture ? 0xffffff : 0xf4c2b8,
-    map: texture || null,
-    alphaMap,
-    transparent: true,
-    roughness: 0.62,
-    metalness: 0.02,
-    emissive: new T.Color(0x2e1524),
-    emissiveIntensity: texture ? 0.14 : 0.25,
-    side: T.FrontSide,
-  });
-
-  const reliefMesh = new T.Mesh(planeGeo, reliefMat);
-  reliefMesh.name = 'fetal-relief-stage';
-  group.add(reliefMesh);
-
-  // Background volumetric womb rings for 3D stereo parallax when dragging/rotating
-  const ringSpecs = [
-    {radius: 0.78, tube: 0.006, z: -0.22, opacity: 0.18, color: 0xf4c9eb},
-    {radius: 0.96, tube: 0.005, z: -0.38, opacity: 0.11, color: 0xd9a7e4},
-  ];
-  for (const spec of ringSpecs) {
-    const rGeo = new T.TorusGeometry(spec.radius, spec.tube, 10, 64);
-    const rMat = new T.MeshBasicMaterial({
-      color: spec.color,
-      transparent: true,
-      opacity: spec.opacity,
-      depthWrite: false,
-    });
-    const ring = new T.Mesh(rGeo, rMat);
-    ring.position.z = spec.z;
-    group.add(ring);
-  }
-
-  // 36 floating 3D amniotic motes at varied depths
-  const moteGeo = new T.SphereGeometry(0.014, 8, 8);
-  const moteMatWarm = new T.MeshBasicMaterial({color: 0xffd9eb, transparent: true, opacity: 0.42, depthWrite: false});
-  const moteMatCool = new T.MeshBasicMaterial({color: 0xd4b6f8, transparent: true, opacity: 0.30, depthWrite: false});
-  const seed = w * 13 + 7;
-  for (let i = 0; i < 36; i++) {
-    const angle = ((i * 137.508 + seed * 19) % 360) * (Math.PI / 180);
-    const dist = 0.28 + ((i * 29 + w * 7) % 62) / 100;
-    const zPos = ((i * 17 + seed) % 80) / 100 - 0.42;
-    const mote = new T.Mesh(moteGeo, i % 2 === 0 ? moteMatWarm : moteMatCool);
-    mote.position.set(Math.cos(angle) * dist, Math.sin(angle) * dist * 0.92, zPos);
-    mote.scale.setScalar(0.55 + (i % 5) * 0.22);
-    group.add(mote);
-  }
-
-  group.scale.setScalar(scaleForWeek(w));
+  group.scale.setScalar(.75+.32*m);
   return group;
 }
 
-export function disposeModel(group) {
-  if (!group) return;
-  const disposedGeos = new Set();
-  const disposedMats = new Set();
-  group.traverse(obj => {
-    if (obj.geometry && !disposedGeos.has(obj.geometry)) {
-      obj.geometry.dispose();
-      disposedGeos.add(obj.geometry);
-    }
-    if (obj.material) {
-      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      for (const m of mats) {
-        if (disposedMats.has(m)) continue;
-        if (m.alphaMap?.userData?.owned) m.alphaMap.dispose();
-        if (m.map?.userData?.owned) m.map.dispose();
-        m.dispose();
-        disposedMats.add(m);
-      }
-    }
-  });
+export function disposeModel(group){
+  const materials=new Set();
+  group.traverse(node=>{node.geometry?.dispose();if(node.material)materials.add(node.material);});
+  materials.forEach(mat=>mat.dispose());
 }
