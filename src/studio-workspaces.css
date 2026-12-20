@@ -126,8 +126,8 @@
 :root :is(.app,.m-shell) .catalogue-opening::after {content:none;}
 .catalogue-studio .catalogue-opening-copy {width:auto;padding:clamp(18px,3vw,36px);}
 :root .catalogue-studio .catalogue-opening :is(p,.studio-kicker) {color:#d5f1e2;}
-.catalogue-studio .catalogue-opening .primary {background:#d3f1df;color:#19382c;border-color:#d3f1df;}
-.catalogue-studio .catalogue-opening .primary:hover {background:#f0fff7;}
+:root :is(.app,.m-shell) .catalogue-studio .catalogue-opening .primary {background:#d3f1df;color:#19382c;border-color:#d3f1df;}
+:root :is(.app,.m-shell) .catalogue-studio .catalogue-opening .primary:hover {background:#f0fff7;}
 .catalogue-display {
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
