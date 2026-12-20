@@ -12,7 +12,6 @@ import {useReminderAlerts} from '../reminderAlerts.js';
 import ReminderSettings from '../ReminderSettings.jsx';
 import AssistantDock from '../AssistantDock.jsx';
 import {LiveNotch} from '../LiveWidgets.jsx';
-import { linkLocalAccount, loadAccountPlan } from '../accountPlans.js';
 import '../astra-ui.css';
 import MobileHome from './screens/MobileHome.jsx';
 import MobileMore from './screens/MobileMore.jsx';
@@ -94,27 +93,8 @@ export default function MobileApp() {
             <AsyncForm button="Unlock workspace" save={(v) => enter(v.code)}>
               <label>Workspace access key<input name="code" type="password" required autoComplete="off" /></label>
             </AsyncForm>
-            {location.protocol !== 'https:' && (
-              <div className="stack" style={{gap:8,width:'100%',maxWidth:340}}>
-                <button type="button" className="btn" onClick={() => { linkLocalAccount(loadAccountPlan(), { provider: 'apple', email: 'alex.bennett@icloud.example', name: 'Apple Account' }); return enter().catch((e) => setError(e.message)); }}>
-                  Continue with Apple
-                </button>
-                <button type="button" className="btn" onClick={() => { linkLocalAccount(loadAccountPlan(), { provider: 'google', email: 'alex.bennett@gmail.example', name: 'Google Account' }); return enter().catch((e) => setError(e.message)); }}>
-                  Continue with Google
-                </button>
-                <form className="stack" style={{gap:6}} onSubmit={(e) => {
-                  e.preventDefault();
-                  const fd = new FormData(e.currentTarget);
-                  const email = String(fd.get('email') || '').trim();
-                  if (!email) return;
-                  linkLocalAccount(loadAccountPlan(), { provider: 'email', email, name: email.split('@')[0] });
-                  enter().catch((err) => setError(err.message));
-                }}>
-                  <input type="email" name="email" required placeholder="Sign up or sign in with email…" />
-                  <button type="submit" className="primary">Sign up / Sign in with Email</button>
-                </form>
-              </div>
-            )}
+               {location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname)&&
+              <button type="button" className="btn" onClick={()=>enter().catch(err=>setError(err.message))}>Explore fictional demo</button>}
             {error && <p role="alert">{error}</p>}
           </>
         )}

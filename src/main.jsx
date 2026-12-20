@@ -28,7 +28,6 @@ import './lifelog-reframe.css';
 import './astra-ui.css';
 import './family.css';
 import AssistantDock from './AssistantDock.jsx';
-import {linkLocalAccount,loadAccountPlan} from './accountPlans.js';
 import {loadLocalePrefs} from './regionConfig.js';
 import {useReminderAlerts} from './reminderAlerts.js';
 import {BrandMark,PageAtmosphere,ThemeEmoji} from './Identity.jsx';
@@ -170,7 +169,9 @@ function App(){
    return ()=>window.removeEventListener('keydown',shortcut);
  },[canSearch]);
  const go=n=>{setDrawer(false);setModal(null);setPage(n);location.hash=encodeURIComponent(n);window.scrollTo(0,0);if(drawer)requestAnimationFrame(()=>document.getElementById('main-content')?.focus());};
- if(!state)return <div className="gate"><div className="gate-card"><BrandMark/><h1>LifeLog</h1><p>{locked?'Sign in or create your private family account to continue':error||'Opening your family workspace…'}</p>{locked&&<><AsyncForm button="Unlock workspace" save={v=>enter(v.code)}><label>Workspace access key<input name="code" type="password" required autoComplete="off"/></label></AsyncForm>{location.protocol!=='https:'&&<div className="stack" style={{gap:8,width:'100%',maxWidth:340}}><button type="button" className="btn" onClick={()=>{linkLocalAccount(loadAccountPlan(),{provider:'apple',email:'alex.bennett@icloud.example',name:'Apple Account'});return enter().catch(e=>setError(e.message));}}>Continue with Apple</button><button type="button" className="btn" onClick={()=>{linkLocalAccount(loadAccountPlan(),{provider:'google',email:'alex.bennett@gmail.example',name:'Google Account'});return enter().catch(e=>setError(e.message));}}>Continue with Google</button><form className="stack" style={{gap:6}} onSubmit={e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const email=String(fd.get('email')||'').trim();if(!email)return;linkLocalAccount(loadAccountPlan(),{provider:'email',email,name:email.split('@')[0]});enter().catch(err=>setError(err.message));}}><input type="email" name="email" required placeholder="Sign up or sign in with email…"/><button type="submit" className="primary">Sign up / Sign in with Email</button></form></div>}{error&&<p role="alert">{error}</p>}</>}{!locked&&error&&<button onClick={()=>location.reload()}>Try again</button>}</div></div>;
+ if(!state)return <div className="gate"><div className="gate-card"><BrandMark/><h1>LifeLog</h1><p>{locked?'Unlock your private workspace':error||'Opening your family workspace…'}</p>{locked&&<><AsyncForm button="Unlock workspace" save={v=>enter(v.code)}><label>Workspace access key<input name="code" type="password" required autoComplete="off"/></label></AsyncForm>   {location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname)&&
+              <button type="button" className="btn" onClick={()=>enter().catch(err=>setError(err.message))}>Explore fictional demo</button>}
+            {error&&<p role="alert">{error}</p>}</>}{!locked&&error&&<button onClick={()=>location.reload()}>Try again</button>}</div></div>;
  if(!state.profiles.length)return <div className="gate"><BrandMark/><h1>No profiles shared</h1><p>Ask the workspace owner to share an active family profile.</p><AsyncForm button="Lock workspace" save={logout}/></div>;
  const p=state.profiles.find(x=>x.id===id)||state.profiles[0],info=profileInfo(p),reminders=state.reminders.filter(r=>r.profile===p.id).sort((a,b)=>a.due.localeCompare(b.due)),canEdit=state.me.role!=='viewer',owner=state.me.role==='owner';
  const records=recent(state.entries.filter(row=>row.profile===p.id));
