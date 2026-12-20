@@ -13,6 +13,7 @@
 :root .care-hero .life-scene,:root .m-child-card .life-scene{mask-image:linear-gradient(90deg,transparent 18%,#000 73%);z-index:-1}
 :root .m-child-card{isolation:isolate}
 :root .care-hero .life-scene .land,:root .m-child-card .life-scene .land{width:70%;left:auto}
+:root[data-palette=nursery] :is(.care-hero,.m-child-card) .life-scene{opacity:.33;mask-image:linear-gradient(180deg,#000,transparent 45%)}
 :root .app .pagehead .headadd{background:var(--paper);color:var(--accent);box-shadow:0 3px 16px #241d4240}
 :root[data-palette=moonrise] .app .today-page .today-lead:not(.today-lead-single){grid-template-columns:minmax(300px,1fr) minmax(0,1.4fr)}
 :root[data-palette=moonrise] .today-lead .today-snapshot{grid-row:1;grid-column:1}

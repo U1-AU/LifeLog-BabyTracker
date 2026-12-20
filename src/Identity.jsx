@@ -63,7 +63,7 @@ export function ThemeEmoji({kind='daily'}) {
 
 export function GrowthRings() {
   return <span className="growth-rings" aria-hidden="true">
-    <Scene/><b/><b/>
+    <i/><i/><i/><i/><b/><b/>
   </span>;
 }
 
@@ -75,6 +75,6 @@ export function PageAtmosphere() {
 
 export function CareHeroArt(){
   const src=import.meta.env.BASE_URL+'art/lifelog-nursery.jpg';
-  return <img className="care-hero-art" src={src} width="1350" height="900"
-    aria-hidden="true" alt="" decoding="async"/>;
+  return <><img className="care-hero-art" src={src} width="1350" height="900"
+    aria-hidden="true" alt="" decoding="async"/><Scene/></>;
 }
