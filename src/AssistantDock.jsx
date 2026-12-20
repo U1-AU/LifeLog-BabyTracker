@@ -1,3 +1,4 @@
+import {localRecognition,speakLocal,endVoice} from './privateVoice.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {ArrowRight,MessageCircle,Mic,MicOff,Send,Sparkles,Volume2,VolumeX,X} from 'lucide-react';
 import {answer} from './assistant.js';
@@ -5,6 +6,7 @@ import {clock,dateLabel,kinds} from './domain.js';
 import './assistant-dock.css';
 
 const suggestions={
+  'Overview':['What changed since my shift?','Summarise today’s log','I feel overwhelmed'],
   'Growth & profile':['What was the latest weight?','Summarise growth in the last 7 days'],
   'Feeding lab':['When was the last feed?','How to pace a bottle','Colic & vented bottles','Spit-up vs vomiting'],
   'Sleep tracker':['Summarise sleep in the last 7 days','When was the last sleep?'],
@@ -12,7 +14,7 @@ const suggestions={
   'Care planner':['When is the next appointment?','I feel overwhelmed'],
   'Pregnancy studio':['What week of pregnancy is this?','Help me prepare for a visit'],
 };
-export default function AssistantDock({p,entries,reminders,page,go,openEntry}){
+export default function AssistantDock({p,entries,reminders,page,go,openEntry,state,setModal,canEdit}){
   const [open,setOpen]=useState(false);
   const [input,setInput]=useState('');
   const [chat,setChat]=useState([]);
@@ -21,6 +23,11 @@ export default function AssistantDock({p,entries,reminders,page,go,openEntry}){
   const field=useRef(null);
   const panel=useRef(null);
   const trigger=useRef(null);
+  const [voiceNote,setVoiceNote]=useState('');
+  useEffect(()=>{
+    if(!open){setListening(false);setVoiceNote('');return;}
+    return ()=>endVoice(recRef);
+  },[open,p.id]);
   const recRef=useRef(null);
   const wasOpen=useRef(false);
   useEffect(()=>{
@@ -44,18 +51,16 @@ export default function AssistantDock({p,entries,reminders,page,go,openEntry}){
   function ask(question){
     const text=question.trim();
     if(!text)return;
-    const result=answer(text,p,entries,reminders,chat);
+    const result=answer(text,p,entries,reminders,chat,state.handoffSeen?.[p.id]);
     setChat(previous=>[...previous,{question:text,result}].slice(-12));
     setInput('');
-    if(speakReply&&typeof window!=='undefined'&&'speechSynthesis' in window){
-      try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(result.text);u.rate=0.96;window.speechSynthesis.speak(u);}catch{}
-    }
+    if(speakReply&&!speakLocal(result.text))setVoiceNote('No local English voice available. The answer is shown below.');
   }
   function toggleMic(){
     if(listening){try{recRef.current?.stop();}catch{}setListening(false);return;}
-    const SR=typeof window!=='undefined'&&(window.SpeechRecognition||window.webkitSpeechRecognition);
-    if(!SR)return;
-    const rec=new SR();
+    const rec=localRecognition();
+    if(!rec){setVoiceNote('Local dictation is unavailable. Please type your question.');return;}
+    setVoiceNote('');
     rec.lang=document.documentElement.lang||'en-AU';
     rec.interimResults=false;
     rec.onresult=e=>{const t=e.results?.[0]?.[0]?.transcript||'';if(t)ask(t);setListening(false);};
@@ -84,6 +89,7 @@ export default function AssistantDock({p,entries,reminders,page,go,openEntry}){
           <div className="assistant-dock-messages" aria-live="polite">{chat.map(({question,result},index)=><div className="assistant-dock-exchange" key={index}>
             <p className="assistant-dock-question">{question}</p><div className="assistant-dock-answer"><small>{result.basis||'LifeLog guidance'}</small><p>{result.text}</p>
               {!!result.followUps?.length&&<div className="wrap" style={{gap:6,marginTop:6}}>{result.followUps.map(f=><button key={f} type="button" className="btn dock-astra-chip" onClick={()=>ask(f)}>{f}</button>)}</div>}
+              {canEdit&&result.draft&&<button className="btn" onClick={()=>{setOpen(false);setModal(result.draft);}}>Review bottle</button>}
               {result.url&&<a href={result.url} target="_blank" rel="noreferrer">{result.sourceName||'Australian guidance'} <ArrowRight size={13}/></a>}
               {(result.recordIds||[]).map(id=>entries.find(row=>row.id===id)).filter(Boolean).map(row=>
                 <button type="button" className="link" key={row.id} onClick={()=>{setOpen(false);openEntry(row);}}>
@@ -92,6 +98,7 @@ export default function AssistantDock({p,entries,reminders,page,go,openEntry}){
             </div>
           </div>)}</div>
         </div>
+        {voiceNote&&<p role="status" className="contextline">{voiceNote}</p>}
         <form onSubmit={event=>{event.preventDefault();ask(input);}} className="assistant-dock-form dock-astra-form">
           <label htmlFor="assistant-dock-question">Ask LifeLog AI</label><div className="dock-astra-composer"><input ref={field} id="assistant-dock-question" maxLength={400} value={input}
             onChange={event=>setInput(event.target.value)} placeholder="Ask by typing or tap mic…"/>

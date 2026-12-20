@@ -1,80 +1,14 @@
+import CareWeek from './CareWeek.jsx';
 import CareHandoff from './CareHandoff.jsx';
-import React,{useEffect,useState} from 'react';
-import {ArrowRight,BookOpen,ChevronRight,Cloud,CloudRain,Clock3,Download,MapPin,MoonStar,Plus,ScanLine,Sparkles,Sun} from 'lucide-react';
+import React,{useState} from 'react';
+import {ArrowRight,ChevronRight,MoonStar,Plus,ScanLine,Sparkles} from 'lucide-react';
 import {CareHeroArt,GrowthRings,ThemeEmoji} from './Identity.jsx';
 import {Tile,DatePick,Empty} from './ui.jsx';
 import {kinds,profileInfo,localDay,dateLabel,clock,duration,stamp,sleepMinutesOnDay} from './domain.js';
 import {TimelineRows} from './Timeline.jsx';
-import {formatTemp,loadLocalePrefs,REGIONS,saveLocalePrefs} from './regionConfig.js';
-import {LANGUAGES,tr} from './i18n.js';
-import {LiveWidgetsStrip} from './LiveWidgets.jsx';
-
-function LocalTimeWeather({locale,setLocale}){
-  const region=REGIONS[locale.country]||REGIONS.AU;
-  const city=region.cities.some(c=>c.name===locale.city)?locale.city:region.defaultCity;
-  const zone=region.cities.find(c=>c.name===city)?.timezone||'Australia/Melbourne';
-  const [now,setNow]=useState(()=>Date.now());
-  const [weather,setWeather]=useState(null);
-  const [busy,setBusy]=useState(false);
-  const [err,setErr]=useState('');
-  useEffect(()=>{
-    const id=setInterval(()=>setNow(Date.now()),1000);
-    return ()=>clearInterval(id);
-  },[]);
-  const liveClock=new Intl.DateTimeFormat(region.locale,{timeZone:zone,hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}).format(now);
-  const liveDate=new Intl.DateTimeFormat(region.locale,{timeZone:zone,weekday:'short',day:'numeric',month:'short',timeZoneName:'short'}).format(now);
-  async function loadWeather(targetCity=city){
-    setBusy(true);setErr('');
-    try{
-      const r=await fetch('/api/weather?'+new URLSearchParams({city:targetCity}),{cache:'no-store'});
-      const data=await r.json();
-      if(!r.ok)throw Error(data.error||'Local weather unavailable.');
-      setWeather(data);
-    }catch(e){setErr(e.message);}
-    finally{setBusy(false);}
-  }
-  const CondIcon=weather?.code>=51?CloudRain:weather?.code>=2?Cloud:Sun;
-  return <section className="card local-pulse" aria-label="Local time and weather">
-    <div className="local-clock-group">
-      <Tile icon={Clock3} colour="blue" size={18}/>
-      <div>
-        <strong className="local-time-readout" aria-live="off">{liveClock}</strong>
-        <small className="contextline">{city}, {region.name} · {liveDate} · {region.currency}</small>
-      </div>
-    </div>
-    <div className="local-weather-group">
-      <label className="city-select">
-        <select aria-label="Country or region" value={region.code} onChange={e=>{
-          const nextReg=REGIONS[e.target.value]||REGIONS.AU;
-          const next={country:nextReg.code,city:nextReg.defaultCity,lang:nextReg.defaultLang,autoTranslate:nextReg.code!=='AU'&&nextReg.defaultLang!=='en'};
-          setLocale(next);saveLocalePrefs(next);setWeather(null);setErr('');
-          try{localStorage.setItem('lifelog-city',nextReg.defaultCity);}catch{}
-        }}>{Object.values(REGIONS).map(r=><option key={r.code} value={r.code}>{r.name} ({r.currency})</option>)}</select>
-      </label>
-      <label className="city-select"><MapPin size={14} aria-hidden="true"/>
-        <select aria-label={region.code==='AU'?'Australian city':'Local city'} value={city} onChange={e=>{
-          const next={...locale,city:e.target.value};
-          setLocale(next);saveLocalePrefs(next);setWeather(null);setErr('');
-          try{localStorage.setItem('lifelog-city',e.target.value);}catch{}
-        }}>{region.cities.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select>
-      </label>
-      <label className="city-select">
-        <select aria-label="App language" value={locale.lang} onChange={e=>{
-          const next={...locale,lang:e.target.value,autoTranslate:e.target.value!=='en'};
-          setLocale(next);saveLocalePrefs(next);
-        }}>{Object.entries(LANGUAGES).map(([code,label])=><option key={code} value={code}>{label}</option>)}</select>
-      </label>
-      <button type="button" className="btn" disabled={busy} onClick={()=>loadWeather(city)}>
-        <CondIcon size={15}/>{busy?'Checking…':weather?tr('Refresh weather',locale.lang):tr('Check weather',locale.lang)}
-      </button>
-    </div>
-    {weather&&<div className="local-weather-readout" role="status">
-      <strong>{formatTemp(weather.temp,region.code)} · {weather.condition}</strong>
-      <small>{weather.min!=null&&weather.max!=null?`Low ${formatTemp(weather.min,region.code)} / High ${formatTemp(weather.max,region.code)} · `:''}{weather.feelsLike!=null?`Feels like ${formatTemp(weather.feelsLike,region.code)} · `:''}{weather.source}</small>
-    </div>}
-    {err&&<p className="contextline" role="status">{err}</p>}
-  </section>;
-}
+import {loadLocalePrefs} from './regionConfig.js';
+import {tr} from './i18n.js';
+import {WidgetDrawer} from './LiveWidgets.jsx';
 
 function Hero({p,entries,go,tick}) {
   const info=profileInfo(p);
@@ -103,9 +37,9 @@ function Stats({entries,allEntries,day,open}) {
   const types=[['feed','Bottle feeds','mL'],['sleep','Sleep',''],['nappy','Nappies','changes']];
   const nursing=entries.filter(e=>e.type==='breastfeed'||e.type==='pump');
   return <div className="care-metrics">{types.map(([type,label,unit])=>{
-    const rows=entries.filter(e=>e.type===type);
+    const rows=type==='sleep'?allEntries.filter(row=>sleepMinutesOnDay(row,day)>0):entries.filter(e=>e.type===type);
     const sum=type==='sleep'
-      ? allEntries.filter(e=>e.type==='sleep').reduce((total,row)=>total+sleepMinutesOnDay(row,day),0)
+      ? rows.reduce((total,row)=>total+sleepMinutesOnDay(row,day),0)
       : rows.reduce((total,row)=>total+(row.value||0),0);
     const values=Array(8).fill(0);
     for(const row of rows)values[Math.floor(Number(stamp(row.at,{hour:'2-digit',hourCycle:'h23'}))/3)]+=row.value||1;
@@ -256,6 +190,8 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
     <Hero p={p} entries={entries} go={go} tick={tick}/>
     {!prenatal&&<section className="card today-snapshot" aria-labelledby="today-snapshot-title">
       <div className="sectionhead"><h2 id="today-snapshot-title">Day at a glance</h2><DatePick value={day} onChange={setDay}/></div>
+      <CareWeek {...{day,setDay,tick,entries}}/>
+      {day!==localDay(tick)&&<button className="link" onClick={()=>setDay(localDay(tick))}>Return to today</button>}
       <Stats entries={today} allEntries={entries} day={day} open={filterLog}/>
     </section>}
   </div>
@@ -266,10 +202,10 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
           <><button onClick={repeat}><Tile type="feed"/>{lastBottle?tr('Repeat bottle',locale.lang):'Log bottle'}</button><button onClick={()=>add('nappy')}><Tile type="nappy"/>{tr('Log nappy',locale.lang)}</button><button onClick={()=>go('Sleep tracker')}><Tile type="sleep"/>{tr('Time sleep',locale.lang)}</button></>}
     </div>}
     {!prenatal&&<Priorities {...{lastFeed,timer,next,tick,openEntry,openRem,go}}/>}
-    <LiveWidgetsStrip {...{p,entries,reminders,state,add,repeat,go,canEdit,locale,setLocale}}/>
+
     {!prenatal&&<CareRhythmStrip p={p} entries={today} day={day} tick={tick} openEntry={openEntry} add={add} canEdit={canEdit}/>}
     <section className="card today-activity">
-      <div className="spread"><h2>Recent activity</h2><button className="link" onClick={()=>go('Daily log')}>Open timeline <ArrowRight size={14}/></button></div>
+      <div className="spread"><h2>{day===localDay(tick)?'Recent activity':dateLabel(day)}</h2><button className="link" onClick={()=>go('Daily log')}>Open timeline <ArrowRight size={14}/></button></div>
       <TimelineRows entries={today.slice(0,4)} openEntry={openEntry}/>
       {!today.length&&<Empty>No entries for this day.</Empty>}
       {canEdit&&<button className="btn today-add" onClick={()=>setModal({kind:'logpicker'})}><Plus size={16}/> Add a care entry</button>}
@@ -284,6 +220,7 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
       <ChevronRight size={16} aria-hidden="true"/>
     </button>
     <ParentBabyCheckin p={p} canEdit={canEdit} setModal={setModal} go={go}/>
+    {!prenatal&&<WidgetDrawer {...{p,entries,reminders,state,add,repeat,go,canEdit,locale,setLocale}}/>}
     <section className="today-tools" aria-labelledby="today-tools-heading">
       <h2 id="today-tools-heading">Explore LifeLog</h2>
       <button onClick={()=>go('LifeLog assistant')}><Tile icon={Sparkles} colour="violet"/><span><strong>LifeLog assistant</strong><small>Ask about the latest care records</small></span><ArrowRight size={16}/></button>

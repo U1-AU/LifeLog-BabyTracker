@@ -37,6 +37,7 @@ const ROUTE_TITLES = {
   'Pregnancy studio': 'Pregnancy Studio',
   'Feeding lab': 'Feeding Lab',
   'Sleep tracker': 'Sleep Studio',
+  'Storybooks': 'Storybooks',
   'Sleep sounds': 'Sleep Sounds',
   'Baby catalogue': 'Baby Catalogue',
   'Family achievements': 'Family Achievements',
@@ -237,7 +238,7 @@ export default function MobileApp() {
         </footer>
       </main>
 
-      <AssistantDock key={p.id} {...{p,entries,reminders,page,go,openEntry}}/>
+      <AssistantDock key={p.id} {...{p,entries,reminders,page,go,openEntry,state,setModal,canEdit}}/>
       <nav className="m-tabbar" aria-label="Mobile navigation">
         {[
           ['Overview', 'Home', Home],

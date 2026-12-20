@@ -158,6 +158,7 @@ test('per-profile scoping, encrypted backup, audit log, offline sync and pregnan
 
   // 2b. Interactive Overview live clock, rhythm strip, baby/parent check-in chip & assistant 4-7-8 breath reset
   await page.getByRole('button', { name: 'Today', exact: true }).click();
+  await page.getByText('Live widgets & local time',{exact:true}).click();
   await expect(page.getByRole('region', { name: 'Local time and weather' })).toBeVisible();
   await expect(page.locator('.local-time-readout')).toBeVisible();
   await page.getByLabel('Australian city').selectOption('Sydney');

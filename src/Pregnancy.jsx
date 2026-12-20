@@ -1,11 +1,10 @@
 import {GrowthRings} from './Identity.jsx';
+import {shiftDay} from './domain.js';
 import React,{useState,useEffect} from 'react';import {Orbit,Timer,Footprints,Plus,ArrowUpRight,CalendarDays,ArrowRight,BookOpen,HeartHandshake} from 'lucide-react';
 import {ActivityRow,Empty,Tile} from './ui.jsx';import {profileInfo,dateLabel,dayDiff,localDay} from './domain.js';
 import {australianAntenatalWeek,sizeComparison} from './pregnancyReference.js';
 import PregnancyPlan from './PregnancyPlan.jsx';
 import DevelopmentExplorer from './DevelopmentExplorer.jsx';
-import {loadAccountPlan,PREGNANCY_ADDON,saveAccountPlan} from './accountPlans.js';
-import {formatLocalPrice,loadLocalePrefs} from './regionConfig.js';
 function PregnancyPlanning({p,entries,reminders,canEdit,setModal,openEntry,openRem,go}){
  const days=dayDiff(p.date,localDay());
  const tasks=reminders.filter(row=>row.category==='Task'||row.category==='Appointment');
@@ -34,8 +33,6 @@ function PregnancyPlanning({p,entries,reminders,canEdit,setModal,openEntry,openR
 }
 export default function Pregnancy({p,state,selectProfile,owner,setModal,canEdit,go,entries,reminders,openEntry,openRem}){
  const info=profileInfo(p),[week,setWeek]=useState(Math.min(42,info.week||24)),[moves,setMoves]=useState(0),[start,setStart]=useState(null),[elapsed,setElapsed]=useState(0);
- const [plan,setPlan]=useState(()=>loadAccountPlan());
- const locale=loadLocalePrefs();
  useEffect(()=>{if(!start)return;const update=()=>setElapsed(Math.floor((Date.now()-start)/1000));update();const i=setInterval(update,500);return()=>clearInterval(i);},[start]);
  const active=p.kind==='pregnancy';
  const profiles=state.profiles.filter(f=>f.kind==='pregnancy');
@@ -65,10 +62,13 @@ export default function Pregnancy({p,state,selectProfile,owner,setModal,canEdit,
      </div>
    </section>
    <DevelopmentExplorer p={active?p:null} week={week} setWeek={setWeek} currentWeek={info.week}/>
-   <section className="card spread" style={{gap:12,flexWrap:'wrap'}}>
-     <div><strong>{PREGNANCY_ADDON.name} · {formatLocalPrice(PREGNANCY_ADDON.audMonthly,locale.country)}/mo preview</strong><p className="contextline">{(plan.tier==='complete'||plan.pregnancyPlus)?'Active in your local Family preview — week-by-week 3D Explorer, Antenatal Plan & Contraction Timer unlocked.':'Enable Pregnancy+ preview for full interactive pregnancy tools (local preview only).'}</p></div>
-     <button type="button" className="btn" aria-pressed={plan.tier==='complete'||plan.pregnancyPlus} onClick={()=>{const next={...plan,pregnancyPlus:!plan.pregnancyPlus};setPlan(next);saveAccountPlan(next);}}>{plan.tier==='complete'?'Included in Bundle':plan.pregnancyPlus?'Pregnancy+ Active':'Activate Pregnancy+ Preview'}</button>
-   </section>
+   {active&&<section className="card spread week-calendar">
+     <div><small className="eyedate">Week {week} · Estimated dates</small>
+       <h2>{dateLabel(shiftDay(p.date,(week-40)*7))} – {dateLabel(shiftDay(p.date,(week-40)*7+6))}</h2>
+       <p className="contextline">Based on the saved due date. Exploring another week leaves the pregnancy record unchanged.</p>
+     </div>
+     {canEdit&&<button className="btn" onClick={()=>setModal({kind:'reminder',category:'Appointment',title:'Week '+week+' antenatal visit',due:''})}>Plan visit</button>}
+   </section>}
    <section className="card stack antenatal-panel">
      <div className="spread"><div><small className="eyedate">Australian antenatal guidance · Week {week}</small><h2>{antenatal.title}</h2></div>
        <a className="link" href={antenatal.sourceUrl} target="_blank" rel="noreferrer">{antenatal.sourceName} <ArrowUpRight size={14}/></a>

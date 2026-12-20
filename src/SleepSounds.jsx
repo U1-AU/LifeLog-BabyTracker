@@ -86,6 +86,8 @@ function createLoop(context, track) {
 }
 
 export default function SleepSounds({go}) {
+  const [layer,setLayer]=useState('');
+  const [balance,setBalance]=useState(25);
   const [selected, setSelected] = useState('white');
   const [minutes, setMinutes] = useState(15);
   const [volume, setVolume] = useState(15);
@@ -123,6 +125,13 @@ export default function SleepSounds({go}) {
     if (session?.gain) session.gain.gain.setTargetAtTime(volume / 100 * .2, session.context.currentTime, .04);
   }, [volume]);
 
+  useEffect(()=>{
+    const session=audio.current;
+    if(!session?.layer)return;
+    session.main.gain.setTargetAtTime(1-balance/100,session.context.currentTime,.04);
+    session.layer.gain.setTargetAtTime(balance/100,session.context.currentTime,.04);
+  },[balance]);
+
   async function play() {
     if (audio.current) return;
     setMessage('');
@@ -143,10 +152,26 @@ export default function SleepSounds({go}) {
       source.loop = true;
       const analyser=context.createAnalyser();
       analyser.fftSize=1024;
-      source.connect(session.gain).connect(analyser).connect(context.destination);
+      session.main=context.createGain();
+      session.main.gain.value=layer?1-balance/100:1;
+      const fade=context.createGain();
+      source.connect(session.main).connect(session.gain).connect(fade).connect(analyser).connect(context.destination);
       const bands=new Uint8Array(analyser.frequencyBinCount);
       const dur = minutes * 60;
       const ends = Date.now() + dur * 1000;
+      const start=context.currentTime;
+      if(layer){
+        const second=context.createBufferSource();
+        second.buffer=createLoop(context,layer);
+        second.loop=true;
+        session.layer=context.createGain();
+        session.layer.gain.value=balance/100;
+        second.connect(session.layer).connect(session.gain);
+        second.start();
+        second.stop(start+dur);
+      }
+      fade.gain.setValueAtTime(1,start+dur-8);
+      fade.gain.linearRampToValueAtTime(0,start+dur);
       source.start();
       source.stop(context.currentTime + dur);
       source.onended = () => { if (audio.current === session) stop('Sleep timer finished.'); };
@@ -190,13 +215,19 @@ export default function SleepSounds({go}) {
     <section className="card sound-library" aria-label="Choose a sound">
       <h2>Sound library</h2>
       {tracks.map(item => <button key={item.id} className={'profileChoice '+(item.id === selected?'track-selected':'')}
-        aria-pressed={item.id === selected} onClick={() => {if(playing) stop(); setSelected(item.id);}}>
+        aria-pressed={item.id === selected} onClick={() => {if(playing) stop(); if(item.id===layer)setLayer(''); setSelected(item.id);}}>
         <Tile icon={item.icon} colour={item.colour}/>
         <span><strong>{item.title}</strong><small>{item.detail}</small></span>
       </button>)}
     </section>
     <section className="card stack sound-controls">
       <h2>Playback settings</h2>
+      <label>Blend with<select disabled={playing} value={layer} onChange={e=>setLayer(e.target.value)}>
+        <option value="">Single sound</option>
+        {tracks.filter(item=>item.id!==selected).map(item=><option key={item.id} value={item.id}>{item.title}</option>)}
+      </select></label>
+      {layer&&<label>Second sound · {balance}%<input type="range" className="range" min="0" max="100" value={balance} onChange={e=>setBalance(+e.target.value)}/></label>}
+      <small>Sound fades out over the last eight seconds.</small>
       <div className="formgrid">
         <label><span className="control-label"><Timer size={15}/>Sleep timer</span>
           <select disabled={playing} value={minutes} onChange={e => setMinutes(+e.target.value)}>

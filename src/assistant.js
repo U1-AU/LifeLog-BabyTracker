@@ -1,4 +1,5 @@
-import {guides,kinds,localDay,profileInfo,shiftDay,clock,dateLabel,duration,recent} from './domain.js';
+import {handoffUpdates} from './handoff.js';
+import {sleepMinutesOnDay,guides,kinds,localDay,profileInfo,shiftDay,clock,dateLabel,duration,recent} from './domain.js';
 import {measure,nutritionSummary} from './feeding.js';
 // A small multinomial naïve Bayes classifier trained solely on fixed synthetic phrases.
 // The browser scores a question transiently. User text never updates the classifier.
@@ -40,9 +41,16 @@ function answerFromLog(q,p,entries,reminders){
  const end=yesterday?shiftDay(today,-1):today;
  const start=shiftDay(end,1-days);
  const range=yesterday?'yesterday':days===1?'today':'in the last '+days+' days, including today';
- const rows=entries.filter(row=>localDay(row.at)>=start&&localDay(row.at)<=end);
+ const rows=entries.flatMap(row=>{
+   const date=localDay(row.at);
+   if(row.type!=='sleep')return date>=start&&date<=end?[row]:[];
+   if(date<start||date>shiftDay(end,1))return [];
+   const prior=shiftDay(date,-1);
+   const minutes=(date<=end?sleepMinutesOnDay(row,date):0)+(prior>=start?sleepMinutesOnDay(row,prior):0);
+   return minutes?[{...row,value:minutes}]:[];
+ });
  const requested=[
-   ['feed',/\b(?:feed(?:s|ing)?|bottles?|milk|formula)\b/i],['sleep',/\b(?:sleep|slept|naps?)\b/i],
+   ['feed',/\b(?:feed(?:s|ing)?|bottles?|milk|drink|drank|formula)\b/i],['sleep',/\b(?:sleep|slept|naps?)\b/i],
    ['nappy',/\b(?:napp(?:y|ies)|diapers?)\b/i],['weight',/\b(?:weight|weigh|weighed)\b/i],
    ['height',/\b(?:height|length)\b/i],['vaccine',/\b(?:vaccin\w*|immunis\w*)\b/i],
    ['breastfeed',/\b(?:nurs\w*|breastfeed\w*)\b/i],['pump',/\b(?:pump\w*|expressed)\b/i],['solids',/\bsolids?\b/i],
@@ -52,7 +60,8 @@ function answerFromLog(q,p,entries,reminders){
  const last=/\b(?:last|latest|most recent)\s+(?!(?:\d+\s+days?|week)\b)/i.test(q);
  if(last&&requested.length===1){
    const kind=requested[0];
-   const row=recent(entries).find(e=>e.type===kind);
+   const scoped=yesterday||period||/\btoday\b/i.test(q);
+   const row=recent(scoped?entries.filter(e=>localDay(e.at)>=start&&localDay(e.at)<=end):entries).find(e=>e.type===kind);
    if(!row)return {text:'There is no '+kinds[kind].label.toLowerCase()+' entry recorded for '+p.name+'.',basis:'Selected child’s log'};
    const value=row.value==null?'':(kind==='sleep'||kind==='breastfeed'?duration(row.value):row.value+' '+kinds[kind].unit)+' · ';
    const detail=row.detail?' Note: '+row.detail+'.':'';
@@ -91,10 +100,12 @@ function memoryNote(history){
   return '';
 }
 
-export function answer(q,p,entries,reminders=[],history=[]){
+export function answer(q,p,entries,reminders=[],history=[],seen){
  const urgent=/can.?t breathe|cannot breathe|not breathing|turning blue|unresponsive|unconscious|seizure|suicid|kill myself|hurt (?:myself|my baby)/i.test(q);
  const info=profileInfo(p);
- entries=entries.filter(row=>!row.archived);
+ const visible=row=>!row.archived&&(row.profile==null||row.profile===p.id);
+ entries=entries.filter(visible);
+ reminders=reminders.filter(visible);
  if(urgent)return {text:'If someone may be in immediate danger, call Triple Zero (000) now. Ask someone nearby to stay with you while you get help.',url:emergency,sourceName:sourceNames[emergency]};
  if(/\b(?:what can you do|how do i use lifelog|help using lifelog)\b/i.test(q))return {
    text:'Ask for the latest weight, today’s feed total, the next appointment, a visit brief or an Australian parenting resource.',
@@ -108,6 +119,16 @@ export function answer(q,p,entries,reminders=[],history=[]){
  const note=memoryNote(history);
  const topic=classify(q);
  const healthDecision=/\b(?:should|safe|normal|dangerous|enough|diagnos\w*|dosage|dose|sick|fever)\b/i.test(q);
+ if(!healthDecision&&/\b(?:handoff|handover|since my shift|since (?:i|we) last checked)\b/i.test(q)){
+   const changes=handoffUpdates(entries,seen);
+   const range=seen?'since '+dateLabel(seen)+' at '+clock(seen):'in the last 8 hours';
+   const latest=changes.slice(0,4).map(row=>kinds[row.type].title+' · '+clock(row.at)).join(', ');
+   return {text:p.name+' has '+changes.length+' care updates '+range+'.'+(latest?' '+latest:''),basis:'Care handoff · event times',matchedRecords:changes.length,recordIds:changes.slice(0,4).map(row=>row.id)};
+ }
+ const bottle=/^(?:log|record|add) (?:a )?(?:bottle(?: feed)?(?: of)? )?(\d{1,4}(?:\.\d+)?)\s*ml(?: bottle(?: feed)?)?[.!]?$/i.exec(q.trim());
+ if(bottle&&Number(bottle[1])>0&&Number(bottle[1])<=kinds.feed.max&&p.kind!=='pregnancy'){
+   return {text:'Bottle for '+p.name+' · '+Number(bottle[1])+' mL. Nothing has been saved.',basis:'Draft from your message',draft:{kind:'entry',type:'feed',value:Number(bottle[1])}};
+ }
  const recorded=/\b(?:log(?:s|ged|book)?|record(?:s|ed)?|summary|summarise|summarize|how many|how much did|when (?:was|did)|next (?:appointment|reminder|vaccination|task)|upcoming (?:appointment|reminder|vaccination|task)|latest|last (?:feed|bottle|nap|sleep|weight|height|nappy|diaper|medication|medicine|symptom|milestone))\b/i.test(q);
  if(!healthDecision&&(topic==='logs'||recorded)){
    const res=answerFromLog(q,p,entries,reminders);

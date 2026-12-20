@@ -1,9 +1,56 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, Clock3, Cloud, CloudRain, Droplets, Laptop, Milk, MoonStar, Smartphone, Sun, Tablet } from 'lucide-react';
+import { ArrowUp, ArrowDown, Bell, Clock3, Cloud, CloudRain, Droplets, Laptop, Milk, MoonStar, Smartphone, Sun, Tablet } from 'lucide-react';
 import { clock, duration } from './domain.js';
 import { computeWidgetStats, formatElapsed } from './widgetStats.js';
 import { REGIONS, formatTemp, loadLocalePrefs, saveLocalePrefs } from './regionConfig.js';
 import { LANGUAGES } from './i18n.js';
+
+const widgetLabels=['Feed','Sleep','Nappies','Reminder','Weather'];
+
+function WidgetGrid({children,member}){
+  const key='lifelog-widget-layout:'+member;
+  const defaults=widgetLabels.map((_,id)=>({id,show:true}));
+  const [layout,setLayout]=useState(()=>{
+    try{
+      const saved=JSON.parse(localStorage.getItem(key));
+      if(Array.isArray(saved)&&saved.length===defaults.length&&
+        defaults.every(({id})=>saved.some(item=>item.id===id&&typeof item.show==='boolean')))return saved;
+    }catch{}
+    return defaults;
+  });
+  const [failed,setFailed]=useState(false);
+  function update(next){
+    setLayout(next);
+    try{localStorage.setItem(key,JSON.stringify(next));setFailed(false);}catch{setFailed(true);}
+  }
+  function move(index,delta){
+    const next=[...layout];
+    next.splice(index+delta,0,...next.splice(index,1));
+    update(next);
+  }
+  const tiles=React.Children.toArray(children);
+  return <>
+    <details className="widget-choice">
+      <summary>Customise widgets</summary>
+      {layout.map(({id,show},index)=><div key={id}>
+        <label><input type="checkbox" checked={show} onChange={()=>update(layout.map(row=>row.id===id?{id,show:!show}:row))}/>{widgetLabels[id]}</label>
+        <button className="iconbtn" disabled={!index} aria-label={'Move '+widgetLabels[id]+' up'} onClick={()=>move(index,-1)}><ArrowUp size={16}/></button>
+        <button className="iconbtn" disabled={index===layout.length-1} aria-label={'Move '+widgetLabels[id]+' down'} onClick={()=>move(index,1)}><ArrowDown size={16}/></button>
+      </div>)}
+      <button className="link" onClick={()=>update(defaults)}>Restore default widgets</button>
+      {failed&&<p role="status">Changes apply until this panel closes.</p>}
+    </details>
+    <div className="live-widgets-grid">{layout.filter(row=>row.show).map(row=>tiles[row.id])}</div>
+  </>;
+}
+
+export function WidgetDrawer(props) {
+  const [open,setOpen]=useState(false);
+  return <details className="widget-drawer" onToggle={event=>setOpen(event.currentTarget.open)}>
+    <summary>Live widgets &amp; local time</summary>
+    {open&&<LiveWidgetsStrip {...props}/>}
+  </details>;
+}
 
 export function LiveWidgetsStrip({ p, entries, reminders, state, add, repeat, go, canEdit, compact = false, locale, setLocale }) {
   const [now, setNow] = useState(() => Date.now());
@@ -28,9 +75,6 @@ export function LiveWidgetsStrip({ p, entries, reminders, state, add, repeat, go
     } catch {}
     finally { setWBusy(false); }
   }
-  useEffect(() => {
-    fetchQuickWeather();
-  }, [city]);
   const CondIcon = weather?.code >= 51 ? CloudRain : weather?.code >= 2 ? Cloud : Sun;
 
   const stats = computeWidgetStats(p, entries, reminders, state, now);
@@ -43,7 +87,7 @@ export function LiveWidgetsStrip({ p, entries, reminders, state, add, repeat, go
         <strong><Clock3 size={14} aria-hidden="true" /> Live Care Widgets</strong>
         <small>{p.name} · Auto-updating</small>
       </div>
-      <div className="live-widgets-grid">
+      <WidgetGrid member={state.me.id} key={state.me.id}>
         <button
           type="button"
           className="lw-tile lw-mint"
@@ -98,7 +142,7 @@ export function LiveWidgetsStrip({ p, entries, reminders, state, add, repeat, go
           <strong className="local-time-readout">{liveClock}</strong>
           <small>{wBusy ? 'Checking weather…' : (weather ? `${formatTemp(weather.temp, reg.code)} · ${weather.condition}` : 'Tap for local weather')}</small>
         </button>
-      </div>
+      </WidgetGrid>
       {!compact && setLocale && (
         <div className="wrap" role="region" aria-label="Local time and weather" style={{ marginTop: 10, justifyContent: 'flex-end', alignItems: 'center' }}>
           <select aria-label="Country or region" value={reg.code} onChange={e => {
@@ -145,7 +189,7 @@ export function LiveWidgetShowcase({ p, entries, reminders, state }) {
       badge: 'iPadOS 27 Medium',
       line1: `${p.name} · ${stats.info.stage}`,
       line2: stats.nextAnyRem ? `Next: ${stats.nextAnyRem.title} (${clock(stats.nextAnyRem.due)})` : 'All reminders complete',
-      line3: `Last feed ${stats.lastFeed?.value ? stats.lastFeed.value + ' mL' : '—'} at ${stats.lastFeed ? clock(stats.lastFeed.at) : '—'}`,
+      line3: `Last feed ${stats.lastFeed?.value ? stats.lastFeed.value + (stats.lastFeed.type==='feed'?' mL':' min') : '—'} at ${stats.lastFeed ? clock(stats.lastFeed.at) : '—'}`,
     },
     {
       name: 'Android Material Glance',
@@ -192,7 +236,6 @@ export function LiveWidgetShowcase({ p, entries, reminders, state }) {
 
 export function LiveNotch({ p, entries, reminders, state, go, compact = false }) {
   const [now, setNow] = useState(() => Date.now());
-  const [weather, setWeather] = useState(null);
   const loc = loadLocalePrefs();
   const reg = REGIONS[loc.country] || REGIONS.AU;
   const city = loc.city || reg.defaultCity;
@@ -202,15 +245,6 @@ export function LiveNotch({ p, entries, reminders, state, go, compact = false })
     return () => clearInterval(id);
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    fetch('/api/weather?' + new URLSearchParams({ city }), { cache: 'no-store' })
-      .then(r => (r.ok ? r.json() : null))
-      .then(data => { if (active && data) setWeather(data); })
-      .catch(() => {});
-    return () => { active = false; };
-  }, [city]);
-
   if (!p) return null;
   const zone = reg.cities.find(c => c.name === city)?.timezone || 'Australia/Melbourne';
   const shortTime = new Intl.DateTimeFormat(reg.locale, { timeZone: zone, hour: 'numeric', minute: '2-digit', hour12: true }).format(now);
@@ -218,7 +252,6 @@ export function LiveNotch({ p, entries, reminders, state, go, compact = false })
   const feedUntilMs = stats.nextFeedRem ? Date.parse(stats.nextFeedRem.due) - now : null;
   const remDue = stats.nextAnyRem && Date.parse(stats.nextAnyRem.due) <= now;
   const CareIcon = stats.activeSleep ? MoonStar : (remDue ? Bell : Milk);
-  const WeatherIcon = weather?.code >= 51 ? CloudRain : weather?.code >= 2 ? Cloud : Sun;
   const primary = stats.activeSleep
     ? `Sleep ${formatElapsed(now - Date.parse(stats.activeSleep.at))}`
     : (stats.feedElapsedMs != null
@@ -243,12 +276,6 @@ export function LiveNotch({ p, entries, reminders, state, go, compact = false })
       <span className="notch-primary">{primary}</span>
       {!compact && <span className="notch-sep" aria-hidden="true">·</span>}
       {!compact && <span className="notch-secondary">{secondary}</span>}
-      {!compact && (
-        <span className="notch-weather" aria-hidden="true">
-          <WeatherIcon size={13} />
-          {weather ? formatTemp(weather.temp, reg.code) : reg.currency}
-        </span>
-      )}
     </button>
   );
 }

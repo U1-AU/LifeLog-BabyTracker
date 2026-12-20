@@ -21,8 +21,9 @@ export const navigation = [
     pages: [
       {id:'Feeding lab', icon:Milk, description:'Scan labels and review feeding records.', mood:'clay'},
       {id:'Sleep tracker', title:'Sleep Studio', icon:Clock3, description:'Time naps and see the week’s logged sleep.', mood:'night'},
-      {id:'Sleep sounds', icon:MoonStar, description:'White noise, gentle rain and a lullaby with a sleep timer.', mood:'night'},
+      {id:'Sleep sounds', railParent:'Sleep tracker', icon:MoonStar, description:'White noise, gentle rain and a lullaby with a sleep timer.', mood:'night'},
       {id:'Pregnancy studio', title:'Pregnancy Studio', icon:Orbit, description:'Explore development and keep a pregnancy journal.', action:'entry', mood:'clay'},
+      {id:'Storybooks', railParent:'Sleep tracker', icon:BookOpen, description:'Read together or listen to a story.', mood:'night'},
       {id:'Baby catalogue', icon:ShoppingBag, description:'Compare prices across Australian stores.', mood:'market'},
     ],
   },

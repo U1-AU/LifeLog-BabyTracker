@@ -26,6 +26,7 @@ import './workspace-refresh.css';
 import './studio-workspaces.css';
 import './lifelog-reframe.css';
 import './astra-ui.css';
+import './family.css';
 import AssistantDock from './AssistantDock.jsx';
 import {linkLocalAccount,loadAccountPlan} from './accountPlans.js';
 import {loadLocalePrefs} from './regionConfig.js';
@@ -91,6 +92,10 @@ function MobileTabs({page,go,openMenu,openLog,canEdit,inactive}) {
 }
 function PageHeader({route,tick,canEdit,onAdd}){
   const {title,id,description,action,section,mood}=route;
+  if(id==='Overview')return <header className="day-heading">
+    <h1>Today</h1><span>{stamp(tick,{weekday:'long',day:'numeric',month:'long'})}</span>
+    {canEdit&&<button className="primary" onClick={onAdd}><Plus size={17}/>Add entry</button>}
+  </header>;
   return <div className="pagehead" data-mood={mood}>
     <PageAtmosphere/>
     <div className="pagehead-copy">
@@ -182,7 +187,7 @@ function App(){
    <button ref={menuButton} className="mobilemenu iconbtn" aria-label="Open menu" aria-controls="workspace-navigation" aria-expanded={drawer} onClick={()=>setDrawer(true)}><Menu size={21}/></button>
    <div className="mobile-brand"><BrandMark/><strong>LifeLog</strong></div>
    <div className="workspace-location" aria-hidden="true">{route.section}<ChevronRight size={13}/><b>{route.title||route.id}</b></div>
-   <LiveNotch p={p} entries={entries} reminders={reminders} state={state} go={go}/>
+   {page!=='Overview'&&p.kind!=='pregnancy'&&<LiveNotch p={p} entries={entries} reminders={reminders} state={state} go={go}/>}
    <button className="workspace-search" type="button" aria-label="Find a screen" onClick={()=>setModal({kind:'search'})}>
      <Search size={17}/><span>Find a screen</span>
    </button>
@@ -199,7 +204,7 @@ function App(){
  {page==='Growth & profile'&&<StageRibbon stage={info.stage}/>}
  {page==='Overview'?<Dashboard {...props}/>:<Pages key={p.id+page} {...props} page={page}/>}
  <footer><span><LockKeyhole size={12}/> Private family workspace</span><span>LifeLog · Australia</span></footer></main></div>
- <AssistantDock key={p.id} {...{p,entries,reminders,page,go,openEntry}}/>
+ <AssistantDock key={p.id} {...{p,entries,reminders,page,go,openEntry,state,setModal,canEdit}}/>
  <MobileTabs page={page} go={go} inactive={mobile&&drawer} canEdit={canEdit} openLog={()=>setModal({kind:'logpicker'})} openMenu={()=>setDrawer(true)}/>
  {modal?.kind==='search'&&<Modal title="Find a screen" close={()=>setModal(null)}>
    <WorkspaceDirectory go={go} includePreviews={!simDevice} focusSearch/>

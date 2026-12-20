@@ -14,23 +14,17 @@ const marks={
 const identities=['aurora','moonrise','tideline','nursery'];
 
 export function BrandMark({palette}) {
-  return <span className="lifelog-mark lifelog-brand-animated" data-logo={palette} aria-hidden="true">
-    <svg viewBox="0 0 40 40" width="38" height="38" fill="none" className="lifelog-logo-svg">
-      <defs>
-        <linearGradient id="llCustomBg" x1="2" y1="2" x2="38" y2="38" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#1e1145"/>
-          <stop offset="52%" stopColor="#5b21b6"/>
-          <stop offset="100%" stopColor="#0284c7"/>
-        </linearGradient>
-        <linearGradient id="llArcGrad" x1="10" y1="10" x2="30" y2="30" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#5eead4"/>
-          <stop offset="100%" stopColor="#fde68a"/>
-        </linearGradient>
-      </defs>
-      <rect x="2" y="2" width="36" height="36" rx="13" fill="url(#llCustomBg)"/>
-      <path d="M13 11.5v14.2c0 1.4 1.1 2.5 2.5 2.5h10.2" stroke="#ffffff" strokeWidth="3.1" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M21 20.5c3.5-4.5 7.8-6.4 9.2-8.2-1.2 4.6-3.7 8-8.2 9.4-1.3.4-2.1-.2-1-1.2Z" fill="url(#llArcGrad)"/>
-      <circle cx="27.5" cy="11.5" r="2.1" fill="#fde68a" className="ll-orbit-dot"/>
+  const id=React.useId();
+  return <span className="lifelog-mark" data-logo={palette} aria-hidden="true">
+    <svg viewBox="0 0 48 48" width="42" height="42" fill="none">
+      <defs><linearGradient id={id} x2="1" y2="1">
+        <stop stopColor="var(--mark-light,#ac83ff)"/><stop offset="1" stopColor="var(--mark-deep,#5537bf)"/>
+      </linearGradient></defs>
+      <rect x="1" y="1" width="46" height="46" rx="15" fill={`url(#${id})`}/>
+      <path d="M24 39C16 33 8 28 10 21Q13 12 24 21Q35 12 38 21C40 28 32 33 24 39Z" stroke="white" strokeWidth="3" strokeLinejoin="round"/>
+      <circle cx="21" cy="11" r="4" fill="white"/>
+      <circle cx="29" cy="13" r="2.6" fill="#baffed"/>
+      <path d="M17 26Q22 34 31 25" stroke="#c2ffef" strokeWidth="2.5" strokeLinecap="round"/>
     </svg>
   </span>;
 }
@@ -49,7 +43,7 @@ const sectionIcons = {
 
 export function ThemeEmoji({kind='daily'}) {
   const spec=sectionIcons[kind]||sectionIcons.daily;
-  const gid='ll-cat-'+(kind||'daily');
+  const gid=React.useId();
   return <span className="theme-emoji theme-emoji-svg" aria-hidden="true">
     {identities.map((identity,index)=><span key={identity} data-symbol={identity}>
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none">

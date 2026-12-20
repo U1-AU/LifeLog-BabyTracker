@@ -173,7 +173,7 @@ export default function StoryLibrary({go}){
             const starred=prefs.favourites.includes(item.id);
             return <li key={item.id}>
               <button type="button" className="story-book" data-cover={item.colour}
-                aria-label={item.title} aria-describedby={'book-info-'+item.id} aria-current={item.id===book.id?'true':undefined} onClick={()=>openBook(item.id)}>
+                aria-current={item.id===book.id?'true':undefined} onClick={()=>openBook(item.id)}>
                 <StoryIllustration book={item} scene={bookInfo.get(item.id).pages[0].scene} thumbnail/>
                 <span><strong>{item.title}{starred&&<Star className="story-shelf-star" size={12} fill="currentColor" aria-label="Favourited"/>}</strong><small>{item.blurb}</small><small id={'book-info-'+item.id}>{item.length} · About {bookInfo.get(item.id).minutes} min{savedPage>0?` · Page ${savedPage+1} of ${total}`:''}</small></span>
               </button>

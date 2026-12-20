@@ -1,3 +1,4 @@
+import {localRecognition,speakLocal,endVoice} from './privateVoice.js';
 import {FamilyAchievements} from './FamilyProgress.jsx';
 import GrowthMeasurements from './GrowthMeasurements.jsx';
 import {palettes} from './useAppearance.js';
@@ -122,25 +123,24 @@ function CalmBreathBubble(){
   </div>;
 }
 
-function Assistant({p,entries,reminders,openEntry,openRem,add,go,canEdit,state}){
+function Assistant({p,entries,reminders,openEntry,openRem,add,go,canEdit,state,setModal}){
   const [chat,setChat]=useState([]),[q,setQ]=useState(''),[listening,setListening]=useState(false),[speakReply,setSpeakReply]=useState(false),[voiceNote,setVoiceNote]=useState(''),end=useRef(),recRef=useRef(null);
   function speakOut(text){
     if(!speakReply||typeof window==='undefined'||!('speechSynthesis' in window))return;
-    try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=0.96;window.speechSynthesis.speak(u);}catch{}
+    if(!speakLocal(text))setVoiceNote('No local English voice available. The answer is shown below.');
   }
   function submit(question){
     if(!question.trim())return;
-    const reply=answer(question,p,entries,reminders,chat);
+    const reply=answer(question,p,entries,reminders,chat,state.handoffSeen?.[p.id]);
     setChat(previous=>[...previous,{q:question,...reply}].slice(-20));
     setQ('');
     speakOut(reply.text);
   }
   function toggleVoiceInput(){
     if(listening){try{recRef.current?.stop();}catch{}setListening(false);return;}
-    const SR=typeof window!=='undefined'&&(window.SpeechRecognition||window.webkitSpeechRecognition);
-    if(!SR){setVoiceNote('On-device speech recognition is not supported in this browser — type your question below.');return;}
+    const rec=localRecognition();
+    if(!rec){setVoiceNote('Local dictation is unavailable. Please type your question.');return;}
     setVoiceNote('');
-    const rec=new SR();
     rec.lang=document.documentElement.lang||'en-AU';
     rec.interimResults=false;
     rec.onresult=e=>{const transcript=e.results?.[0]?.[0]?.transcript||'';if(transcript)submit(transcript);setListening(false);};
@@ -150,7 +150,7 @@ function Assistant({p,entries,reminders,openEntry,openRem,add,go,canEdit,state})
     setListening(true);
     try{rec.start();}catch{setListening(false);}
   }
-  useEffect(()=>()=>{try{recRef.current?.stop();window.speechSynthesis?.cancel();}catch{}},[]);
+  useEffect(()=>()=>{endVoice(recRef);},[]);
   useEffect(()=>{if(chat.length)end.current?.scrollIntoView({block:'nearest'});},[chat]);
   return <section className="card stack assistant">
     <div className="market-banner assistant-hero">
@@ -183,6 +183,7 @@ function Assistant({p,entries,reminders,openEntry,openRem,add,go,canEdit,state})
       const reminder=reminders.find(row=>row.id===message.reminderId);
       return <React.Fragment key={i}><p className="question">{message.q}</p>
       <div className="answer"><Sparkles size={15}/><div>{message.basis&&<small className="assistant-basis">{message.basis}</small>}<p>{message.text}</p>
+          {canEdit&&message.draft&&<button className="btn" onClick={()=>setModal(message.draft)}>Review bottle</button>}
         {message.url&&<a href={message.url} target="_blank" rel="noreferrer">{message.sourceName||'Read the Australian source'} ↗</a>}
         {records.length>0&&<div className="assistant-records"><small>{message.matchedRecords>records.length?'Recent records used':'Records used'}</small>{records.map(row=><button className="link" key={row.id} onClick={()=>openEntry(row)}>{kinds[row.type].title} · {dateLabel(row.at)} · {clock(row.at)} <ArrowRight size={14}/></button>)}</div>}
         {reminder&&<button className="link" onClick={()=>openRem(reminder)}>Open {reminder.title} <ArrowRight size={14}/></button>}
@@ -376,6 +377,7 @@ const pages={
   'Baby catalogue':Catalogue,
   'Connected devices':Devices,
   'Sleep tracker':SleepTracker,
+  'Storybooks':lazy(()=>import('./StoryLibrary.jsx')),
   'Sleep sounds':SleepSounds,
   'Health visits':HealthVisits,
 };

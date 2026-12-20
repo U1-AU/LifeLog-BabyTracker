@@ -1,3 +1,4 @@
+import {localRecognition,speakLocal,endVoice} from '../../privateVoice.js';
 import AssistantIdeas from '../../AssistantIdeas.jsx';
 import ConcernSupport from '../../ConcernSupport.jsx';
 import React, { useEffect, useRef, useState } from 'react';
@@ -6,29 +7,29 @@ import { clock, kinds } from '../../domain.js';
 import { BrandMark } from '../../Identity.jsx';
 import { answer } from '../../assistant.js';
 
-export default function MobileAssistant({ p, entries, reminders, openEntry, openRem, add, go, canEdit, state }) {
+export default function MobileAssistant({ p, entries, reminders, openEntry, openRem, add, go, canEdit, state, setModal }) {
   const [chat, setChat] = useState([]);
   const [q, setQ] = useState('');
   const [listening, setListening] = useState(false);
   const [speakReply, setSpeakReply] = useState(false);
   const end = useRef(null);
+  const [voiceNote,setVoiceNote]=useState('');
+  useEffect(()=>()=>endVoice(recRef),[p.id]);
   const recRef = useRef(null);
 
   function submit(question) {
     if (!question.trim()) return;
-    const reply = answer(question, p, entries, reminders, chat);
+    const reply = answer(question, p, entries, reminders, chat,state.handoffSeen?.[p.id]);
     setChat((prev) => [...prev, { q: question, ...reply }].slice(-20));
     setQ('');
-    if (speakReply && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(reply.text); u.rate = 0.96; window.speechSynthesis.speak(u); } catch {}
-    }
+    if(speakReply&&!speakLocal(reply.text))setVoiceNote('No local English voice available. The answer is shown below.');
   }
 
   function toggleVoice() {
     if (listening) { try { recRef.current?.stop(); } catch {} setListening(false); return; }
-    const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
-    if (!SR) return;
-    const rec = new SR();
+    const rec=localRecognition();
+    if(!rec){setVoiceNote('Local dictation is unavailable. Please type your question.');return;}
+    setVoiceNote('');
     rec.lang = document.documentElement.lang || 'en-AU';
     rec.interimResults = false;
     rec.onresult = (e) => { const t = e.results?.[0]?.[0]?.transcript || ''; if (t) submit(t); setListening(false); };
@@ -80,6 +81,7 @@ export default function MobileAssistant({ p, entries, reminders, openEntry, open
               <div className="m-a-bubble">
                 {message.basis && <small><Sparkles size={12} aria-hidden="true" /> {message.basis}</small>}
                 <p>{message.text}</p>
+          {canEdit&&message.draft&&<button className="btn" onClick={()=>setModal(message.draft)}>Review bottle</button>}
                 {message.url && (
                   <a href={message.url} target="_blank" rel="noreferrer">
                     {message.sourceName || 'Read Australian guidance'} ↗
@@ -126,7 +128,8 @@ export default function MobileAssistant({ p, entries, reminders, openEntry, open
         </button>
       </div>
 
-      <form className="m-ask-bar" onSubmit={(e) => { e.preventDefault(); submit(q); }}>
+      {voiceNote&&<p role="status" className="contextline">{voiceNote}</p>}
+        <form className="m-ask-bar" onSubmit={(e) => { e.preventDefault(); submit(q); }}>
         <input
           aria-label="Assistant question"
           value={q}

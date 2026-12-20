@@ -62,6 +62,11 @@ export default function LiveRetail({csrf}) {
   const comparisonPanel=useRef(null);
   const compared=picks.map(id=>retailProducts.find(product=>product.id===id));
   const [query,setQuery] = useState('');
+  const [basket,setBasket]=useState({});
+  const list=retailProducts.filter(product=>basket[product.id]);
+  function quantity(id,n){
+    setBasket(previous=>({...previous,[id]:Math.max(0,Math.min(99,n))}));
+  }
   const [saleOnly,setSaleOnly] = useState(false);
   const [category,setCategory] = useState('All');
   const [storeType,setStoreType] = useState('All');
@@ -95,7 +100,7 @@ export default function LiveRetail({csrf}) {
   }
   const anyBusy = Object.values(items).some(item=>item.busy);
   const categories = allCategories;
-  const fresh=row=>Number.isFinite(Date.parse(row.checkedAt))&&now-Date.parse(row.checkedAt)<offerAge;
+  const fresh=row=>Date.parse(row.checkedAt)<=now&&now-Date.parse(row.checkedAt)<offerAge;
   const onSale = row => fresh(row)&&row.offer?.available === true && row.offer.referencePrice > row.offer.price;
   const needle = query.trim().toLowerCase();
   function togglePick(id){
@@ -224,6 +229,29 @@ export default function LiveRetail({csrf}) {
         </button>}
       </div>
     </div>
+    {!!list.length&&<section className="card stack" aria-label="Shopping list">
+      <div className="spread"><h3>Shopping list</h3>
+        <button className="btn" disabled={anyBusy} onClick={()=>list.forEach(check)}>Check list prices</button>
+      </div>
+      {list.map(product=><div className="basket-row" key={product.id}>
+        <span>{product.name} · {product.detail}</span>
+        <button className="iconbtn" aria-label={'Decrease '+product.name} onClick={()=>quantity(product.id,basket[product.id]-1)}>−</button>
+        <b>{basket[product.id]}</b>
+        <button className="iconbtn" aria-label={'Increase '+product.name} disabled={basket[product.id]>=99} onClick={()=>quantity(product.id,basket[product.id]+1)}>+</button>
+      </div>)}
+      <p className="contextline">Current in-stock prices only. Totals exclude delivery. This list clears when you leave the catalogue.</p>
+      {Object.entries(stores).flatMap(([id,store])=>{
+        const prices=list.map(product=>{
+          const row=items[product.id]?.rows?.find(r=>r.store===id&&fresh(r)&&r.offer?.available===true&&Number.isFinite(r.offer.price));
+          return row?Math.round(row.offer.price*100)*basket[product.id]:null;
+        }).filter(value=>value!==null);
+        if(!prices.length)return [];
+        return [{id,store,count:prices.length,total:prices.reduce((sum,n)=>sum+n,0)}];
+      }).sort((a,b)=>b.count-a.count||a.total-b.total).map(({id,store,count,total})=>
+        <div className="spread" key={id}><strong>{store.name}</strong>
+          <span>{count===list.length?currency.format(total/100):count+' of '+list.length+' prices verified'}</span>
+        </div>)}
+    </section>}
     <ProductComparison products={compared} items={items} fresh={fresh} onCheck={check} onRemove={togglePick} panelRef={comparisonPanel}/>
     <div className="spread catalogue-results"><h3>{saleOnly?'Verified sales':'Live SKU price checks'}</h3><span role="status">{anyBusy?'Checking retailers…':visible.length+' '+(visible.length===1?'product':'products')}</span></div>
     {!visible.length&&<p className="card contextline">{anyBusy?'Checking retailer prices…':failed?'Some retailer checks failed. Try checking prices again.':saleOnly&&hasChecked?'No in-stock retailer markdowns could be verified for these products.':directoryMatches.length?'Browse matched Chemist Warehouse, Woolworths & Coles items below for this category.':'No matching live products.'}</p>}
@@ -242,6 +270,9 @@ export default function LiveRetail({csrf}) {
           </div>
           <div className="product-title"><h4>{product.name}</h4><p>{product.detail}</p></div>
           <div className="catalogue-product-actions">
+            <button className="btn" aria-pressed={!!basket[product.id]} onClick={()=>quantity(product.id,basket[product.id]?0:1)}>
+              <ShoppingBag size={15}/>{basket[product.id]?'Remove from list':'Add to list'}
+            </button>
             <button className="btn" aria-label={'Check live prices for '+product.name} disabled={data?.busy} onClick={()=>check(product)}><RefreshCw className={data?.busy?'rotating':''} size={15}/>{data?.busy?'Checking stores…':data?.rows?'Refresh prices':'Check live prices'}</button>
             <button className="btn" type="button" aria-pressed={picks.includes(product.id)} aria-label={'Compare '+product.name}
               disabled={picks.length===3&&!picks.includes(product.id)} onClick={()=>togglePick(product.id)}>

@@ -1,27 +1,29 @@
+import CareWeek from '../../CareWeek.jsx';
 import CareHandoff from '../../CareHandoff.jsx';
 import React from 'react';
 import { Activity, Baby, Bell, ChevronRight, Droplets, Milk, MoonStar, NotebookPen, Orbit, Sparkles } from 'lucide-react';
 import { clock, dateLabel, duration, kinds, localDay, profileInfo, shiftDay, sleepMinutesOnDay } from '../../domain.js';
 import { Avatar } from '../../ui.jsx';
 import { CareHeroArt, GrowthRings } from '../../Identity.jsx';
-import { LiveWidgetsStrip } from '../../LiveWidgets.jsx';
+import { WidgetDrawer } from '../../LiveWidgets.jsx';
 
-export default function MobileHome({ p, entries, reminders, day, tick, add, canEdit, go, openEntry, openRem, setModal, state, refresh, toast, mutate }) {
+export default function MobileHome({ p, entries, reminders, day, setDay, tick, add, canEdit, go, openEntry, openRem, setModal, state, refresh, toast, mutate }) {
   const info = profileInfo(p);
   const firstName = p.name.split(' ')[0];
   const prenatal = p.kind === 'pregnancy';
   const hour = new Date(tick).getHours();
   const greeting = hour < 12 ? 'Good morning!' : hour < 18 ? 'Good afternoon!' : 'Good evening!';
 
+  const isToday=day===localDay(tick);
   const today = entries.filter((e) => localDay(e.at) === day);
   const todayFeeds = today.filter((e) => e.type === 'feed');
   const todayNappies = today.filter((e) => e.type === 'nappy');
   const sleepMins = entries
     .filter((e) => e.type === 'sleep')
     .reduce((sum, row) => sum + sleepMinutesOnDay(row, day), 0);
-  const sleepCount = today.filter((e) => e.type === 'sleep').length;
+  const sleepCount = entries.filter(e=>sleepMinutesOnDay(e,day)>0).length;
 
-  const lastFeed = entries.find((e) => e.type === 'feed' || e.type === 'breastfeed');
+  const lastFeed = (isToday?entries:today).find((e) => e.type === 'feed' || e.type === 'breastfeed');
   const lastBottle = entries.find((e) => e.type === 'feed');
   const latestWeight = entries.find((e) => e.type === 'weight');
   const nextRem = reminders.find((r) => !r.done);
@@ -108,42 +110,48 @@ export default function MobileHome({ p, entries, reminders, day, tick, add, canE
         <div className="m-next-copy">
           <small>{nextRem ? nextRem.title : 'Care reminders'}</small>
           <strong>{remCountdown}</strong>
-          <span>{nextRem ? `${localDay(nextRem.due) === day ? 'Today' : dateLabel(nextRem.due)}, ${clock(nextRem.due)}` : 'Tap to add a reminder'}</span>
+          <span>{nextRem ? `${localDay(nextRem.due) === localDay(tick) ? 'Today' : dateLabel(nextRem.due)}, ${clock(nextRem.due)}` : 'Tap to add a reminder'}</span>
         </div>
         <ChevronRight size={16} aria-hidden="true" />
       </button>
 
+      {!prenatal&&<section className="card" aria-label="Day at a glance">
+        <div className="spread"><h2>{isToday?'Today':dateLabel(day)}</h2>
+          {!isToday&&<button className="link" onClick={()=>setDay(localDay(tick))}>Return to today</button>}
+        </div>
+        <CareWeek {...{day,setDay,tick,entries}}/>
+      </section>}
       {!prenatal && (
         <div className="m-stat-pair">
           <button
             type="button"
             className="m-mini-card metric-feed"
-            onClick={() => (lastFeed ? openEntry(lastFeed) : add('feed'))}
+            onClick={() => (lastFeed ? openEntry(lastFeed) : canEdit&&isToday?add('feed'):go('Daily log'))}
           >
             <div className="m-mini-head">
               <span className="m-tile-ic mint m-tile-sm" aria-hidden="true"><Milk size={14} /></span>
               <small>Last feed</small>
             </div>
             <strong>{lastFeed?.value ? `${lastFeed.value} ${kinds[lastFeed.type].unit}` : `${todayFeeds.length} feeds`}</strong>
-            <span>{todayFeeds.length ? `${Math.round(todayFeeds.reduce((s, e) => s + (e.value || 0), 0))} mL today · ` : ''}{lastFeed ? clock(lastFeed.at) : 'Tap to log'}</span>
+            <span>{todayFeeds.length ? `${Math.round(todayFeeds.reduce((s, e) => s + (e.value || 0), 0))} mL · ` : ''}{lastFeed ? clock(lastFeed.at) : 'No feed logged'}</span>
           </button>
 
           <button
             type="button"
             className="m-mini-card"
-            onClick={() => (canEdit ? add('nappy') : go('Daily log'))}
+            onClick={() => (canEdit&&isToday ? add('nappy') : go('Daily log'))}
           >
             <div className="m-mini-head">
               <span className="m-tile-ic blue m-tile-sm" aria-hidden="true"><Droplets size={14} /></span>
-              <small>Wet nappies</small>
+              <small>Nappy changes</small>
             </div>
-            <strong>{todayNappies.length} today</strong>
+            <strong>{todayNappies.length} {isToday?'today':'logged'}</strong>
             <span>Recorded</span>
           </button>
         </div>
       )}
 
-      <button type="button" className="m-sleep-card" onClick={() => go('Sleep tracker')}>
+      {!prenatal&&<button type="button" className="m-sleep-card" onClick={() => go('Sleep tracker')}>
         <div className="m-sleep-copy">
           <div className="m-sleep-head">
             <span className="m-tile-ic violet m-tile-sm" aria-hidden="true"><MoonStar size={14} /></span>
@@ -160,10 +168,10 @@ export default function MobileHome({ p, entries, reminders, day, tick, add, canE
             />
           ))}
         </div>
-      </button>
+      </button>}
 
       {!prenatal&&<CareHandoff key={p.id} {...{p,state,entries,reminders,openEntry,openRem,go,tick,refresh,toast,mutate,canEdit}}/>}
-      <LiveWidgetsStrip compact p={p} entries={entries} reminders={reminders} state={state} add={add} repeat={repeatBottle} go={go} canEdit={canEdit}/>
+      {!prenatal&&<WidgetDrawer compact p={p} entries={entries} reminders={reminders} state={state} add={add} repeat={repeatBottle} go={go} canEdit={canEdit}/>}
 
       <button
         type="button"
