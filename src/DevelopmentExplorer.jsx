@@ -45,6 +45,7 @@ class ModelBoundary extends React.Component {
 
 function WeekModel({week}){
   return week<3?<div className="early modelcanvas">Pregnancy dating starts before conception. The illustrations begin at week 3.</div>:
+    week<12?<div className="fetal-stage early-study"><FetalPreview week={week} early/></div>:
     <ModelBoundary week={week}><Suspense fallback={<div className="early modelcanvas">Loading development model…</div>}><Model week={week}/></Suspense></ModelBoundary>;
 }
 

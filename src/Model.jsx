@@ -1,52 +1,10 @@
 import React,{useEffect,useRef,useState} from 'react';
 import * as T from 'three';
-import {buildModel,disposeModel,stageAssetPath} from './fetalModel.js';
+import {buildModel,disposeModel} from './fetalModel.js';
 import FetalPreview from './FetalPreview.jsx';
 
 const defaultView={angle:0.06,tilt:0.02,zoom:1,spin:false};
 const adjustments=[['Rotate left',-.24,0],['Rotate right',.24,0],['Zoom in',0,.14],['Zoom out',0,-.14]];
-
-function extractDepthHeightfield(image,size=72) {
-  try {
-    const canvas=document.createElement('canvas');
-    canvas.width=size;
-    canvas.height=size;
-    const ctx=canvas.getContext('2d',{willReadFrequently:true});
-    if(!ctx)return null;
-    ctx.drawImage(image,0,0,size,size);
-    const {data}=ctx.getImageData(0,0,size,size);
-    let heights=new Float32Array(size*size);
-    for(let i=0;i<size*size;i++){
-      const r=data[i*4]/255,g=data[i*4+1]/255,b=data[i*4+2]/255;
-      // Weight warmer highlights higher than the dark plum backdrop (#261428)
-      const lum=0.42*r+0.36*g+0.22*b;
-      const warm=Math.max(0,r-b)*0.35;
-      const h=Math.max(0,Math.min(1,(lum+warm-0.14)/0.72));
-      heights[i]=h;
-    }
-    // Smooth 2 box-blur passes for silky anatomical displacement
-    const next=new Float32Array(size*size);
-    for(let pass=0;pass<2;pass++){
-      for(let y=0;y<size;y++){
-        for(let x=0;x<size;x++){
-          let sum=0,cnt=0;
-          for(let dy=-1;dy<=1;dy++){
-            const yy=y+dy;if(yy<0||yy>=size)continue;
-            for(let dx=-1;dx<=1;dx++){
-              const xx=x+dx;if(xx<0||xx>=size)continue;
-              sum+=heights[yy*size+xx];cnt++;
-            }
-          }
-          next[y*size+x]=sum/cnt;
-        }
-      }
-      heights.set(next);
-    }
-    return heights;
-  } catch {
-    return null;
-  }
-}
 
 export default function Model({week}) {
   const host=useRef(null);
@@ -91,59 +49,32 @@ export default function Model({week}) {
     const orbit=new T.Group();
     scene.add(orbit);
 
-    const loader=new T.TextureLoader();
-    const textureCache=new Map();
-    let disposed=false;
-    let view={...defaultView},model=null,renderedWeek=null,renderedAsset='',raf=0,drag=null,last=0,changed=null;
-    let lost=false,ready=false,width=0,height=0,spinPhase=0;
+    let view={...defaultView},model=null,renderedWeek=null,raf=0,drag=null,last=0,changed=null;
+    let lost=false,ready=false,width=0,height=0;
 
-    function getStageEntry(assetUrl){
-      if(textureCache.has(assetUrl))return textureCache.get(assetUrl);
-      const entry={texture:null,depthData:null,depthSize:72,loaded:false};
-      textureCache.set(assetUrl,entry);
-      loader.load(assetUrl,tex=>{
-        if(disposed){tex.dispose();return;}
-        tex.colorSpace=T.SRGBColorSpace;
-        tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy()||1);
-        entry.texture=tex;
-        entry.depthData=extractDepthHeightfield(tex.image,entry.depthSize);
-        entry.loaded=true;
-        if(renderedAsset===assetUrl){
-          renderedWeek=null;
-          draw();
-        }
-      },undefined,()=>{});
-      return entry;
-    }
-
+    let visible=true;
+    const still=()=>motion.matches||document.documentElement.dataset.motion==='off';
+    const pointers=new Map();
     function draw(){
-      if(!raf&&!lost&&!document.hidden)raf=requestAnimationFrame(render);
+      if(visible&&!raf&&!lost&&!document.hidden)raf=requestAnimationFrame(render);
     }
     function render(time){
       raf=0;
       if(lost)return;
       try {
         const targetWeek=requestedWeek.current;
-        const assetUrl=stageAssetPath(targetWeek);
-        const stageAsset=getStageEntry(assetUrl);
         if(renderedWeek!==targetWeek){
-          const next=buildModel(targetWeek,{
-            texture:stageAsset.texture,
-            depthData:stageAsset.depthData,
-            depthSize:stageAsset.depthSize,
-          });
+          const next=buildModel(targetWeek);
           if(model){orbit.remove(model);disposeModel(model);}
           model=next;
           orbit.add(model);
           renderedWeek=targetWeek;
-          renderedAsset=assetUrl;
+
           changed=time;
         }
         if(view.spin&&!drag&&last){
           const dt=Math.min(time-last,40);
-          spinPhase+=dt*0.0011;
-          view.angle=Math.sin(spinPhase)*0.42;
-          view.tilt=Math.cos(spinPhase*0.7)*0.10;
+          view.angle+=dt*.00032;
         }
         last=time;
         const nextWidth=el.clientWidth,nextHeight=el.clientHeight;
@@ -153,14 +84,14 @@ export default function Model({week}) {
           height=nextHeight;
           renderer.setSize(width,height,false);
           camera.aspect=width/height;
-          camera.position.set(0,0,2.78/Math.min(1,camera.aspect/.85));
+          camera.position.set(0,0,2.74/Math.min(1,camera.aspect/.88));
           camera.lookAt(0,0,0);
           camera.updateProjectionMatrix();
         }
-        const reveal=motion.matches?1:Math.min(1,(time-changed)/220);
-        const breath=motion.matches?0:Math.sin(time*0.0014);
-        const sway=motion.matches?0:Math.sin(time*0.00085)*0.035;
-        const yaw=T.MathUtils.clamp(view.angle+sway,-0.56,0.56);
+        const reveal=still()?1:Math.min(1,(time-changed)/220);
+        const breath=still()?0:Math.sin(time*0.0014);
+        const sway=still()?0:Math.sin(time*0.00085)*0.035;
+        const yaw=view.angle+sway;
         const pitch=T.MathUtils.clamp(view.tilt+breath*0.015,-0.36,0.36);
         orbit.rotation.set(pitch,yaw,0);
         orbit.position.y=breath*0.016;
@@ -169,7 +100,7 @@ export default function Model({week}) {
         renderer.render(scene,camera);
         if(canvas.dataset.week!==String(renderedWeek))canvas.dataset.week=renderedWeek;
         if(!ready){ready=true;setStatus('ready');}
-        if(view.spin||reveal<1||!motion.matches)draw();
+        if(view.spin||reveal<1||!still())draw();
       } catch {
         unavailable();
       }
@@ -196,17 +127,29 @@ export default function Model({week}) {
     }
     function down(event){
       if(event.button!==0)return;
-      drag={x:event.clientX,y:event.clientY,id:event.pointerId};
+      view.spin=false;
+      setSpinning(false);
+      pointers.set(event.pointerId,event);
+      drag=event;
       el.setPointerCapture(event.pointerId);
     }
+    function distance(){
+      const [a,b]=pointers.values();
+      return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+    }
     function move(event){
-      if(drag?.id!==event.pointerId)return;
-      view.angle=T.MathUtils.clamp(view.angle+(event.clientX-drag.x)*.008,-0.56,0.56);
-      if(event.pointerType==='mouse')view.tilt=T.MathUtils.clamp(view.tilt+(event.clientY-drag.y)*.006,-0.36,0.36);
-      drag={x:event.clientX,y:event.clientY,id:event.pointerId};
+      if(!pointers.has(event.pointerId))return;
+      const before=pointers.size===2?distance():0;
+      const prev=pointers.get(event.pointerId);
+      pointers.set(event.pointerId,event);
+      if(before>0)view.zoom=T.MathUtils.clamp(view.zoom*distance()/before,.68,1.65);
+      else {
+        view.angle+=(event.clientX-prev.clientX)*.009;
+        view.tilt=T.MathUtils.clamp(view.tilt+(event.clientY-prev.clientY)*.006,-.36,.36);
+      }
       draw();
     }
-    function up(){drag=null;}
+    function up(event){pointers.delete(event.pointerId);if(!pointers.size)drag=null;}
 
     viewport.current={
       draw,
@@ -214,7 +157,7 @@ export default function Model({week}) {
         if(reset)view={...defaultView};
         else if(spin)view.spin=!view.spin;
         else {
-          view.angle=T.MathUtils.clamp(view.angle+angle,-0.56,0.56);
+          view.angle=view.angle+angle;
           view.zoom=T.MathUtils.clamp(view.zoom+zoom,.68,1.34);
         }
         setSpinning(view.spin);
@@ -222,6 +165,14 @@ export default function Model({week}) {
         draw();
       },
     };
+    const visibility=new IntersectionObserver(([entry])=>{
+      visible=entry.isIntersecting;
+      if(visible)draw();
+    });
+    visibility.observe(el);
+    const preference=new MutationObserver(draw);
+    preference.observe(document.documentElement,{attributes:true,attributeFilter:['data-motion']});
+    motion.addEventListener('change',draw);
     const observer=new ResizeObserver(draw);
     observer.observe(el);
     el.addEventListener('pointerdown',down);
@@ -233,7 +184,9 @@ export default function Model({week}) {
     draw();
 
     return ()=>{
-      disposed=true;
+      visibility.disconnect();
+      preference.disconnect();
+      motion.removeEventListener('change',draw);
       cancelAnimationFrame(raf);
       viewport.current=null;
       observer.disconnect();
@@ -244,8 +197,6 @@ export default function Model({week}) {
       canvas.removeEventListener('webglcontextrestored',onContextRestored);
       document.removeEventListener('visibilitychange',draw);
       if(model)disposeModel(model);
-      for(const entry of textureCache.values())entry.texture?.dispose();
-      textureCache.clear();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();
@@ -269,6 +220,7 @@ export default function Model({week}) {
       {!preview&&status==='loading'&&<p className="fetal-loading" role="status">Loading 3D model…</p>}
     </div>
     {status==='ready'&&<div className="modelcontrols">
+      <small className="model-hint">Illustrative sculpture · Drag to rotate, pinch to zoom</small>
       {adjustments.map(([label,angle,zoom])=><button key={label} className="btn" onClick={()=>adjust({angle,zoom})}>{label}</button>)}
       <button className="btn" aria-pressed={spinning} onClick={()=>adjust({spin:true})}>{spinning?'Pause rotation':'Auto-rotate'}</button>
       <button className="btn" onClick={()=>adjust({reset:true})}>Reset view</button>

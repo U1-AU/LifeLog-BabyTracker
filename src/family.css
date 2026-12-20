@@ -88,3 +88,6 @@
 .basket-row span{overflow-wrap:anywhere}
 .catalogue-product-actions,.week-calendar{flex-wrap:wrap}
 .week-calendar{border-inline-start:4px solid var(--accent);gap:12px}
+.fetal-stage .modelcanvas[data-status=ready]{touch-action:none}
+.early-study{min-height:330px}
+.model-hint{width:100%;text-align:center;color:#fff;padding:8px;font-size:12px}
