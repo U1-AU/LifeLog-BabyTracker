@@ -1,18 +1,19 @@
 {
-  "appId": "au.lifelog.familycare",
-  "appName": "LifeLog",
+  "appId": "com.lifelog.privatefamilycare",
+  "appName": "LifeLog · Private Family Care",
   "webDir": "dist-mobile",
-  "bundledWebRuntime": false,
   "server": {
     "androidScheme": "https",
-    "iosScheme": "capacitor"
+    "iosScheme": "https"
   },
-  "ios": {
-    "contentInset": "automatic",
-    "preferredContentMode": "mobile"
-  },
-  "android": {
-    "backgroundColor": "#191821",
-    "allowMixedContent": false
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#130e26",
+      "showSpinner": false
+    },
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    }
   }
 }
