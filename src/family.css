@@ -91,3 +91,52 @@
 .fetal-stage .modelcanvas[data-status=ready]{touch-action:none}
 .early-study{min-height:330px}
 .model-hint{width:100%;text-align:center;color:#fff;padding:8px;font-size:12px}
+
+/* Shared brand accents for navigation, illustrations and controls. */
+:root,[data-logo=aurora]{--mark-light:#c67aff;--mark-deep:#5735d8;--bloom:#af75ff;--sea:#4cdccc}
+:root[data-palette=moonrise],[data-logo=moonrise]{--mark-light:#678eff;--mark-deep:#7435d8;--bloom:#787eff;--sea:#fa88cd}
+:root[data-palette=tideline],[data-logo=tideline]{--mark-light:#24d3bf;--mark-deep:#0065a5;--bloom:#18d5c0;--sea:#ffd066}
+:root[data-palette=nursery],[data-logo=nursery]{--mark-light:#ff9399;--mark-deep:#b439aa;--bloom:#ff83ab;--sea:#ffba62}
+:root[data-palette] :is(.app,.m-shell){
+  background:radial-gradient(ellipse at 92% 0,color-mix(in srgb,var(--sea) 15%,transparent),transparent 46%),
+    linear-gradient(146deg,color-mix(in srgb,var(--bloom) 14%,var(--bg)),var(--bg) 60%);
+  background-size:100% 100vh;background-repeat:no-repeat;background-color:var(--bg)
+}
+:root .app .side .brand .lifelog-mark{width:46px;height:46px;background:none;border:none;box-shadow:0 5px 14px -6px var(--mark-deep);border-radius:15px}
+:root .lifelog-mark svg{width:100%;height:100%;display:block}
+:root .app .side .profileSelect {background:linear-gradient(115deg,color-mix(in srgb,var(--bloom) 17%,var(--paper)),color-mix(in srgb,var(--sea) 12%,var(--paper)));border-radius:17px}
+.nav[data-tone=daily],.nav[data-tone=reminder]{--tone:#fa934c}
+.nav[data-tone=night],.nav[data-tone=privacy]{--tone:#628dff}
+.nav[data-tone=clinical],.nav[data-tone=clay]{--tone:#ff6790}
+.nav[data-tone=market],.nav[data-tone=feed]{--tone:#11bfa5}
+.nav[data-tone=assistant]{--tone:#a77afb}
+:root[data-palette] .app .side .nav[data-tone]{gap:10px;padding:6px 9px;border-radius:13px}
+:root[data-palette] .app .side .nav[data-tone]>svg:first-child{
+  width:28px;height:28px;flex:none;padding:5px;border-radius:10px;stroke-width:2.2;
+  background:color-mix(in srgb,var(--tone) 19%,var(--paper));
+  color:color-mix(in srgb,var(--tone) 61%,var(--ink));opacity:1
+}
+:root[data-palette] .app .side .nav.active[data-tone]{
+  background:linear-gradient(110deg,color-mix(in srgb,var(--bloom) 31%,var(--paper)),color-mix(in srgb,var(--sea) 16%,var(--paper)));
+  color:var(--ink);box-shadow:inset 3px 0 var(--accent)
+}
+:root[data-palette] .app .pagehead{
+  background:linear-gradient(105deg,var(--paper),color-mix(in srgb,var(--bloom) 17%,var(--paper)));
+  border:1px solid var(--border);isolation:isolate
+}
+:root[data-palette] .app .pagehead .pagehead-copy{z-index:2}
+:root[data-palette] .app .pagehead .page-atmosphere{z-index:0;filter:saturate(1.14)}
+:root[data-palette] .app .pagehead .headadd{z-index:2}
+:root .app .pagehead .page-heading-line h1,:root .app .day-heading h1{letter-spacing:-.042em;font-weight:720}
+:root .app .pagehead .theme-emoji-svg{background:transparent;border:0}
+:root .app .pagehead .theme-emoji-svg svg{width:34px;height:34px;display:block}
+:root :is(.app,.m-shell) :is(.care-hero-art,.catalogue-display img,.retail-product img){filter:saturate(1.12) brightness(1.04)}
+:root .app .today-snapshot .metric:nth-child(3n+1){--tone:#2cd6bb}
+:root .app .today-snapshot .metric:nth-child(3n+2){--tone:#ba89ff}
+:root .app .today-snapshot .metric:nth-child(3n){--tone:#ff977b}
+:root .app .today-snapshot .metric{background:color-mix(in srgb,var(--tone) 10%,var(--paper));border-radius:16px}
+:root :is(.m-tabbar,.mobiletabs) button.active{color:var(--accent);background:var(--ll-focus);border-radius:15px}
+@media(prefers-reduced-motion:no-preference){
+  [data-motion=on] .land .glint{animation:starlight 3.2s ease-in-out infinite alternate}
+}
+@keyframes starlight{from{opacity:.45;transform:scale(.65)}to{opacity:1;transform:scale(1.15)}}
