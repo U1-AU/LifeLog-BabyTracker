@@ -774,6 +774,36 @@ main > * {
   justify-items: center;
 }
 
+/* Baby Days Nursery Theme Cohesion & High-Contrast Action Pills */
+[data-palette="nursery"] .app .care-hero.hero {
+  background-color: #3f1d4c;
+  background-image:
+    radial-gradient(circle at 86% 18%, rgba(251, 207, 232, 0.34), transparent 46%),
+    radial-gradient(circle at 14% 84%, rgba(147, 197, 253, 0.26), transparent 46%),
+    linear-gradient(135deg, #3b1c47 0%, #5e245c 50%, #244769 100%);
+  border: 1px solid rgba(251, 207, 232, 0.36);
+  box-shadow: 0 26px 54px -20px rgba(74, 21, 75, 0.56);
+}
+
+:root .app .primary,
+:root .m-shell .primary,
+:root .m-shell .m-primary-cta,
+[data-palette="nursery"] .app .primary {
+  background-color: #831843;
+  background-image: linear-gradient(135deg, #9d174d 0%, #7e22ce 58%, #6d28d9 100%);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.26);
+  border-radius: 16px;
+}
+
+:root .app .primary:hover,
+:root .m-shell .primary:hover,
+:root .m-shell .m-primary-cta:hover,
+[data-palette="nursery"] .app .primary:hover {
+  background-color: #701a3a;
+  background-image: linear-gradient(135deg, #831843 0%, #6b21a8 100%);
+}
+
 /* Dark-Mode WCAG AA Contrast Hardening */
 [data-theme="dark"] .primary,
 [data-theme="dark"] button[type="submit"].primary {
