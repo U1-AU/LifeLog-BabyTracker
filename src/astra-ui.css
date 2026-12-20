@@ -101,7 +101,8 @@ body {
 }
 
 .primary {
-  background: linear-gradient(135deg, #5b21b6 0%, #4338ca 58%, #3730a3 100%);
+  background-color: #4338ca;
+  background-image: linear-gradient(135deg, #5b21b6 0%, #4338ca 58%, #3730a3 100%);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 14px;
@@ -852,6 +853,37 @@ main > * {
   display: grid;
   gap: 8px;
   justify-items: center;
+}
+
+/* Dark-Mode WCAG AA Contrast Hardening */
+[data-theme="dark"] .primary,
+[data-theme="dark"] button[type="submit"].primary {
+  background-color: #4338ca !important;
+  background-image: linear-gradient(135deg, #5b21b6 0%, #4338ca 58%, #3730a3 100%) !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .feed-visual-item,
+[data-theme="dark"] .feed-photo-chip {
+  background: #17132a !important;
+  background-color: #17132a !important;
+  color: #f8fafc !important;
+  border-color: rgba(167, 139, 250, 0.32) !important;
+}
+
+[data-theme="dark"] .feed-visual-item small {
+  color: #cbd5e1 !important;
+}
+
+[data-theme="dark"] .achievement-card[data-earned="true"] {
+  background: #1f1938 !important;
+  background-color: #1f1938 !important;
+  color: #f8fafc !important;
+  border-color: rgba(167, 139, 250, 0.34) !important;
+}
+
+[data-theme="dark"] .achievement-card[data-earned="true"] :is(h4, p, small) {
+  color: #e2e8f0 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

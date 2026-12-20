@@ -221,7 +221,9 @@ export function LiveNotch({ p, entries, reminders, state, go, compact = false })
   const WeatherIcon = weather?.code >= 51 ? CloudRain : weather?.code >= 2 ? Cloud : Sun;
   const primary = stats.activeSleep
     ? `Sleep ${formatElapsed(now - Date.parse(stats.activeSleep.at))}`
-    : (stats.feedElapsedMs != null ? `Feed ${formatElapsed(stats.feedElapsedMs)} ago` : 'Feed ready');
+    : (stats.feedElapsedMs != null
+      ? (compact ? `Feed ${formatElapsed(stats.feedElapsedMs)}` : `Feed ${formatElapsed(stats.feedElapsedMs)} ago`)
+      : 'Feed ready');
   const secondary = stats.activeSleep
     ? `${city} ${shortTime}`
     : (feedUntilMs != null

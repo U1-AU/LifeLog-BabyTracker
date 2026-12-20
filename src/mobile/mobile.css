@@ -1013,3 +1013,24 @@
   background: rgba(22, 18, 42, 0.9);
   border-color: rgba(167, 139, 250, 0.25);
 }
+.m-header .live-notch.compact {
+  max-width: 148px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 4px 9px;
+  flex-shrink: 1;
+}
+.m-shell .rowtext {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.m-main {
+  padding-bottom: 142px;
+}
+.m-shell .assistant-dock-trigger {
+  bottom: 86px;
+  right: 12px;
+  padding: 9px 13px;
+  font-size: 0.78rem;
+}
