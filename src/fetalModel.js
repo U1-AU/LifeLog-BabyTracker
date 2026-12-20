@@ -92,12 +92,16 @@ export function buildModel(week){
     foot.rotation.z=.16;
     for(let j=0;j<5;j++)oval(group,skin,[knee-.133+.007*j,-.569+lift,z*.71+s*(j-2)*.023],[.032-.002*j,.021-.001*j,.016],12);
     const handX=s===1?-.365:-.39,handY=s===1?.055:.043;
-    sweep(group,skin,[[.18,.039,z*.55],[.102,.012,z*1.1],[.048,-.109,z*1.54],[-.032,-.163,z*1.64],[-.138,-.09,z*1.75],[handX+.039,handY-.035,z*1.85]],
+    sweep(group,skin,[[.18,.039,z*.55],[.102,.012,z*1.1],[.048,-.109,z*1.54],[-.032,-.163,z*1.64],[-.138,-.09,z*1.75],[handX+.025,handY-.021,z*1.85]],
       [.063,.081,.069,.064,.07,.042].map(v=>v*fullness));
-    oval(group,skin,[handX,handY,z*1.85],[.081,.057,.038]).rotation.z=-.68;
+    oval(group,skin,[handX,handY,z*1.85],[.081,.059,.046]).rotation.z=-.68;
     for(let j=0;j<4;j++){
       const x=handX-.05+.024*j,y=handY+.01+.017*j;
-      sweep(group,skin,[[x+.023,y,z*1.85],[x-.022,y+.031,z*1.87],[x-.046,y+.067-j*.003,z*1.81],[x-.05,y+.074-j*.003,z*1.77]],[.017,.015,.012,.001]);
+      const length=[.043,.055,.059,.05][j];
+      const tip=[x-.038,y+length,z*1.70];
+      sweep(group,skin,[[x+.023,y-.011,z*1.85],[x-.012,y+.021,z*1.87],
+        [x-.035,y+length-.009,z*1.81],tip],[.019,.017,.015,.013]);
+      oval(group,skin,tip,[.013,.013,.013],12);
     }
     oval(group,skin,[handX+.02,handY+.047,z*1.83],[.022,.048,.021]).rotation.z=.67;
   }
