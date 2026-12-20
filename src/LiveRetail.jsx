@@ -9,7 +9,7 @@ const allCategories = ['All','Formula','Bottles','Nappies & Wipes','Skincare & H
 const currency = new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'});
 const offerAge=60*60000;
 const checkedLabel=at=>stamp(at,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
-const brandImage = {aldi:'aldi.ico',babykingdom:'babykingdom.jpg',babyworth:'babyworth.png',coles:'coles.ico',
+const brandImage = {aldi:'aldi.ico',babykingdom:'babykingdom.jpg',babyworth:'babyworth.png',chemistwarehouse:'chemistwarehouse.svg',coles:'coles.svg',
   cutprice:'cutprice.jpg',woolworths:'woolworths.ico',ydc:'ydc.jpg'};
 
 function StoreMark({id}) {
@@ -165,6 +165,18 @@ export default function LiveRetail({csrf}) {
         <StoreMark id={id}/><span><strong>{stores[id].name}</strong><small>{stores[id].type}</small></span><ArrowUpRight size={15}/>
       </a>)}
     </nav>
+    <div className="stack" style={{gap:8}} role="region" aria-label="Weekly sales by shop">
+      <div className="spread"><strong>Weekly sales &amp; catalogues by store</strong><small className="contextline">Check current weekly specials per shop</small></div>
+      <div className="wrap">
+        {[
+          ['Chemist Warehouse Catalogue','https://www.chemistwarehouse.com.au/catalogues'],
+          ['Coles Weekly Specials','https://www.coles.com.au/on-special'],
+          ['Woolworths Weekly Specials','https://www.woolworths.com.au/shop/browse/specials'],
+          ['Baby Bunting Clearance & Sale','https://www.babybunting.com.au/sale'],
+          ['BIG W Weekly Catalogue','https://www.bigw.com.au/catalogues'],
+        ].map(([label,href])=><a key={label} className="btn" href={href} target="_blank" rel="noreferrer">{label} <ArrowUpRight size={13}/></a>)}
+      </div>
+    </div>
     <div className="catalogue-toolbar"><div className="market-controls">
       <label className="market-search"><Search size={16}/><input aria-label="Search live products" type="search" placeholder="Search by product, brand or barcode" value={query} onChange={e=>setQuery(e.target.value)}/></label>
       <div className="seg">

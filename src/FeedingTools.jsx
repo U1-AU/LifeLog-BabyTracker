@@ -237,8 +237,36 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
     setBottleTimerStart(null);
     toast('Formula feed saved');
   }
+  const feedEntries=entries.filter(e=>!e.archived&&e.type==='feed'&&Number.isFinite(e.value)&&e.value>0).slice(0,7).reverse();
+  const latestWt=entries.find(e=>!e.archived&&e.type==='weight'&&Number.isFinite(e.value))?.value||null;
+  const estRefPerFeed=latestWt?Math.round((latestWt*150)/8):90;
+  const maxBar=Math.max(estRefPerFeed,...feedEntries.map(f=>f.value),120);
+
   return <div className="stack">
     <FeedingProgress key={p.id} {...{p,entries,go}}/>
+    {p.kind==='born'&&<section className="card stack" aria-label="Feed volume and weight intake guide chart">
+      <div className="spread">
+        <div>
+          <h2>Feed volume vs reference rhythm ({p.name.split(' ')[0]})</h2>
+          <p className="contextline">Descriptive chart comparing logged bottle volumes against typical {latestWt?`${latestWt} kg `:'age '}educational reference (~{estRefPerFeed} mL/feed · non-diagnostic).</p>
+        </div>
+        <span className="pill">Animated Chart</span>
+      </div>
+      <div className="feed-chart-bars" role="img" aria-label="Recent feeds compared to reference feed size">
+        {feedEntries.length?feedEntries.map((f,i)=>{
+          const pct=Math.min(100,Math.round((f.value/maxBar)*100));
+          const refPct=Math.min(100,Math.round((estRefPerFeed/maxBar)*100));
+          return <div className="feed-bar-col" key={f.id||i} style={{'--bar-pct':`${pct}%`,'--ref-pct':`${refPct}%`}}>
+            <div className="feed-bar-track">
+              <span className="feed-bar-ref" title={`Reference ~${estRefPerFeed} mL`}/>
+              <span className="feed-bar-fill"/>
+            </div>
+            <strong>{f.value} mL</strong>
+            <small>{clock(f.at)}</small>
+          </div>;
+        }):<p className="contextline">Log bottle feeds below to populate your animated per-feed intake chart.</p>}
+      </div>
+    </section>}
     <section className="card stack">
       <div className="spread"><div><h2>Feeding totals</h2><p className="contextline">{p.name} · {summary.count} feeds · {measure(summary.volume)} mL recorded</p></div><DatePick value={day} onChange={setDay}/></div>
       <p className="contextline">Nutrition estimates cover {measure(summary.covered)} mL with a prepared-formula label.</p>

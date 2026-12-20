@@ -3,6 +3,7 @@ import {ArrowUpRight, Building2, CalendarDays, Check, Globe, MapPin, Phone, Plus
 import {ActivityRow, Empty, Tile} from './ui.jsx';
 import {PlannerRows} from './Dashboard.jsx';
 import {guides} from './domain.js';
+import {getRegionalHealthAlerts,loadLocalePrefs,REGIONS} from './regionConfig.js';
 import {
   DOCTOR_ROLES,
   ahpraRegisterUrl,
@@ -89,7 +90,46 @@ export default function HealthVisits({reminders, entries, setModal, add, canEdit
     {name: 'Immunisations', type: 'vaccine', category: 'Vaccination', icon: Syringe},
   ];
 
+  const loc = loadLocalePrefs();
+  const region = REGIONS[loc.country] || REGIONS.AU;
+  const regionalAlerts = getRegionalHealthAlerts(region.code);
+
+  function HospitalCrest({role}) {
+    const isHosp = /Hospital|Specialist/i.test(role || '');
+    const isMat = /Obstetrician|Midwife|Maternal/i.test(role || '');
+    const bg = isHosp ? 'linear-gradient(135deg,#0284c7,#2563eb)' : isMat ? 'linear-gradient(135deg,#db2777,#7c3aed)' : 'linear-gradient(135deg,#059669,#0d9488)';
+    return <span className="hospital-crest" style={{background:bg}} aria-hidden="true">
+      <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+        <rect x="3" y="3" width="22" height="22" rx="7" stroke="#fff" strokeWidth="1.8" opacity=".45"/>
+        <path d="M14 8.5v11M8.5 14h11" stroke="#fff" strokeWidth="2.4" strokeLinecap="round"/>
+      </svg>
+    </span>;
+  }
+
   return <div className="stack">
+    <section className="health-family-banner" aria-label="Family care welcome">
+      <div>
+        <span className="pill">Family Care Directory · {region.name}</span>
+        <h2>Trusted hospitals, doctors &amp; family health alerts</h2>
+        <p>Keep your paediatrician, GP, midwife, and local children’s hospitals one tap away — encrypted inside {p.name}’s private care space.</p>
+      </div>
+    </section>
+    <section className="card stack" aria-label="Regional health alerts">
+      <div className="spread">
+        <h2>Health alerts &amp; advisories ({region.name})</h2>
+        <small className="contextline">Public official guidance · non-diagnostic</small>
+      </div>
+      <div className="alerts-grid">
+        {regionalAlerts.map(a => <article className="alert-card" key={a.id}>
+          <div>
+            <span className="pill doctor-role-pill">{a.level}</span>
+            <h3>{a.title}</h3>
+            <small className="contextline">{a.detail}</small>
+          </div>
+          <a className="btn" href={a.url} target="_blank" rel="noreferrer">Official advisory <ArrowUpRight size={13}/></a>
+        </article>)}
+      </div>
+    </section>
     <section className="card stack">
       <div className="spread">
         <div className="control-label">
@@ -210,10 +250,16 @@ export default function HealthVisits({reminders, entries, setModal, add, canEdit
           {visibleClinics.map(clinic => {
             const isLinked = linkedKeys.has(`${clinic.name.toLowerCase()}|${clinic.clinic.toLowerCase()}`);
             return <article className="clinic-card" key={clinic.id}>
-              <div>
-                <span className="pill doctor-role-pill">{clinic.role}</span>
-                <h3>{clinic.name}</h3>
-                <small className="contextline">{clinic.clinic} · {clinic.suburb}</small>
+              <div style={{display:'flex',gap:12,alignItems:'flex-start'}}>
+                <HospitalCrest role={clinic.role}/>
+                <div>
+                  <div className="wrap" style={{gap:6}}>
+                    <span className="pill doctor-role-pill">{clinic.role}</span>
+                    <span className="pill">{/Hospital|Line|healthdirect/i.test(clinic.name) ? 'Public service' : 'Clinic'}</span>
+                  </div>
+                  <h3>{clinic.name}</h3>
+                  <small className="contextline">{clinic.clinic} · {clinic.suburb}</small>
+                </div>
               </div>
               <div className="wrap">
                 {clinic.phone && <a className="btn" href={`tel:${clinic.phone.replace(/\s+/g, '')}`}><Phone size={13}/>{clinic.phone}</a>}

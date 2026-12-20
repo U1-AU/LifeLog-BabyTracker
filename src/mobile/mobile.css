@@ -985,3 +985,31 @@
 .m-tab-add-icon {
   background: linear-gradient(135deg, #10b981, #0ea5e9);
 }
+.m-shell .m-child-card {
+  background: linear-gradient(145deg, #151129 0%, #241b4b 58%, #0f3448 100%) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(167, 139, 250, 0.3) !important;
+  box-shadow: 0 20px 40px -18px rgba(15, 10, 38, 0.55) !important;
+}
+.m-shell .m-child-card small,
+.m-shell .m-child-card .m-child-wt {
+  color: #cbd5e1 !important;
+}
+.m-shell .m-quick-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.m-shell .m-chip-btn {
+  justify-content: center;
+  border-radius: 16px;
+  padding: 10px 12px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(16, 185, 129, 0.22);
+  box-shadow: 0 8px 20px -12px rgba(16, 185, 129, 0.35);
+}
+:root[data-theme=dark] .m-shell .m-chip-btn {
+  background: rgba(22, 18, 42, 0.9);
+  border-color: rgba(167, 139, 250, 0.25);
+}

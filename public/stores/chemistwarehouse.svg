@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 64" width="80" height="64">
+  <rect width="80" height="64" rx="12" fill="#FFED00"/>
+  <path d="M8 22L40 6L72 22V28H8V22Z" fill="#D91E2A"/>
+  <rect x="6" y="26" width="68" height="32" rx="6" fill="#002F87"/>
+  <text x="40" y="40" text-anchor="middle" font-family="Arial Black,Impact,Helvetica,sans-serif" font-weight="900" font-size="11.5" fill="#FFED00" letter-spacing="0.4">CHEMIST</text>
+  <text x="40" y="52" text-anchor="middle" font-family="Arial Black,Impact,Helvetica,sans-serif" font-weight="900" font-size="9.5" fill="#FFFFFF" letter-spacing="0.2">WAREHOUSE</text>
+</svg>

@@ -120,6 +120,92 @@ body {
   font-weight: 800;
 }
 
+/* Vibrant Animated Section Banners Across Every Page of LifeLog */
+.app .pagehead {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px !important;
+  padding: 24px 26px !important;
+  border: 1px solid rgba(167, 139, 250, 0.34) !important;
+  color: #ffffff !important;
+  background-size: 200% 200% !important;
+  background-image: linear-gradient(125deg, #1b1140 0%, #4c1d95 44%, #0f4c81 100%) !important;
+  box-shadow: 0 22px 48px -18px rgba(31, 17, 74, 0.55) !important;
+  animation: bannerShift 12s ease-in-out infinite;
+}
+.app .pagehead[data-mood="market"] {
+  background-image: linear-gradient(125deg, #063b36 0%, #0d6e58 46%, #0284c7 100%) !important;
+}
+.app .pagehead[data-mood="night"] {
+  background-image: linear-gradient(125deg, #0c102b 0%, #24195c 48%, #0e7490 100%) !important;
+}
+.app .pagehead[data-mood="clay"] {
+  background-image: linear-gradient(125deg, #431438 0%, #7e22ce 48%, #db2777 100%) !important;
+}
+.app .pagehead[data-mood="clinical"] {
+  background-image: linear-gradient(125deg, #0f2b46 0%, #1d4ed8 48%, #0891b2 100%) !important;
+}
+.app .pagehead[data-mood="assistant"] {
+  background-image: linear-gradient(125deg, #211047 0%, #6d28d9 50%, #0284c7 100%) !important;
+}
+.app .pagehead[data-mood="privacy"] {
+  background-image: linear-gradient(125deg, #0f172a 0%, #1e293b 48%, #0f766e 100%) !important;
+}
+.app .pagehead h1,
+.app .pagehead p,
+.app .pagehead .eyedate {
+  color: #ffffff !important;
+  position: relative;
+  z-index: 2;
+}
+.app .pagehead .eyedate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  margin-bottom: 6px;
+}
+.app .pagehead p {
+  opacity: 0.9;
+}
+.app .pagehead::before {
+  content: '';
+  position: absolute;
+  inset: -40% -15% auto auto;
+  width: 300px;
+  height: 300px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.22), transparent 68%);
+  pointer-events: none;
+  animation: astraGlow 6s ease-in-out infinite;
+}
+.app .pagehead::after {
+  content: '';
+  position: absolute;
+  inset: auto auto -70px -40px;
+  width: 220px;
+  height: 220px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+  animation: tileBreathe 5.5s ease-in-out infinite;
+}
+.app .pagehead .headadd {
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  backdrop-filter: blur(10px);
+}
+.app .pagehead .headadd:hover {
+  background: rgba(255, 255, 255, 0.28) !important;
+}
+@keyframes bannerShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
 /* Signature Bento Glass Cards */
 .card,
 .today-snapshot,
@@ -298,6 +384,7 @@ body {
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
+  contain: layout;
   cursor: pointer;
   box-shadow: 0 8px 22px -6px rgba(17, 13, 34, 0.42);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
@@ -565,22 +652,22 @@ body {
 }
 
 @keyframes cardRise {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0.92; }
+  to { opacity: 1; }
 }
 
 @keyframes routeFade {
-  from { opacity: 0; transform: translateY(6px) scale(0.995); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0.94; }
+  to { opacity: 1; }
 }
 
 @keyframes tileBreathe {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2px); }
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.06); }
 }
 
 main > * {
-  animation: routeFade 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: routeFade 0.22s ease both;
 }
 
 .pagehead .tile,
@@ -591,7 +678,7 @@ main > * {
 .card,
 .lw-tile,
 .today-quick button {
-  animation: cardRise 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cardRise 0.25s ease both;
 }
 
 @media (max-width: 380px) {
@@ -632,6 +719,139 @@ main > * {
 .ll-orbit-dot {
   transform-origin: 30px 10px;
   animation: llOrbitDot 2.4s ease-in-out infinite;
+}
+
+.safety-flag-banner {
+  padding: 12px 14px;
+  border-radius: 16px;
+  display: grid;
+  gap: 6px;
+  border: 1px solid;
+}
+
+.safety-critical {
+  background: #fef2f2;
+  border-color: #ef4444;
+  color: #991b1b;
+}
+
+.safety-urgent {
+  background: #fffbeb;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+.safety-support {
+  background: #f5f3ff;
+  border-color: #8b5cf6;
+  color: #4c1d95;
+}
+
+.health-family-banner {
+  padding: 20px 22px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(14, 165, 233, 0.12), rgba(124, 58, 237, 0.12));
+  border: 1px solid var(--ll-border);
+}
+
+.hospital-crest {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 8px 18px -8px rgba(15, 23, 42, 0.35);
+}
+
+.alerts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.alert-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--ll-border);
+  background: var(--surface, #fff);
+}
+
+.feed-chart-bars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 10px;
+  align-items: end;
+  padding-top: 8px;
+}
+
+.feed-bar-col {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  text-align: center;
+}
+
+.feed-bar-track {
+  position: relative;
+  width: 34px;
+  height: 92px;
+  border-radius: 12px;
+  background: rgba(109, 40, 217, 0.08);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+
+.feed-bar-fill {
+  width: 100%;
+  height: var(--bar-pct, 40%);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #10b981, #0ea5e9);
+  animation: barRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.feed-bar-ref {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--ref-pct, 60%);
+  border-top: 2px dashed rgba(109, 40, 217, 0.6);
+  pointer-events: none;
+}
+
+@keyframes barRise {
+  from { height: 0; opacity: 0.4; }
+  to { height: var(--bar-pct, 40%); opacity: 1; }
+}
+
+.theme-emoji-svg {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+}
+
+.cert-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cert-preview {
+  padding: 24px 20px;
+  border-radius: 22px;
+  border: 2px solid;
+  text-align: center;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
 }
 
 @media (prefers-reduced-motion: reduce) {

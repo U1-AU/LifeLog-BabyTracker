@@ -3,24 +3,10 @@ import {AsyncForm,BottleFields,bottleFields,Tile} from './ui.jsx';
 import {clock,dateLabel,deviceTime,kinds,sleepFeedOptions,sleepHealthOptions} from './domain.js';
 import {measure} from './feeding.js';
 import {AUSTRALIAN_FORMULAS,BOTTLE_CATALOGUE,FEATURED_BOTTLE_PHOTOS,FEATURED_FORMULA_PHOTOS,resolveFeedVisuals} from './australianCatalogue.js';
+import {evaluateSafetyRisk} from './safetyAlerts.js';
 
 const BOTTLE_PRESETS=['125 mL bottle','150 mL bottle','240 mL bottle','260 mL bottle','330 mL bottle','Cup / syringe'];
-const BOTTLE_BRAND_TYPES=[
-  'Philips Avent Natural Response (Standard)',
-  'Philips Avent Anti-Colic with AirFree Vent',
-  'Tommee Tippee Closer to Nature',
-  'Tommee Tippee Advanced Anti-Colic',
-  'Dr. Brown’s Original Anti-Colic (Internal Vent)',
-  'Dr. Brown’s Options+ Wide-Neck Anti-Colic',
-  'MAM Easy Start Anti-Colic (Self-Sterilising)',
-  'NUK First Choice+ Anti-Colic',
-  'Pigeon Softouch Peristaltic Plus',
-  'Medela Breastmilk / Calma Bottle',
-  'Comotomo Silicone Anti-Colic',
-  'Haakaa Silicone Bottle',
-  'Boon NURSH Silicone Pouch Anti-Colic',
-  'Other bottle / Cup / Syringe',
-];
+const BOTTLE_BRAND_TYPES=BOTTLE_CATALOGUE.map(b=>b.name);
 const FEED_NOTE_PRESETS=['Settled well','Mild spit-up / posset','Vomited after feed','Gassy / colic discomfort','Refused / sleepy','Burped cleanly'];
 const FEED_HELPER_TIPS={
   posset:'Small gentle milky spit-ups (possets) after feeds are very common in newborns. Keep baby upright for 15–20 minutes and wind gently.',
@@ -48,6 +34,8 @@ export function EntryEditor({modal,p,save,linkedDoctors=[]}) {
   const [type,setType]=useState(existing?.type||modal.type||'feed');
   const [keepFormula,setKeepFormula]=useState(Boolean(modal.repeat&&modal.formula));
   const [detailText,setDetailText]=useState(existing?.detail??modal.detail??'');
+  const [sleepHealth,setSleepHealth]=useState(existing?.sleepHealth||'none');
+  const safetyFlag=evaluateSafetyRisk(detailText,type==='sleep'?sleepHealth:'');
   const [feedVol,setFeedVol]=useState(existing?.value??(type===modal.type?modal.value:'')??'');
   const [bottlePick,setBottlePick]=useState('');
   const [bottleBrand,setBottleBrand]=useState('');
@@ -176,9 +164,14 @@ export function EntryEditor({modal,p,save,linkedDoctors=[]}) {
       <label>Sleep category<select name="sleepKind" defaultValue={existing?.sleepKind||''}><option value="">Uncategorised</option><option value="nap">Daytime nap</option><option value="night">Night sleep</option></select></label>
       <label>Night wakes (optional)<input type="number" name="wakes" min="0" max="20" step="1" defaultValue={existing?.wakes??''} placeholder="0"/></label>
       <label>Feed before sleep<select name="feedBefore" defaultValue={existing?.feedBefore||'none'}>{Object.entries(sleepFeedOptions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-      <label>Vomit / sickness check<select name="sleepHealth" defaultValue={existing?.sleepHealth||'none'}>{Object.entries(sleepHealthOptions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+      <label>Vomit / sickness check<select name="sleepHealth" value={sleepHealth} onChange={e=>setSleepHealth(e.target.value)}>{Object.entries(sleepHealthOptions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
     </div>}
     {type==='sleep'&&<label>Sleep started (optional · splits overnight at midnight)<input type="datetime-local" name="startedAt" defaultValue={existing?.startedAt?deviceTime(Date.parse(existing.startedAt)):''} max={deviceTime()}/></label>}
+    {safetyFlag&&<div className={'safety-flag-banner safety-'+safetyFlag.severity} role="alert">
+      <strong>{safetyFlag.title}</strong>
+      <p>{safetyFlag.message}</p>
+      <div className="wrap">{safetyFlag.authorities.map(a=><a key={a.tel} className="btn" href={'tel:'+a.tel}>{a.label}</a>)}</div>
+    </div>}
     {(type==='appointment'||type==='vaccine')&&linkedDoctors.length>0&&<div className="wrap" aria-label="Quick-fill linked doctor">
       <small className="contextline">Linked provider:</small>
       {linkedDoctors.map(doc=><button key={doc.id} type="button" className="btn" onClick={()=>setDetailText(old=>{

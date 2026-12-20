@@ -13,6 +13,7 @@ import ReminderSettings from '../ReminderSettings.jsx';
 import AssistantDock from '../AssistantDock.jsx';
 import {LiveNotch} from '../LiveWidgets.jsx';
 import { linkLocalAccount, loadAccountPlan } from '../accountPlans.js';
+import '../astra-ui.css';
 import MobileHome from './screens/MobileHome.jsx';
 import MobileMore from './screens/MobileMore.jsx';
 const MobileGrowth=lazy(()=>import('./screens/MobileGrowth.jsx'));

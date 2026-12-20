@@ -66,8 +66,8 @@ export default function Pregnancy({p,state,selectProfile,owner,setModal,canEdit,
    </section>
    <DevelopmentExplorer p={active?p:null} week={week} setWeek={setWeek} currentWeek={info.week}/>
    <section className="card spread" style={{gap:12,flexWrap:'wrap'}}>
-     <div><strong>{PREGNANCY_ADDON.name} · {formatLocalPrice(PREGNANCY_ADDON.audMonthly,locale.country)}/mo preview</strong><p className="contextline">{plan.pregnancyPlus?'Active in your local Family preview — week-by-week 3D Explorer, Antenatal Plan & Contraction Timer unlocked.':'Enable Pregnancy+ preview for full interactive pregnancy tools (local preview only).'}</p></div>
-     <button type="button" className="btn" aria-pressed={plan.pregnancyPlus} onClick={()=>{const next={...plan,pregnancyPlus:!plan.pregnancyPlus};setPlan(next);saveAccountPlan(next);}}>{plan.pregnancyPlus?'Pregnancy+ Active':'Activate Pregnancy+ Preview'}</button>
+     <div><strong>{PREGNANCY_ADDON.name} · {formatLocalPrice(PREGNANCY_ADDON.audMonthly,locale.country)}/mo preview</strong><p className="contextline">{(plan.tier==='complete'||plan.pregnancyPlus)?'Active in your local Family preview — week-by-week 3D Explorer, Antenatal Plan & Contraction Timer unlocked.':'Enable Pregnancy+ preview for full interactive pregnancy tools (local preview only).'}</p></div>
+     <button type="button" className="btn" aria-pressed={plan.tier==='complete'||plan.pregnancyPlus} onClick={()=>{const next={...plan,pregnancyPlus:!plan.pregnancyPlus};setPlan(next);saveAccountPlan(next);}}>{plan.tier==='complete'?'Included in Bundle':plan.pregnancyPlus?'Pregnancy+ Active':'Activate Pregnancy+ Preview'}</button>
    </section>
    <section className="card stack antenatal-panel">
      <div className="spread"><div><small className="eyedate">Australian antenatal guidance · Week {week}</small><h2>{antenatal.title}</h2></div>

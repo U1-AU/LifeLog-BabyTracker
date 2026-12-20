@@ -1,6 +1,7 @@
 import React,{useId,useState} from 'react';
 import {BookHeart,HeartHandshake,Milk,Sparkles,Star} from 'lucide-react';
 import {dateLabel,localDay,shiftDay} from './domain.js';
+import {loadAccountPlan} from './accountPlans.js';
 import './visit-growth.css';
 
 const guidance='https://www.pregnancybirthbaby.org.au/babies/growth-and-development/how-your-baby-gains-weight';
@@ -50,9 +51,39 @@ const recognitions=[
   {name:'The care notebook',group:'Parents & caregivers',type:'note',icon:BookHeart,caption:'Leave a note for the family’s care team.'},
   {name:'Keeping in touch',group:'Parents & caregivers',type:'appointment',icon:HeartHandshake,caption:'Record a completed care visit.'},
 ];
-export function FamilyAchievements({p,entries,canEdit,add}){
+const certGenders=[
+  {id:'girl',label:'Baby Girl · Blush Rose',accent:'#db2777',tint:'linear-gradient(135deg,#fff1f2,#fce7f3)'},
+  {id:'boy',label:'Baby Boy · Sky Sage',accent:'#0284c7',tint:'linear-gradient(135deg,#f0f9ff,#dcfce7)'},
+  {id:'neutral',label:'Neutral · Warm Gold',accent:'#b45309',tint:'linear-gradient(135deg,#fffbeb,#fef3c7)'},
+  {id:'twins',label:'Twins / Siblings · Aurora',accent:'#6d28d9',tint:'linear-gradient(135deg,#f5f3ff,#e0f2fe)'},
+];
+
+const certDesigns=[
+  {id:'botanical',name:'Classic Botanical',tier:'free',border:'#10b981'},
+  {id:'blush',name:'Blush Newborn',tier:'free',border:'#f43f5e'},
+  {id:'skystars',name:'Sky & Stars',tier:'free',border:'#0ea5e9'},
+  {id:'warmgold',name:'Warm Gold Crest',tier:'free',border:'#d97706'},
+  {id:'celestial',name:'Celestial Foil',tier:'premium',border:'#7c3aed'},
+  {id:'eucalyptus',name:'Aussie Eucalyptus',tier:'premium',border:'#059669'},
+  {id:'watercolor',name:'Watercolor Cloud',tier:'premium',border:'#6366f1'},
+  {id:'obsidian',name:'Obsidian Luxe',tier:'premium',border:'#1e1b4b'},
+  {id:'rainbow',name:'Rainbow Keepsake',tier:'premium',border:'#ec4899'},
+  {id:'royal',name:'Royal Monogram',tier:'premium',border:'#9333ea'},
+];
+
+export function FamilyAchievements({p,entries,canEdit,add,go}){
   const rows=activeRows(entries).toSorted((a,b)=>a.at.localeCompare(b.at));
-  return <section className="card stack family-progress family-achievements">
+  const [gender,setGender]=useState('girl');
+  const [designId,setDesignId]=useState('botanical');
+  const [certTitle,setCertTitle]=useState('First Family Milestone');
+  const plan=loadAccountPlan();
+  const isPremium=plan.tier==='plus'||plan.tier==='complete'||Boolean(plan.addons?.certificates_pack);
+  const gTheme=certGenders.find(g=>g.id===gender)||certGenders[0];
+  const dTheme=certDesigns.find(d=>d.id===designId)||certDesigns[0];
+  const locked=dTheme.tier==='premium'&&!isPremium;
+  const autoEarned=recognitions.map(r=>({...r,earned:rows.find(row=>row.type===r.type)})).filter(x=>x.earned);
+  return <>
+  <section className="card stack family-progress family-achievements">
     <div className="family-progress-head"><Sparkles size={24} aria-hidden="true"/><div>
       <h2>Family achievements</h2><p className="contextline">Small moments worth keeping in {p.name.split(' ')[0]}’s story.</p>
     </div></div>
@@ -68,5 +99,39 @@ export function FamilyAchievements({p,entries,canEdit,add}){
         })}
       </div>
     </section>)}
-  </section>;
+  </section>
+  <section className="card stack" aria-label="Achievement certificate studio">
+    <div className="spread">
+      <div>
+        <h2>Family achievement certificates</h2>
+        <p className="contextline">Personalise by baby’s gender &amp; choose from 10 keepsake designs (4 free + 6 Premium monthly subscriber designs).</p>
+      </div>
+      {!isPremium&&go&&<button type="button" className="btn" onClick={()=>go('Privacy & access')}>Unlock Premium designs</button>}
+    </div>
+    <div className="formgrid">
+      <label>Baby’s gender theme<select value={gender} onChange={e=>setGender(e.target.value)}>{certGenders.map(g=><option key={g.id} value={g.id}>{g.label}</option>)}</select></label>
+      <label>Milestone certificate title<input value={certTitle} maxLength={60} onChange={e=>setCertTitle(e.target.value)}/></label>
+    </div>
+    {autoEarned.length>0&&<div className="stack" style={{gap:6}} role="group" aria-label="Auto-generated milestone certificates">
+      <small className="contextline">Auto-generated from {p.name.split(' ')[0]}’s recorded milestones (tap to load &amp; print):</small>
+      <div className="wrap">{autoEarned.map(item=><button key={item.type} type="button" className="btn" onClick={()=>setCertTitle(`${item.name} · ${dateLabel(item.earned.at)}`)}>
+        {item.name} ({dateLabel(item.earned.at)})
+      </button>)}</div>
+    </div>}
+    <div className="cert-grid" role="group" aria-label="10 Certificate designs">
+      {certDesigns.map(d=><button key={d.id} type="button" className={'btn '+(designId===d.id?'track-selected':'')} onClick={()=>setDesignId(d.id)}>
+        {d.name} {d.tier==='premium'?(isPremium?'· Premium':'· Premium Sub'):'· Free'}
+      </button>)}
+    </div>
+    <div className="cert-preview" style={{background:gTheme.tint,borderColor:dTheme.border}}>
+      <small style={{color:gTheme.accent,fontWeight:700,textTransform:'uppercase',letterSpacing:'0.08em'}}>{dTheme.name} · {gTheme.label}</small>
+      <h3 style={{color:'#1e1b4b',fontSize:'1.45rem'}}>{p.name}</h3>
+      <p style={{color:'#312e81',fontWeight:600}}>{certTitle||'First Family Milestone'}</p>
+      <small style={{color:'#475569'}}>Celebrated on {dateLabel(new Date().toISOString())} · Private Family Care Keepsake</small>
+      {locked&&<p className="contextline" style={{color:'#7c3aed'}}>Preview mode — activate Family Plus or Pregnancy+ Monthly Subscription in Privacy &amp; access to print this Premium design.</p>}
+      <div className="wrap" style={{justifyContent:'center',marginTop:6}}>
+        <button type="button" className="primary" disabled={locked} onClick={()=>window.print()}>{locked?'Premium Sub Required':'Print / Save Certificate'}</button>
+      </div>
+    </div>
+  </section></>;
 }

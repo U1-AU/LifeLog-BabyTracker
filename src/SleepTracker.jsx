@@ -4,6 +4,7 @@ import {ActivityRow,AsyncForm,Empty,Tile} from './ui.jsx';
 import SleepStudioNav from './SleepStudioNav.jsx';
 import {clock,duration,localDay,shiftDay,dateLabel,sleepFeedOptions,sleepHealthOptions,sleepMinutesOnDay,sleepOverlapOnDay,sleepSummaryParts} from './domain.js';
 import {compareSleepWindows,latestCompletedSleep} from './sleepSummary.js';
+import {computeSleepFeedSync} from './sleepSync.js';
 
 export default function SleepTracker({p,state,entries,canEdit,mutate,openEntry,add,go}){
   const timer=state.sleepTimers?.[p.id];
@@ -20,6 +21,7 @@ export default function SleepTracker({p,state,entries,canEdit,mutate,openEntry,a
   const naps=entries.filter(e=>e.type==='sleep'&&(category==='all'||e.sleepKind===category));
   const day=localDay();
   const lastSleep=latestCompletedSleep(entries,now);
+  const sleepFeedSync=computeSleepFeedSync(p,entries,state,now);
   const windowComparison=compareSleepWindows(entries,day);
   const delta=windowComparison.deltaMinutes;
   const deltaLabel=delta===0?'Same as prior 7 days':`${delta>0?'+':'-'}${duration(Math.abs(delta))} vs prior 7 days`;
@@ -75,6 +77,23 @@ export default function SleepTracker({p,state,entries,canEdit,mutate,openEntry,a
       </div>
       <p className="contextline">Recorded sleep varies with what caregivers enter. Discuss concerns and your child’s cues with a health professional.</p>
     </section>
+    {sleepFeedSync&&<section className="card stack" aria-label="Baby sleep and feed sync schedule">
+      <div className="spread">
+        <div>
+          <h2>Sleep &amp; Feed Rhythm Sync ({sleepFeedSync.guide.label})</h2>
+          <p className="contextline">Synchronises typical awake windows ({sleepFeedSync.guide.minAwakeMin}–{sleepFeedSync.guide.maxAwakeMin} min) with {p.name.split(' ')[0]}’s last feed &amp; sleep — educational only, always follow baby’s tiredness &amp; hunger cues.</p>
+        </div>
+        <span className="pill">{sleepFeedSync.eatPlaySleepPhase}</span>
+      </div>
+      <div className="sleep-pattern-grid">
+        <div><small>Next settle / sleep window</small><strong>{sleepFeedSync.targetSleepAtMs?clock(new Date(sleepFeedSync.targetSleepAtMs).toISOString()):'Sleeping now'}</strong><small className="contextline">{sleepFeedSync.lastSleep?`Last woke ${clock(sleepFeedSync.lastSleep.at)}`:'Based on stage guide'}</small></div>
+        <div><small>Next feed rhythm window</small><strong>{clock(new Date(sleepFeedSync.targetFeedAtMs).toISOString())}</strong><small className="contextline">{sleepFeedSync.lastFeed?`Last feed ${clock(sleepFeedSync.lastFeed.at)}`:'No feed logged yet'}</small></div>
+      </div>
+      <div className="wrap">
+        <button type="button" className="btn" onClick={()=>go('Feeding lab')}>Open Feeding lab</button>
+        <button type="button" className="btn" onClick={()=>go('Care planner')}>Schedule synced reminder</button>
+      </div>
+    </section>}
     <div className="sleep-reading-grid">
     <section className="card stack sleep-history">
       <div className="spread"><h2>Seven days of logged sleep</h2>{canEdit&&<button className="btn" onClick={()=>add('sleep')}>Log a sleep</button>}</div>

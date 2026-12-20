@@ -9,7 +9,7 @@ import {Activity,ArrowRight,ArrowUpRight,Bell,CalendarDays,Check,ChevronRight,Cr
 import {kinds,profileInfo,dateLabel,clock,guides} from './domain.js';
 import {Avatar,Tile,Empty} from './ui.jsx';
 import {answer} from './assistant.js';
-import {linkLocalAccount,loadAccountPlan,PLANS,PREGNANCY_ADDON,saveAccountPlan} from './accountPlans.js';
+import {ADDONS,linkLocalAccount,loadAccountPlan,PLANS,PREGNANCY_ADDON,saveAccountPlan} from './accountPlans.js';
 import {formatLocalPrice,loadLocalePrefs} from './regionConfig.js';
 import ReminderSettings from './ReminderSettings.jsx';
 import Timeline from './Timeline.jsx';
@@ -165,6 +165,17 @@ function Assistant({p,entries,reminders,openEntry,openRem,add,go,canEdit,state})
       {voiceNote&&<p role="status" className="contextline">{voiceNote}</p>}
     </div>
     <ConcernSupport key={p.id}/>
+    <div className="card stack" style={{gap:8}} role="region" aria-label="Public EMS and after-hours services">
+      <strong>Public EMS, Medicare Urgent Care Clinics &amp; After-Hours Services</strong>
+      <div className="wrap">
+        <a className="btn" href="https://www.health.gov.au/find-a-medicare-ucc" target="_blank" rel="noreferrer">Medicare Urgent Care Clinics ↗</a>
+        <a className="btn" href="tel:1800022222">After-Hours GP · 1800 022 222</a>
+        <a className="btn" href="tel:131126">Poisons Info · 13 11 26</a>
+        <a className="btn" href="tel:1300726306">PANDA · 1300 726 306</a>
+        <a className="btn" href="tel:1800882436">Pregnancy, Birth &amp; Baby · 1800 882 436</a>
+        <a className="btn" href="tel:131114">Lifeline 24/7 · 13 11 14</a>
+      </div>
+    </div>
     <CalmBreathBubble/>
     <div className="assistant-prompts" role="group" aria-label="Suggested questions">{['Summarise today’s log','When was the last feed?','What was the latest weight?','Summarise sleep in the last 7 days','Help me prepare for a visit','I feel overwhelmed'].map(prompt=><button key={prompt} className="btn assistant-prompt-chip" onClick={()=>submit(prompt)}>{prompt}</button>)}</div>
     <div className="chat" aria-live="polite">{chat.map((message,i)=>{
@@ -245,6 +256,11 @@ function Privacy({setModal,owner}){
     const next={...accountPlan,pregnancyPlus:!accountPlan.pregnancyPlus};
     setAccountPlan(next);saveAccountPlan(next);
   }
+  function toggleAddon(addonId){
+    if(addonId==='pregnancy_plus'){togglePregnancyPlus();return;}
+    const next={...accountPlan,addons:{...(accountPlan.addons||{}),[addonId]:!accountPlan.addons?.[addonId]}};
+    setAccountPlan(next);saveAccountPlan(next);
+  }
   async function loadAudit(){
     setAuditError('');
     try{
@@ -278,13 +294,20 @@ function Privacy({setModal,owner}){
       {accountMsg&&<p role="status" className="contextline">{accountMsg}</p>}
       <div className="formgrid">
         {Object.values(PLANS).map(plan=><button key={plan.id} type="button" aria-pressed={accountPlan.tier===plan.id} className={'card stack '+(accountPlan.tier===plan.id?'track-selected':'')} onClick={()=>selectTier(plan.id)} style={{textAlign:'left'}}>
-          <div className="spread"><strong>{plan.name}</strong><span className="pill">{plan.audMonthly===0?'Free':`${formatLocalPrice(plan.audMonthly,locale.country)}/mo`}</span></div>
+          <div className="spread"><strong>{plan.name} {plan.badge?<small className="pill">{plan.badge}</small>:null}</strong><span className="pill">{plan.audMonthly===0?'Free':`${formatLocalPrice(plan.audMonthly,locale.country)}/mo`}</span></div>
           <small className="contextline">{plan.summary}</small>
+          {plan.audYearly&&<small className="contextline">Annual saver: {formatLocalPrice(plan.audYearly,locale.country)}/year</small>}
         </button>)}
       </div>
-      <div className="spread" style={{paddingTop:4}}>
-        <div><strong>{PREGNANCY_ADDON.name} ({formatLocalPrice(PREGNANCY_ADDON.audMonthly,locale.country)}/mo)</strong><p className="contextline">{PREGNANCY_ADDON.summary}</p></div>
-        <button type="button" className="btn" aria-pressed={accountPlan.pregnancyPlus} onClick={togglePregnancyPlus}>{accountPlan.pregnancyPlus?'Pregnancy+ Active':'Enable Pregnancy+ Preview'}</button>
+      <div className="stack" style={{gap:10,paddingTop:6}} role="group" aria-label="Optional monthly add-ons">
+        <strong>Optional Add-ons (Included automatically in Complete Care Bundle)</strong>
+        {ADDONS.map(addon=>{
+          const enabled=accountPlan.tier==='complete'||(addon.id==='pregnancy_plus'?accountPlan.pregnancyPlus:Boolean(accountPlan.addons?.[addon.id]));
+          return <div className="spread" key={addon.id} style={{gap:12,padding:'10px 12px',borderRadius:14,border:'1px solid var(--ll-border)'}}>
+            <div><strong>{addon.name} ({formatLocalPrice(addon.audMonthly,locale.country)}/mo)</strong><p className="contextline">{addon.summary}</p></div>
+            <button type="button" className="btn" aria-pressed={enabled} onClick={()=>toggleAddon(addon.id)}>{accountPlan.tier==='complete'?'Included in Bundle':enabled?'Active':'Enable Add-on'}</button>
+          </div>;
+        })}
       </div>
     </section>
     <section className="card stack">
@@ -304,6 +327,11 @@ function Privacy({setModal,owner}){
           <div key={ev.id} className="reportrow"><small>{dateLabel(ev.at)} {clock(ev.at)}</small><b>{ev.action}</b><span>{ev.detail}</span><small>{ev.actor}</small></div>
         )}
       </div>}
+    </section>
+    <section className="card stack" aria-label="Terms of Service, Privacy and Clinical Safety">
+      <SectionHeading icon={ShieldCheck} title="Terms of Service, Privacy (APP) &amp; Clinical Safety"/>
+      <p className="contextline"><strong>Privacy &amp; Encryption:</strong> Encrypted at rest (AES-256-GCM), CSRF &amp; household isolation enforced, zero third-party ad trackers, zero AI training on family records, and zero child photo/video retention.</p>
+      <p className="contextline"><strong>Non-Diagnostic Medical Disclaimer:</strong> LifeLog is not a medical device and does not diagnose, prescribe, or replace your GP, midwife, paediatrician, or Triple Zero (000). Pre-launch independent legal, clinical, and penetration testing sign-off is required before public release.</p>
     </section>
   </div>;
 }

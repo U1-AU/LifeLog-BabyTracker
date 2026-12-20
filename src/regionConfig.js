@@ -252,3 +252,32 @@ export function formatTemp(tempC, countryCode = 'AU') {
   }
   return `${Math.round(tempC * 10) / 10}°C`;
 }
+
+export function getRegionalHealthAlerts(countryCode = 'AU') {
+  const alertsByCountry = {
+    AU: [
+      { id: 'au-nip', level: 'Schedule', title: 'National Immunisation Program (Australia)', detail: 'Check 6-week, 4-month, 6-month & 12-month childhood immunisation milestones with your GP or council clinic.', url: 'https://www.health.gov.au/topics/immunisation/when-to-get-vaccinated/national-immunisation-program-schedule' },
+      { id: 'au-safesleep', level: 'Guidance', title: 'Red Nose Australia · Safe Sleep Advisory', detail: 'Place baby on their back on a firm, flat mattress with head & face uncovered and smoke-free air.', url: 'https://rednose.org.au/section/safe-sleep' },
+      { id: 'au-hd', level: '24/7 Nurse', title: 'healthdirect 1800 022 222 · PANDA 1300 726 306', detail: 'Free 24/7 registered nurse advice and perinatal mental health support across all Australian states.', url: 'https://www.healthdirect.gov.au/' },
+    ],
+    NZ: [
+      { id: 'nz-plunket', level: '24/7 Nurse', title: 'PlunketLine 0800 933 922 · Healthline 0800 611 116', detail: 'Free 24/7 Well Child Tamariki Ora nurse and parenting advice across Aotearoa New Zealand.', url: 'https://www.plunket.org.nz/' },
+      { id: 'nz-imm', level: 'Schedule', title: 'NZ National Immunisation Schedule', detail: 'Confirm 6-week, 3-month, and 5-month appointments with your GP or Tamariki Ora nurse.', url: 'https://info.health.nz/immunisations' },
+    ],
+    GB: [
+      { id: 'uk-nhs', level: '24/7 Advice', title: 'NHS 111 & Start for Life UK', detail: 'Urgent non-emergency medical advice 24/7 and NHS infant feeding & safe sleep guidance.', url: 'https://www.nhs.uk/start-for-life/' },
+    ],
+    US: [
+      { id: 'us-cdc', level: 'Guidance', title: 'CDC & AAP Safe Sleep & Immunisation', detail: 'Review age-aligned pediatric well-child checkups and safe sleep guidance with your pediatrician.', url: 'https://www.cdc.gov/parents/infants/' },
+    ],
+  };
+  return alertsByCountry[countryCode] || [
+    {
+      id: `${countryCode}-local`,
+      level: 'Local Care',
+      title: `${REGIONS[countryCode]?.helpline?.name || 'Local Health Advice'} · ${REGIONS[countryCode]?.helpline?.phone || ''}`,
+      detail: 'Verify immunisation schedules and urgent symptom advice with your local paediatrician or public health service.',
+      url: REGIONS[countryCode]?.helpline?.url || 'https://www.who.int/',
+    },
+  ];
+}

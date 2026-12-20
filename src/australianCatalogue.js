@@ -315,11 +315,20 @@ export const BOTTLE_CATALOGUE = [
   { id: 'mam-easystart', name: 'MAM Easy Start Anti-Colic (Self-Sterilising)', detail: 'Vented base reduces air bubbles', image: 'pigeon-softouch-160.jpg', antiColic: true },
   { id: 'nuk-firstchoice', name: 'NUK First Choice+ Anti-Colic', detail: 'Orthodontic teat · anti-colic air vent', image: 'pigeon-softouch-160.jpg', antiColic: true },
   { id: 'pigeon-softouch', name: 'Pigeon Softouch Peristaltic Plus', detail: '160 mL · Soft silicone peristaltic teat', image: 'pigeon-softouch-160.jpg', antiColic: true },
+  { id: 'hegen-pcto', name: 'Hegen PCTO PPSU Anti-Colic Bottle', detail: 'Square-shaped · off-centre smart anti-colic teat', image: 'avent-260.jpg', antiColic: true },
+  { id: 'minbie', name: 'Minbie Anti-Colic & Anti-Reflux Bottle', detail: 'Breastfeeding-instinct latch teat', image: 'pigeon-softouch-160.jpg', antiColic: true },
+  { id: 'nanobebe', name: 'Nanobébé Flexy Silicone Anti-Colic', detail: '360° triple-vented soft silicone', image: 'tommee-anticolic-260.jpg', antiColic: true },
+  { id: 'lansinoh', name: 'Lansinoh NaturalWave Bottle', detail: 'AVS air ventilation system · slow/medium flow', image: 'pigeon-softouch-160.jpg', antiColic: true },
+  { id: 'chicco', name: 'Chicco NaturalFeeling Anti-Colic', detail: 'Angled teat with dual anti-colic valve', image: 'avent-125.jpg', antiColic: true },
   { id: 'medela-calma', name: 'Medela Breastmilk / Calma Bottle', detail: 'Expressed milk feeding bottle', image: 'avent-125.jpg', antiColic: false },
   { id: 'comotomo', name: 'Comotomo Silicone Anti-Colic', detail: 'Dual anti-colic vents · soft silicone', image: 'tommee-anticolic-260.jpg', antiColic: true },
-  { id: 'haakaa', name: 'Haakaa Silicone Bottle', detail: 'Food-grade silicone bottle', image: 'pigeon-softouch-160.jpg', antiColic: false },
+  { id: 'haakaa', name: 'Haakaa Gen 3 Silicone Bottle', detail: 'Food-grade silicone bottle', image: 'pigeon-softouch-160.jpg', antiColic: false },
   { id: 'boon-nursh', name: 'Boon NURSH Silicone Pouch Anti-Colic', detail: 'Air-free collapsible silicone pouch', image: 'tommee-anticolic-260.jpg', antiColic: true },
-  { id: 'bbox-cup', name: 'Other bottle / Cup / Syringe', detail: 'Sippy cup, open cup or syringe', image: 'bbox-sippy.jpg', antiColic: false },
+  { id: 'evenflo', name: 'Evenflo Balance+ Wide-Neck Bottle', detail: 'Proflo venting system · wide latch', image: 'avent-260.jpg', antiColic: true },
+  { id: 'nuby', name: 'Nuby Comfort Silicone Anti-Colic', detail: 'Softflex slow-flow anti-colic valves', image: 'pigeon-softouch-160.jpg', antiColic: true },
+  { id: 'spectra', name: 'Spectra Wide-Neck Milk Bottle', detail: 'Direct pump-to-bottle storage & feed', image: 'avent-125.jpg', antiColic: false },
+  { id: 'anko-kmart', name: 'Kmart Anko Wide-Neck Baby Bottle', detail: 'Everyday 240 mL BPA-free bottle', image: 'avent-260.jpg', antiColic: false },
+  { id: 'bbox-cup', name: 'b.box Transition / Weighted Sippy Cup', detail: 'Sippy cup, open cup or syringe', image: 'bbox-sippy.jpg', antiColic: false },
 ];
 
 export const FEATURED_BOTTLE_PHOTOS = [
