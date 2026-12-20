@@ -5,25 +5,25 @@ import AssistantIdeas from './AssistantIdeas.jsx';
 import ConcernSupport from './ConcernSupport.jsx';
 import {BrandMark} from './Identity.jsx';
 import React,{lazy,Suspense,useEffect,useRef,useState} from 'react';
-import {Activity,ArrowRight,ArrowUpRight,Bell,CalendarDays,Check,ChevronRight,Database,Download,FileText,History,ImageOff,KeyRound,LockKeyhole,Milk,Plus,Send,ShieldCheck,Sparkles,Upload,UsersRound} from 'lucide-react';
+import {Activity,ArrowRight,ArrowUpRight,Bell,CalendarDays,Check,ChevronRight,Crown,Database,Download,FileText,History,ImageOff,KeyRound,LockKeyhole,Mail,Mic,MicOff,Milk,Plus,Send,ShieldCheck,Sparkles,Upload,UsersRound,Volume2,VolumeX} from 'lucide-react';
 import {kinds,profileInfo,dateLabel,clock,guides} from './domain.js';
 import {Avatar,Tile,Empty} from './ui.jsx';
 import {answer} from './assistant.js';
+import {linkLocalAccount,loadAccountPlan,PLANS,PREGNANCY_ADDON,saveAccountPlan} from './accountPlans.js';
+import {formatLocalPrice,loadLocalePrefs} from './regionConfig.js';
 import ReminderSettings from './ReminderSettings.jsx';
 import Timeline from './Timeline.jsx';
 
 const Pregnancy=lazy(()=>import('./Pregnancy.jsx'));
 const Report=lazy(()=>import('./Report.jsx'));
 const SleepSounds=lazy(()=>import('./SleepSounds.jsx'));
-const Storybooks=lazy(()=>import('./StoryLibrary.jsx'));
 const SleepTracker=lazy(()=>import('./SleepTracker.jsx'));
 const HealthVisits=lazy(()=>import('./HealthVisits.jsx'));
-const DeviceSimulator=lazy(()=>import('./DeviceSimulator.jsx'));
 const Catalogue=lazy(()=>import('./FeedingTools.jsx').then(module=>({default:module.Catalogue})));
 const Devices=lazy(()=>import('./FeedingTools.jsx').then(module=>({default:module.Devices})));
 const FeedingLab=lazy(()=>import('./FeedingTools.jsx').then(module=>({default:module.FeedingLab})));
 const stageGuide={Pregnancy:'Keep your appointment questions and movement observations together.',Newborn:'Keep feeds, sleep, nappy changes and health visits together for your newborn check-ups.',Baby:'Record new skills, feeding changes and measurements as your baby grows.',Toddler:'Capture first words, play and everyday routines to share at care visits.',Child:'Keep school milestones, health appointments and activity notes in one place.',Teen:'Discuss privacy and consent together before adding adolescent care notes.',Adult:'Review consent and access with the adult before continuing a shared record.'};
-function Growth({p,entries,canEdit,add}){
+function Growth({p,entries,canEdit,add,mutate,toast}){
   const info=profileInfo(p);
   const latestWeight=entries.find(e=>e.type==='weight');
   const latestHeight=entries.find(e=>e.type==='height');
@@ -42,7 +42,7 @@ function Growth({p,entries,canEdit,add}){
       <span className="guidance-ic" aria-hidden="true"><Sparkles size={16}/></span>
       <span className="guidance-copy"><strong>The app adapts as {p.name.split(' ')[0]} grows</strong><small>Your tools, guidance and dashboards update automatically for each stage.</small></span>
     </div>
-    <GrowthMeasurements key={p.id} {...{p,entries,canEdit,add}}/>
+    <GrowthMeasurements key={p.id} {...{p,entries,canEdit,add,mutate,toast}}/>
     <section className="card stack growth-care-card"><h2>{info.stage} care</h2><p>{stageGuide[info.stage]}</p>
       <p className="contextline">Age determines the stage shown. Growth values come from dated measurements. A clinician can assess development and interpret growth.</p>
       <a href={p.kind==='pregnancy'?guides.pregnancy:guides.parent} rel="noreferrer" target="_blank" className="link">Australian family guidance <ArrowUpRight size={14}/></a>
@@ -123,18 +123,46 @@ function CalmBreathBubble(){
 }
 
 function Assistant({p,entries,reminders,openEntry,openRem,add,go,canEdit,state}){
-  const [chat,setChat]=useState([]),[q,setQ]=useState(''),end=useRef();
+  const [chat,setChat]=useState([]),[q,setQ]=useState(''),[listening,setListening]=useState(false),[speakReply,setSpeakReply]=useState(false),[voiceNote,setVoiceNote]=useState(''),end=useRef(),recRef=useRef(null);
+  function speakOut(text){
+    if(!speakReply||typeof window==='undefined'||!('speechSynthesis' in window))return;
+    try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=0.96;window.speechSynthesis.speak(u);}catch{}
+  }
   function submit(question){
     if(!question.trim())return;
-    setChat(previous=>[...previous,{q:question,...answer(question,p,entries,reminders)}].slice(-20));
+    const reply=answer(question,p,entries,reminders,chat);
+    setChat(previous=>[...previous,{q:question,...reply}].slice(-20));
     setQ('');
+    speakOut(reply.text);
   }
+  function toggleVoiceInput(){
+    if(listening){try{recRef.current?.stop();}catch{}setListening(false);return;}
+    const SR=typeof window!=='undefined'&&(window.SpeechRecognition||window.webkitSpeechRecognition);
+    if(!SR){setVoiceNote('On-device speech recognition is not supported in this browser — type your question below.');return;}
+    setVoiceNote('');
+    const rec=new SR();
+    rec.lang=document.documentElement.lang||'en-AU';
+    rec.interimResults=false;
+    rec.onresult=e=>{const transcript=e.results?.[0]?.[0]?.transcript||'';if(transcript)submit(transcript);setListening(false);};
+    rec.onerror=()=>{setListening(false);setVoiceNote('Voice input unavailable or blocked on this device.');};
+    rec.onend=()=>setListening(false);
+    recRef.current=rec;
+    setListening(true);
+    try{rec.start();}catch{setListening(false);}
+  }
+  useEffect(()=>()=>{try{recRef.current?.stop();window.speechSynthesis?.cancel();}catch{}},[]);
   useEffect(()=>{if(chat.length)end.current?.scrollIntoView({block:'nearest'});},[chat]);
   return <section className="card stack assistant">
     <div className="market-banner assistant-hero">
       <BrandMark/>
       <h2>Ask about {p.name.split(' ')[0]}’s care</h2>
-      <p>Look up a logged feed, recap the week or find an Australian health resource.</p>
+      <p>Private voice &amp; session-memory support — clears when you lock or leave.</p>
+      <div className="wrap" role="group" aria-label="Voice assistant controls">
+        <button type="button" className="btn" aria-pressed={listening} onClick={toggleVoiceInput}>{listening?<MicOff size={15}/>:<Mic size={15}/>}{listening?'Stop listening':'Voice ask'}</button>
+        <button type="button" className="btn" aria-pressed={speakReply} onClick={()=>setSpeakReply(v=>!v)}>{speakReply?<Volume2 size={15}/>:<VolumeX size={15}/>}{speakReply?'Voice replies on':'Read replies aloud'}</button>
+        {chat.length>0&&<button type="button" className="btn" onClick={()=>setChat([])}>Clear session memory</button>}
+      </div>
+      {voiceNote&&<p role="status" className="contextline">{voiceNote}</p>}
     </div>
     <ConcernSupport key={p.id}/>
     <CalmBreathBubble/>
@@ -190,11 +218,33 @@ function Team({state,setModal,owner}){
 function Privacy({setModal,owner}){
   const [auditEvents,setAuditEvents]=useState(null);
   const [auditError,setAuditError]=useState('');
+  const [accountPlan,setAccountPlan]=useState(()=>loadAccountPlan());
+  const [emailDraft,setEmailDraft]=useState('');
+  const [accountMsg,setAccountMsg]=useState('');
+  const locale=loadLocalePrefs();
   const protections=[
     [Database,'Encrypted records','Family records and caregiver names use authenticated AES-256-GCM encryption on the local server (LIFELOG_KEY_PATH supports separate key storage).'],
     [ImageOff,'No family media','LifeLog does not accept child photo or video uploads. When live product scanning is enabled, frames are processed on the device without saving photos.'],
     [ShieldCheck,'Private assistant','Questions stay in browser memory. No advertising, analytics or family-data training.'],
   ];
+  function connectProvider(provider){
+    setAccountMsg('');
+    const fallbackEmail=provider==='apple'?'alex.bennett@icloud.example':provider==='google'?'alex.bennett@gmail.example':emailDraft;
+    try{
+      const next=linkLocalAccount(accountPlan,{provider,email:fallbackEmail,name:provider==='apple'?'Apple Account':provider==='google'?'Google Account':'Email Account'});
+      setAccountPlan(next);
+      setEmailDraft('');
+      setAccountMsg(`Linked ${next.linkedAccount.provider} account (${next.linkedAccount.email}) on this device.`);
+    }catch(err){setAccountMsg(err.message);}
+  }
+  function selectTier(tier){
+    const next={...accountPlan,tier};
+    setAccountPlan(next);saveAccountPlan(next);
+  }
+  function togglePregnancyPlus(){
+    const next={...accountPlan,pregnancyPlus:!accountPlan.pregnancyPlus};
+    setAccountPlan(next);saveAccountPlan(next);
+  }
   async function loadAudit(){
     setAuditError('');
     try{
@@ -210,6 +260,32 @@ function Privacy({setModal,owner}){
       <div className="protection-grid">{protections.map(([Icon,title,description])=>
         <div className="protection-card" key={title}><Tile icon={Icon} colour="mint"/><h3>{title}</h3><p>{description}</p></div>
       )}</div>
+    </section>
+    <section className="card stack">
+      <div className="spread">
+        <SectionHeading icon={Crown} colour="violet" title="Account, Subscriptions & Pregnancy+ Add-on"/>
+        <span className="pill">{accountPlan.linkedAccount?`Linked: ${accountPlan.linkedAccount.provider}`:'Local demo account'}</span>
+      </div>
+      <p className="contextline">Auto sign-up links your household workspace to Apple, Google or email (local preview — live OAuth &amp; App Store/Stripe billing require production credentials).</p>
+      <div className="wrap" role="group" aria-label="Account sign-in providers">
+        <button type="button" className="btn" onClick={()=>connectProvider('apple')}>Continue with Apple</button>
+        <button type="button" className="btn" onClick={()=>connectProvider('google')}>Continue with Google</button>
+      </div>
+      <form className="wrap" onSubmit={e=>{e.preventDefault();connectProvider('email');}}>
+        <input aria-label="Email address for account link" type="email" value={emailDraft} onChange={e=>setEmailDraft(e.target.value)} placeholder="parent@example.com"/>
+        <button type="submit" className="btn"><Mail size={14}/>Link email</button>
+      </form>
+      {accountMsg&&<p role="status" className="contextline">{accountMsg}</p>}
+      <div className="formgrid">
+        {Object.values(PLANS).map(plan=><button key={plan.id} type="button" aria-pressed={accountPlan.tier===plan.id} className={'card stack '+(accountPlan.tier===plan.id?'track-selected':'')} onClick={()=>selectTier(plan.id)} style={{textAlign:'left'}}>
+          <div className="spread"><strong>{plan.name}</strong><span className="pill">{plan.audMonthly===0?'Free':`${formatLocalPrice(plan.audMonthly,locale.country)}/mo`}</span></div>
+          <small className="contextline">{plan.summary}</small>
+        </button>)}
+      </div>
+      <div className="spread" style={{paddingTop:4}}>
+        <div><strong>{PREGNANCY_ADDON.name} ({formatLocalPrice(PREGNANCY_ADDON.audMonthly,locale.country)}/mo)</strong><p className="contextline">{PREGNANCY_ADDON.summary}</p></div>
+        <button type="button" className="btn" aria-pressed={accountPlan.pregnancyPlus} onClick={togglePregnancyPlus}>{accountPlan.pregnancyPlus?'Pregnancy+ Active':'Enable Pregnancy+ Preview'}</button>
+      </div>
     </section>
     <section className="card stack">
       <SectionHeading icon={LockKeyhole} title="Access controls &amp; encrypted backups"/>
@@ -273,9 +349,7 @@ const pages={
   'Connected devices':Devices,
   'Sleep tracker':SleepTracker,
   'Sleep sounds':SleepSounds,
-  Storybooks,
   'Health visits':HealthVisits,
-  'iPhone & Android sim':DeviceSimulator,
 };
 
 export default function Pages(props){

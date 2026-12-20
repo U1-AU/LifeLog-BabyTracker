@@ -7,9 +7,10 @@ import {FeedingProgress} from './FamilyProgress.jsx';
 import Scanner from './Scanner.jsx';
 import {productByBarcode} from './scanReading.js';
 import LiveRetail from './LiveRetail.jsx';
+import {LiveWidgetShowcase} from './LiveWidgets.jsx';
 
 import {MAIN_SHOPS,stores,chemistWarehouseSearchUrl,woolworthsSearchUrl,colesSearchUrl,mainShopSearchUrl,retailProducts} from './retail.js';
-import {AUSTRALIAN_FORMULAS,lowestKnownPrice,normText,searchAustralianCatalogue} from './australianCatalogue.js';
+import {AUSTRALIAN_FORMULAS,FEATURED_BOTTLE_PHOTOS,FEATURED_FORMULA_PHOTOS,lowestKnownPrice,normText,searchAustralianCatalogue} from './australianCatalogue.js';
 
 const retailFormulaIds = new Set(retailProducts.filter(p=>p.category==='Formula').map(p=>p.id));
 const metaOf = id => AUSTRALIAN_FORMULAS.find(f=>f.id===id);
@@ -42,10 +43,27 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
   const [labelReading, setLabelReading] = useState(null);
   const [searched, setSearched] = useState(false);
   const [volume, setVolume] = useState('');
+  const [offered, setOffered] = useState('');
+  const [feedTipKey, setFeedTipKey] = useState('pace');
   const [formulaQuery, setFormulaQuery] = useState('');
   const [selectedFormulaKey, setSelectedFormulaKey] = useState('custom');
+  const [pinnedByProfile, setPinnedByProfile] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('lifelog-frequent-formulas') || '{}') || {}; }
+    catch { return {}; }
+  });
   const [liveStoreSearch, setLiveStoreSearch] = useState({query:'',busy:false,results:[],error:'',target:''});
   const [now, setNow] = useState(Date.now);
+  const firstName = p.name.split(' ')[0];
+  const pinnedKeys = Array.isArray(pinnedByProfile[p.id]) ? pinnedByProfile[p.id] : [];
+  function togglePinFormula(key) {
+    setPinnedByProfile(prev => {
+      const current = Array.isArray(prev[p.id]) ? prev[p.id] : [];
+      const next = current.includes(key) ? current.filter(k => k !== key) : [key, ...current].slice(0, 6);
+      const updated = { ...prev, [p.id]: next };
+      try { localStorage.setItem('lifelog-frequent-formulas', JSON.stringify(updated)); } catch {}
+      return updated;
+    });
+  }
   const savedHistoryFormulas = [];
   const seenLabels = new Set(formulaCatalogueOptions.map(o => o.name.toLowerCase()));
   for (const row of entries) {
@@ -64,6 +82,15 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
     }
   }
   const allFormulaChoices = [...formulaCatalogueOptions, ...savedHistoryFormulas];
+  const frequentKeys = [...new Set([
+    ...pinnedKeys,
+    ...savedHistoryFormulas.map(o => o.key),
+  ])].slice(0, 6);
+  const frequentChoices = frequentKeys.map(k => allFormulaChoices.find(o => o.key === k)).filter(Boolean);
+  const offeredNum = offered === '' ? null : Number(offered);
+  const consumedNum = volume === '' ? null : Number(volume);
+  const hasAmounts = offeredNum != null && consumedNum != null && Number.isFinite(offeredNum) && Number.isFinite(consumedNum) && offeredNum > 0 && consumedNum > 0;
+  const leftoverMl = hasAmounts ? Number((offeredNum - consumedNum).toFixed(2)) : null;
   const formulaNorm = normText(formulaQuery);
   const formulaTokens = formulaNorm ? formulaNorm.split(' ').filter(Boolean) : [];
   const formulaAutoMatches = formulaTokens.length && formulaNorm.length >= 2
@@ -187,6 +214,7 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
       bottle:bottleFields({...values,formulaName:values.product}),
     });
     setVolume('');
+    setOffered('');
     toast('Formula feed saved');
   }
   return <div className="stack">
@@ -301,6 +329,29 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
           </div>}
         </div>}
       </div>
+      {frequentChoices.length > 0 && <div className="stack" style={{gap:6}} role="group" aria-label={`Frequent formulas for ${firstName}`}>
+        <small className="contextline">Frequent formulas for {firstName}</small>
+        <div className="wrap">
+          {frequentChoices.map(item => <button key={item.key} type="button" className={'btn ' + (selectedFormulaKey === item.key ? 'track-selected' : '')} onClick={() => choosePreset(item.key)}>
+            {item.image && <img src={item.image} alt="" width="24" height="24" style={{borderRadius:6,objectFit:'contain',background:'#fff'}}/>}
+            <span>{item.name}</span>
+          </button>)}
+        </div>
+      </div>}
+      <div className="stack" style={{gap:6}}>
+        <small className="contextline">Popular formulas &amp; anti-colic bottles (visual quick pick)</small>
+        <div className="feed-photo-strip" role="group" aria-label="Visual formula and bottle gallery">
+          {FEATURED_FORMULA_PHOTOS.map(item=>{
+            const match = allFormulaChoices.find(c=>normText(c.name)===normText(item.name));
+            return <button key={item.name} type="button" className={'feed-photo-chip '+(match&&selectedFormulaKey===match.key?'track-selected':'')} onClick={()=>{if(match)choosePreset(match.key);}}>
+              <img src={item.image} alt="" width="34" height="34"/><span>{item.short}</span>
+            </button>;
+          })}
+          {FEATURED_BOTTLE_PHOTOS.map(item=><div key={item.name} className="feed-photo-chip" title={item.name}>
+            <img src={item.image} alt={item.name} width="34" height="34"/><span>{item.short}</span>
+          </div>)}
+        </div>
+      </div>
       <label>Select formula
         <select value={selectedFormulaKey} onChange={e=>choosePreset(e.target.value)}>
           <option value="custom">Custom / enter formula manually</option>
@@ -315,6 +366,9 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
         <div className="stack" style={{gap:4}}>
           <strong>{previewName}</strong>
           <small>{previewDetail}</small>
+          <button type="button" className="btn" style={{alignSelf:'flex-start'}} aria-pressed={pinnedKeys.includes(selectedFormulaKey)} onClick={() => togglePinFormula(selectedFormulaKey)}>
+            {pinnedKeys.includes(selectedFormulaKey) ? 'Pinned' : `Pin for ${firstName}`}
+          </button>
           {!demoFormula && <small>Confirm prepared nutrition values per 100 mL against your tin below.</small>}
           <div className="main-shop-prices">
             {MAIN_SHOPS.map(shopId=>{
@@ -330,7 +384,13 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
       <AsyncForm key={revision} button="Save formula feed" save={save}>
         <label>Feed time · device time<input name="at" type="datetime-local" defaultValue={deviceTime()} required max={deviceTime()}/></label>
         <label>Formula label<input name="product" maxLength={80} required defaultValue={previewName}/></label>
-        <label>Volume drunk (mL)<input name="volume" type="number" min=".01" max="5000" step="any" value={volume} onChange={e=>setVolume(e.target.value)} required/></label>
+        <div className="formgrid">
+          <label>Volume offered (mL, optional)<input type="number" min="0" max="5000" step="any" value={offered} onChange={e=>setOffered(e.target.value)} placeholder="Prepared bottle amount"/></label>
+          <label>Volume drunk (mL)<input name="volume" type="number" min=".01" max="5000" step="any" value={volume} onChange={e=>setVolume(e.target.value)} required/></label>
+        </div>
+        {hasAmounts && <p role="status" className="contextline">{leftoverMl >= 0
+          ? `Offered ${offeredNum} mL · Consumed ${consumedNum} mL · Leftover ${leftoverMl} mL — prepared nutrition below uses ${consumedNum} mL consumed.`
+          : 'Consumed volume exceeds offered volume; check both amounts.'}</p>}
         <BottleFields showFormula={false}/>
         <div className="formgrid">{nutrients.map(([key,label,unit,max]) =>
           <label key={key}>{label} ({unit} per 100 mL)<input name={key} type="number" step="any" min={key==='energy'?'.01':0} max={max} required defaultValue={demoFormula?.[key]}/></label>)}</div>
@@ -339,6 +399,26 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
       {demoFormula && <p className="contextline">Sample label · {nutrients.map(([key,label,unit])=>measure(nutritionFor(1,demoFormula)[key])+' '+unit+' '+label.toLowerCase()).join(' · ')} per mL.</p>}
       <a className="link" href="https://www.foodstandards.gov.au/consumer/special-purpose-foods/infant-formula-products" target="_blank" rel="noreferrer">How to read a formula label <ArrowUpRight size={15}/></a>
     </section>}
+    <section className="card stack" aria-label="Calm feed assistant for nervous parents">
+      <div className="spread">
+        <div className="control-label"><Tile icon={Milk} colour="violet"/><div><h2>Feed assistant for nervous parents</h2><p className="contextline">Calm paced-feeding, anti-colic bottle and spit-up guidance — non-diagnostic.</p></div></div>
+        <button type="button" className="btn" onClick={()=>go('LifeLog assistant')}>Open Voice AI Helper</button>
+      </div>
+      <div className="wrap" role="group" aria-label="Feeding reassurance topics">
+        {[
+          ['pace','How to pace a bottle'],
+          ['colic','Colic & vented bottles'],
+          ['spitup','Spit-up vs vomiting'],
+          ['help','When to seek medical care'],
+        ].map(([k,label])=><button key={k} type="button" className={'btn '+(feedTipKey===k?'track-selected':'')} aria-pressed={feedTipKey===k} onClick={()=>setFeedTipKey(k)}>{label}</button>)}
+      </div>
+      <p className="contextline" role="status">{{
+        pace:'Hold the bottle mostly horizontal so baby controls the flow, pause every few minutes to burp, and stop gently when baby turns away or relaxes their hands.',
+        colic:'Anti-colic bottles (such as Dr. Brown’s internal vent, Philips Avent AirFree, Tommee Tippee Advanced Anti-Colic or MAM Easy Start) help reduce air bubbles. Check teat flow isn’t too fast.',
+        spitup:'Small milky spit-ups (possets) are common while babies are growing. Keep upright 15–20 minutes after feeds and log any forceful vomiting or fewer wet nappies.',
+        help:'For feeding or vomiting worries, call healthdirect on 1800 022 222 (24/7) or your GP/MCH nurse. In an emergency call 000.',
+      }[feedTipKey]}</p>
+    </section>
   </div>;
 }
 
@@ -398,7 +478,7 @@ export function Catalogue({state}) {
   </div>;
 }
 
-export function Devices() {
+export function Devices({p,entries=[],reminders=[],state={}}) {
   const [canInstall, setCanInstall] = useState(() => Boolean(typeof window !== 'undefined' && window.__lifelogInstallPrompt));
   const [installNote, setInstallNote] = useState('');
   useEffect(() => {
@@ -425,6 +505,8 @@ export function Devices() {
       <p className="contextline">Observations and care notes can still be logged manually inside Hazel’s daily timeline without connecting external cloud accounts.</p>
       <a className="btn" href="https://support.owletcare.com/hc/en-us/articles/36307322862093-Owlet360-FAQ" rel="noreferrer" target="_blank">Owlet support <ArrowUpRight size={15}/></a>
     </section>
+
+    {p&&<LiveWidgetShowcase {...{p,entries,reminders,state}}/>}
 
     <section className="card stack">
       <div className="spread">

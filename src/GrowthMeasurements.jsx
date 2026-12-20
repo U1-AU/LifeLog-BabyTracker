@@ -1,13 +1,17 @@
 import React,{useId,useState} from 'react';
 import {Plus} from 'lucide-react';
-import {dateLabel,kinds,localDay,profileInfo,shiftDay} from './domain.js';
+import {dateLabel,duration,kinds,localDay,profileInfo,shiftDay} from './domain.js';
+import {computeParentStats} from './careStats.js';
 import {Empty} from './ui.jsx';
 import './visit-growth.css';
 
-export default function GrowthMeasurements({p,entries,canEdit,add}){
+export default function GrowthMeasurements({p,entries,canEdit,add,mutate,toast}){
   const [metric,setMetric]=useState('weight');
   const [windowDays,setWindowDays]=useState('all');
   const [selected,setSelected]=useState(null);
+  const [editName,setEditName]=useState(p.name);
+  const [editDate,setEditDate]=useState(p.date);
+  const [savingProfile,setSavingProfile]=useState(false);
   const fillId=useId();
   const cutoff=windowDays==='all'?null:shiftDay(localDay(),1-Number(windowDays));
   const rows=entries.filter(entry=>!entry.archived&&entry.type===metric&&(!cutoff||localDay(entry.at)>=cutoff))
@@ -29,7 +33,77 @@ export default function GrowthMeasurements({p,entries,canEdit,add}){
   const difference=rows.length>1?rows.at(-1).value-rows[0].value:null;
   const age=row=>p.kind==='born'&&localDay(row.at)>=p.date?profileInfo(p,localDay(row.at)).age:null;
 
-  return <section className="card stack growth-panel">
+  const stats=computeParentStats(entries);
+
+  async function saveProfileEdit(e){
+    e.preventDefault();
+    if(!mutate)return;
+    setSavingProfile(true);
+    try{
+      await mutate('profile-update',{profile:p.id,name:editName.trim(),date:editDate});
+      toast?.('Child profile updated');
+    }catch(err){
+      toast?.(err.message||'Could not update profile');
+    }finally{
+      setSavingProfile(false);
+    }
+  }
+
+  return <>
+  {canEdit&&mutate&&<section className="card stack" aria-label="Edit child profile and weights">
+    <div className="spread">
+      <h2>Child profile &amp; quick updates</h2>
+      <div className="wrap">
+        <button type="button" className="btn" onClick={()=>add('weight')}><Plus size={14}/>Update weight</button>
+        <button type="button" className="btn" onClick={()=>add('height')}><Plus size={14}/>Update height</button>
+      </div>
+    </div>
+    <form className="formgrid" onSubmit={saveProfileEdit}>
+      <label>Child name<input value={editName} onChange={e=>setEditName(e.target.value)} maxLength={48} required/></label>
+      <label>{p.kind==='pregnancy'?'Estimated due date':'Date of birth'}<input type="date" value={editDate} onChange={e=>setEditDate(e.target.value)} required/></label>
+      <div style={{display:'flex',alignItems:'flex-end'}}>
+        <button type="submit" className="primary" disabled={savingProfile}>{savingProfile?'Saving…':'Save child details'}</button>
+      </div>
+    </form>
+  </section>}
+  <section className="card stack" aria-label="Daily and weekly parent statistics">
+    <div className="spread">
+      <h2>Daily &amp; weekly parent statistics</h2>
+      <small className="contextline">Descriptive 7-day &amp; 14-day care totals</small>
+    </div>
+    <div className="live-widgets-grid">
+      <div className="lw-tile lw-mint">
+        <span className="lw-top">7-day intake average</span>
+        <strong>{stats.avgMlPerDay} mL / day</strong>
+        <small>{stats.totalMl7} mL total · prior 7d: {stats.prevMl7} mL</small>
+      </div>
+      <div className="lw-tile lw-peach">
+        <span className="lw-top">Lowest-intake day</span>
+        <strong>{stats.lowestFeedDay?`${stats.lowestFeedDay.feedMl} mL`:'No feeds logged'}</strong>
+        <small>{stats.lowestFeedDay?dateLabel(stats.lowestFeedDay.day+'T12:00:00'):'Log bottles to compare days'}</small>
+      </div>
+      <div className="lw-tile lw-blue">
+        <span className="lw-top">Highest-intake day</span>
+        <strong>{stats.highestFeedDay?`${stats.highestFeedDay.feedMl} mL`:'No feeds logged'}</strong>
+        <small>{stats.highestFeedDay?dateLabel(stats.highestFeedDay.day+'T12:00:00'):'—'}</small>
+      </div>
+      <div className="lw-tile lw-violet">
+        <span className="lw-top">7-day sleep &amp; nappies</span>
+        <strong>{duration(stats.totalSleep7)} · {stats.totalNappies7} nappies</strong>
+        <small>Prior 7d sleep: {duration(stats.prevSleep7)}</small>
+      </div>
+    </div>
+    <details className="growth-records">
+      <summary>View 7-day daily breakdown</summary>
+      <table className="growth-data-table">
+        <thead><tr><th scope="col">Day</th><th scope="col">Intake</th><th scope="col">Feeds</th><th scope="col">Sleep</th><th scope="col">Nappies</th></tr></thead>
+        <tbody>
+          {stats.days7.map(d=><tr key={d.day}><td>{dateLabel(d.day+'T12:00:00')}</td><td>{Math.round(d.feedMl)} mL</td><td>{d.feedCount}</td><td>{duration(d.sleepMin)}</td><td>{d.nappies}</td></tr>)}
+        </tbody>
+      </table>
+    </details>
+  </section>
+  <section className="card stack growth-panel">
     <div className="spread"><h2>Growth chart</h2>
       <div className="seg" role="group" aria-label="Growth measurement">
         {['weight','height'].map(key=><button type="button" key={key} className={key===metric?'sel':''}
@@ -66,5 +140,5 @@ export default function GrowthMeasurements({p,entries,canEdit,add}){
     </details></>:<Empty>No measurements in this period.</Empty>}
     <p className="contextline">The chart shows recorded values. <a href="https://www.who.int/tools/child-growth-standards" target="_blank" rel="noreferrer">WHO growth references</a> are available for discussion with your clinician.</p>
     {canEdit&&<button type="button" className="btn" onClick={()=>add(metric)}><Plus size={15}/>Add measurement</button>}
-  </section>;
+  </section></>;
 }

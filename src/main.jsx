@@ -6,6 +6,7 @@ import Dashboard from './Dashboard.jsx';
 import {AsyncForm,Avatar,Modal} from './ui.jsx';
 import Pages from './Pages.jsx';
 import Forms from './Forms.jsx';
+import {LiveNotch} from './LiveWidgets.jsx';
 import './style.css';
 import './care-tools.css';
 import './interface.css';
@@ -23,6 +24,11 @@ import './nursery.css';
 import './theme-signatures.css';
 import './workspace-refresh.css';
 import './studio-workspaces.css';
+import './lifelog-reframe.css';
+import './astra-ui.css';
+import AssistantDock from './AssistantDock.jsx';
+import {linkLocalAccount,loadAccountPlan} from './accountPlans.js';
+import {loadLocalePrefs} from './regionConfig.js';
 import {useReminderAlerts} from './reminderAlerts.js';
 import {BrandMark,PageAtmosphere,ThemeEmoji} from './Identity.jsx';
 import {mobileDestinations,navigation,pageFor,pageFromHash} from './navigation.js';
@@ -33,9 +39,9 @@ const simDevice=typeof location!=='undefined'?new URLSearchParams(location.searc
 function Sidebar({drawer,mobile,profile,info,page,go,setModal,state,close}){
  const selected=pageFor(page).railParent||page;
  const [expanded,setExpanded]=useState({});
- function groupOpen(label,pages){
+ function groupOpen(label){
    const chosen=expanded[label];
-   return chosen?.route===page?chosen.open:pages.some(item=>item.id===selected);
+   return chosen?chosen.open:true;
  }
  function renderLink({id,title,icon:Icon,railParent,preview}){
    if(railParent||(simDevice&&preview))return null;
@@ -141,6 +147,12 @@ function App(){
    window.addEventListener('hashchange',onHash);
    return ()=>window.removeEventListener('hashchange',onHash);
  },[]);
+ useEffect(()=>{
+   const syncLang=()=>{const l=loadLocalePrefs().lang;document.documentElement.lang=l==='en'?'en-AU':l;};
+   syncLang();
+   window.addEventListener('lifelog-locale-changed',syncLang);
+   return ()=>window.removeEventListener('lifelog-locale-changed',syncLang);
+ },[]);
  const canSearch=Boolean(state?.profiles.length)&&!modal&&!drawer;
  useEffect(()=>{
    if(!canSearch)return;
@@ -153,7 +165,7 @@ function App(){
    return ()=>window.removeEventListener('keydown',shortcut);
  },[canSearch]);
  const go=n=>{setDrawer(false);setModal(null);setPage(n);location.hash=encodeURIComponent(n);window.scrollTo(0,0);if(drawer)requestAnimationFrame(()=>document.getElementById('main-content')?.focus());};
- if(!state)return <div className="gate"><BrandMark/><h1>LifeLog</h1><p>{locked?'Unlock your private workspace':error||'Opening your family workspace…'}</p>{locked&&<><AsyncForm button="Unlock workspace" save={v=>enter(v.code)}><label>Workspace access key<input name="code" type="password" required autoComplete="off"/></label></AsyncForm>{location.protocol!=='https:'&&<button className="link" onClick={()=>enter().catch(e=>setError(e.message))}>Open a fresh fictional demo <ArrowRight size={15}/></button>}{error&&<p role="alert">{error}</p>}</>}{!locked&&error&&<button onClick={()=>location.reload()}>Try again</button>}</div>;
+ if(!state)return <div className="gate"><div className="gate-card"><BrandMark/><h1>LifeLog</h1><p>{locked?'Sign in or create your private family account to continue':error||'Opening your family workspace…'}</p>{locked&&<><AsyncForm button="Unlock workspace" save={v=>enter(v.code)}><label>Workspace access key<input name="code" type="password" required autoComplete="off"/></label></AsyncForm>{location.protocol!=='https:'&&<div className="stack" style={{gap:8,width:'100%',maxWidth:340}}><button type="button" className="btn" onClick={()=>{linkLocalAccount(loadAccountPlan(),{provider:'apple',email:'alex.bennett@icloud.example',name:'Apple Account'});return enter().catch(e=>setError(e.message));}}>Continue with Apple</button><button type="button" className="btn" onClick={()=>{linkLocalAccount(loadAccountPlan(),{provider:'google',email:'alex.bennett@gmail.example',name:'Google Account'});return enter().catch(e=>setError(e.message));}}>Continue with Google</button><form className="stack" style={{gap:6}} onSubmit={e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const email=String(fd.get('email')||'').trim();if(!email)return;linkLocalAccount(loadAccountPlan(),{provider:'email',email,name:email.split('@')[0]});enter().catch(err=>setError(err.message));}}><input type="email" name="email" required placeholder="Sign up or sign in with email…"/><button type="submit" className="primary">Sign up / Sign in with Email</button></form></div>}{error&&<p role="alert">{error}</p>}</>}{!locked&&error&&<button onClick={()=>location.reload()}>Try again</button>}</div></div>;
  if(!state.profiles.length)return <div className="gate"><BrandMark/><h1>No profiles shared</h1><p>Ask the workspace owner to share an active family profile.</p><AsyncForm button="Lock workspace" save={logout}/></div>;
  const p=state.profiles.find(x=>x.id===id)||state.profiles[0],info=profileInfo(p),reminders=state.reminders.filter(r=>r.profile===p.id).sort((a,b)=>a.due.localeCompare(b.due)),canEdit=state.me.role!=='viewer',owner=state.me.role==='owner';
  const records=recent(state.entries.filter(row=>row.profile===p.id));
@@ -170,6 +182,7 @@ function App(){
    <button ref={menuButton} className="mobilemenu iconbtn" aria-label="Open menu" aria-controls="workspace-navigation" aria-expanded={drawer} onClick={()=>setDrawer(true)}><Menu size={21}/></button>
    <div className="mobile-brand"><BrandMark/><strong>LifeLog</strong></div>
    <div className="workspace-location" aria-hidden="true">{route.section}<ChevronRight size={13}/><b>{route.title||route.id}</b></div>
+   <LiveNotch p={p} entries={entries} reminders={reminders} state={state} go={go}/>
    <button className="workspace-search" type="button" aria-label="Find a screen" onClick={()=>setModal({kind:'search'})}>
      <Search size={17}/><span>Find a screen</span>
    </button>
@@ -186,6 +199,7 @@ function App(){
  {page==='Growth & profile'&&<StageRibbon stage={info.stage}/>}
  {page==='Overview'?<Dashboard {...props}/>:<Pages key={p.id+page} {...props} page={page}/>}
  <footer><span><LockKeyhole size={12}/> Private family workspace</span><span>LifeLog · Australia</span></footer></main></div>
+ <AssistantDock key={p.id} {...{p,entries,reminders,page,go,openEntry}}/>
  <MobileTabs page={page} go={go} inactive={mobile&&drawer} canEdit={canEdit} openLog={()=>setModal({kind:'logpicker'})} openMenu={()=>setDrawer(true)}/>
  {modal?.kind==='search'&&<Modal title="Find a screen" close={()=>setModal(null)}>
    <WorkspaceDirectory go={go} includePreviews={!simDevice} focusSearch/>

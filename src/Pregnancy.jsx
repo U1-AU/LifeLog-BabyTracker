@@ -2,7 +2,10 @@ import {GrowthRings} from './Identity.jsx';
 import React,{useState,useEffect} from 'react';import {Orbit,Timer,Footprints,Plus,ArrowUpRight,CalendarDays,ArrowRight,BookOpen,HeartHandshake} from 'lucide-react';
 import {ActivityRow,Empty,Tile} from './ui.jsx';import {profileInfo,dateLabel,dayDiff,localDay} from './domain.js';
 import {australianAntenatalWeek,sizeComparison} from './pregnancyReference.js';
+import PregnancyPlan from './PregnancyPlan.jsx';
 import DevelopmentExplorer from './DevelopmentExplorer.jsx';
+import {loadAccountPlan,PREGNANCY_ADDON,saveAccountPlan} from './accountPlans.js';
+import {formatLocalPrice,loadLocalePrefs} from './regionConfig.js';
 function PregnancyPlanning({p,entries,reminders,canEdit,setModal,openEntry,openRem,go}){
  const days=dayDiff(p.date,localDay());
  const tasks=reminders.filter(row=>row.category==='Task'||row.category==='Appointment');
@@ -31,6 +34,8 @@ function PregnancyPlanning({p,entries,reminders,canEdit,setModal,openEntry,openR
 }
 export default function Pregnancy({p,state,selectProfile,owner,setModal,canEdit,go,entries,reminders,openEntry,openRem}){
  const info=profileInfo(p),[week,setWeek]=useState(Math.min(42,info.week||24)),[moves,setMoves]=useState(0),[start,setStart]=useState(null),[elapsed,setElapsed]=useState(0);
+ const [plan,setPlan]=useState(()=>loadAccountPlan());
+ const locale=loadLocalePrefs();
  useEffect(()=>{if(!start)return;const update=()=>setElapsed(Math.floor((Date.now()-start)/1000));update();const i=setInterval(update,500);return()=>clearInterval(i);},[start]);
  const active=p.kind==='pregnancy';
  const profiles=state.profiles.filter(f=>f.kind==='pregnancy');
@@ -60,6 +65,10 @@ export default function Pregnancy({p,state,selectProfile,owner,setModal,canEdit,
      </div>
    </section>
    <DevelopmentExplorer p={active?p:null} week={week} setWeek={setWeek} currentWeek={info.week}/>
+   <section className="card spread" style={{gap:12,flexWrap:'wrap'}}>
+     <div><strong>{PREGNANCY_ADDON.name} · {formatLocalPrice(PREGNANCY_ADDON.audMonthly,locale.country)}/mo preview</strong><p className="contextline">{plan.pregnancyPlus?'Active in your local Family preview — week-by-week 3D Explorer, Antenatal Plan & Contraction Timer unlocked.':'Enable Pregnancy+ preview for full interactive pregnancy tools (local preview only).'}</p></div>
+     <button type="button" className="btn" aria-pressed={plan.pregnancyPlus} onClick={()=>{const next={...plan,pregnancyPlus:!plan.pregnancyPlus};setPlan(next);saveAccountPlan(next);}}>{plan.pregnancyPlus?'Pregnancy+ Active':'Activate Pregnancy+ Preview'}</button>
+   </section>
    <section className="card stack antenatal-panel">
      <div className="spread"><div><small className="eyedate">Australian antenatal guidance · Week {week}</small><h2>{antenatal.title}</h2></div>
        <a className="link" href={antenatal.sourceUrl} target="_blank" rel="noreferrer">{antenatal.sourceName} <ArrowUpRight size={14}/></a>
@@ -69,6 +78,7 @@ export default function Pregnancy({p,state,selectProfile,owner,setModal,canEdit,
    </section>
    {active&&<>
  <PregnancyPlanning {...{p,entries,reminders,canEdit,setModal,openEntry,openRem,go}}/>
+ <PregnancyPlan key={p.id} {...{p,canEdit,setModal}}/>
  <div className="columns flush"><section className="card stack"><Tile icon={Footprints} colour="rose"/><h2>Movement journal</h2><p>Count the movements you notice during this session.</p><strong className="bigvalue">{moves}</strong><div className="wrap">{canEdit&&<><button className="btn" onClick={()=>setMoves(m=>m+1)}>Count movement</button><button className="link" disabled={!moves} onClick={()=>{setModal({kind:'entry',type:'kick',value:moves});}}>Review & log</button><button className="link" onClick={()=>setMoves(0)}>Reset count</button></>}</div></section><section className="card stack"><Tile icon={Timer} colour="violet"/><h2>Contraction timer</h2><p>Record the elapsed time for a single contraction.</p><strong className="bigvalue">{elapsed}s</strong>{canEdit&&<button className="btn" onClick={()=>{if(start){const sec=Math.max(1,Math.round((Date.now()-start)/1000));setElapsed(sec);setStart(null);setModal({kind:'entry',type:'contraction',value:sec});}else{setElapsed(0);setStart(Date.now());}}}>{start?'Stop & review':'Start timer'}</button>}</section></div><section className="card stack"><h2>Pregnancy care</h2><p>For concerns about movements or contractions, contact your maternity care team promptly. Journal counts do not assess wellbeing.</p><div className="wrap"><button className="btn" onClick={()=>go('Care planner')}>Open care planner</button>{owner&&<button className="btn" onClick={()=>setModal({kind:'birth'})}>Record birth</button>}</div></section></>}
  </div>;
 }

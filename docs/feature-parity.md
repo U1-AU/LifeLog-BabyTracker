@@ -1,0 +1,7 @@
+# LifeLog feature coverage
+
+LifeLog uses its own interface, content and care model. The current implementation covers family profiles, fast care logging, feeding, nappies, pumping, sleep timers, summaries, caregiver handover, reminders, a parenting assistant, original storybooks, weekly pregnancy guidance, interactive development visuals, movement and contraction tools, a hospital bag planner and exportable birth preferences. These features are tested with fictional data.
+
+The hospital bag checklist and birth preferences remain in the open screen and can be downloaded. The separate reminder action saves a review task to the encrypted family record. Sleep Studio shows seven-day descriptive totals, time since last logged sleep, a 7-day vs prior-7-day comparison, and a nap/night split. Storybooks keeps favourites, resume positions, calm reading view and large text locally in the browser. Feeding Lab adds per-child frequent formula pins and optional offered/consumed/leftover display without altering server storage.
+
+Remaining work for a fully reviewed release includes physical device testing for closed-app push, independently reviewed sleep timing guidance, clinician-reviewed pregnancy copy, authorised wearable integrations, accessibility checks on actual phones, and independent clinical and security validation. LifeLog must not present unreviewed sleep timing or clinical guidance as a prediction or decision.

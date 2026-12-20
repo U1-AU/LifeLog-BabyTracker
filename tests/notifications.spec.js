@@ -26,6 +26,7 @@ test('test push is confirmed by the service worker, not just the send response',
   const ecdh=createECDH('prime256v1');
   const publicKey=ecdh.generateKeys().toString('base64url');
   await page.addInitScript(()=>{
+    Object.defineProperty(Notification,'permission',{get:()=> 'granted'});
     PushManager.prototype.subscribe=async()=>({
       toJSON:()=>({endpoint:'https://fcm.googleapis.com/fcm/send/fictional-test',keys:{p256dh:'placeholder',auth:'placeholder'}}),
     });
@@ -57,4 +58,51 @@ test('test push is confirmed by the service worker, not just the send response',
   expect(displayed).toMatchObject({title:'LifeLog test notification',options:{tag:'lifelog-test'}});
   await expect(page.locator('.push-delivery-status')).toHaveText('Test notification received on this device.');
   await expect(page.getByText('No test confirmed yet')).toHaveCount(0);
+});
+
+test('scheduled test display can be confirmed after the last app tab closes',async({page,context,baseURL},testInfo)=>{
+  test.skip(testInfo.project.name!=='desktop-chromium');
+  await context.grantPermissions(['notifications'],{origin:baseURL});
+  const ecdh=createECDH('prime256v1');
+  const publicKey=ecdh.generateKeys().toString('base64url');
+  let run;
+  let active=false;
+  await context.addInitScript(()=>{
+    Object.defineProperty(Notification,'permission',{get:()=> 'granted'});
+    const fake={toJSON:()=>({endpoint:'https://fcm.googleapis.com/fcm/send/fictional-test',keys:{p256dh:'fake',auth:'fake'}})};
+    PushManager.prototype.subscribe=async()=>fake;
+    PushManager.prototype.getSubscription=async()=>fake;
+  });
+  await context.route('**/api/push',route=>{
+    if(route.request().method()==='POST'){active=true;return route.fulfill({json:{ok:true}});}
+    return route.fulfill({json:{publicKey,active,testRun:run}});
+  });
+  await context.route('**/api/push/test',route=>{
+    const {receipt,background}=route.request().postDataJSON();
+    expect(background).toBe(true);
+    run={receipt,due:Date.now()+35_000,state:'scheduled'};
+    return route.fulfill({json:run});
+  });
+  await page.goto('/#Care%20planner');
+  await page.getByRole('button',{name:'Enable push notifications'}).click();
+  await page.getByRole('button',{name:'Test with LifeLog closed'}).click();
+  await expect(page.getByText(/test scheduled for about one minute/i)).toBeVisible();
+  const worker=context.serviceWorkers().find(item=>item.url()===baseURL+'/sw.js');
+  expect(worker).toBeDefined();
+  await page.close();
+  expect(context.pages()).toHaveLength(0);
+  await worker.evaluate(async receipt=>{
+    Object.defineProperty(ServiceWorkerRegistration.prototype,'showNotification',{
+      configurable:true,value:async()=>{},
+    });
+    const event=new PushEvent('push',{data:JSON.stringify({web_push:8030,notification:{data:{receipt}}})});
+    let completion;
+    event.waitUntil=promise=>{completion=promise;};
+    self.dispatchEvent(event);
+    await completion;
+  },run.receipt);
+  run.state='accepted';
+  const reopened=await context.newPage();
+  await reopened.goto('/#Care%20planner');
+  await expect(reopened.getByText('This device displayed the scheduled test.')).toBeVisible();
 });

@@ -304,3 +304,60 @@ export function searchAustralianCatalogue(query, { category = 'All', formulasOnl
   scored.sort((a, b) => b.score - a.score || a.item.name.localeCompare(b.item.name));
   return scored.slice(0, limit).map(x => x.item);
 }
+
+export const BOTTLE_CATALOGUE = [
+  { id: 'avent-125', name: 'Philips Avent Natural Response (Standard)', detail: '125 mL · Slow flow teat', image: 'avent-125.jpg', antiColic: false },
+  { id: 'avent-airfree', name: 'Philips Avent Anti-Colic with AirFree Vent', detail: '260 mL · Keeps teat full of milk', image: 'avent-260.jpg', antiColic: true },
+  { id: 'tommee-closer', name: 'Tommee Tippee Closer to Nature', detail: '260 mL · Breast-like teat', image: 'tommee-anticolic-260.jpg', antiColic: false },
+  { id: 'tommee-anticolic', name: 'Tommee Tippee Advanced Anti-Colic', detail: '260 mL · 3-piece anti-colic tube', image: 'tommee-anticolic-260.jpg', antiColic: true },
+  { id: 'dr-browns-orig', name: 'Dr. Brown’s Original Anti-Colic (Internal Vent)', detail: 'Vacuum-free internal vent system', image: 'avent-125.jpg', antiColic: true },
+  { id: 'dr-browns-options', name: 'Dr. Brown’s Options+ Wide-Neck Anti-Colic', detail: 'Wide-neck anti-colic vent', image: 'avent-260.jpg', antiColic: true },
+  { id: 'mam-easystart', name: 'MAM Easy Start Anti-Colic (Self-Sterilising)', detail: 'Vented base reduces air bubbles', image: 'pigeon-softouch-160.jpg', antiColic: true },
+  { id: 'nuk-firstchoice', name: 'NUK First Choice+ Anti-Colic', detail: 'Orthodontic teat · anti-colic air vent', image: 'pigeon-softouch-160.jpg', antiColic: true },
+  { id: 'pigeon-softouch', name: 'Pigeon Softouch Peristaltic Plus', detail: '160 mL · Soft silicone peristaltic teat', image: 'pigeon-softouch-160.jpg', antiColic: true },
+  { id: 'medela-calma', name: 'Medela Breastmilk / Calma Bottle', detail: 'Expressed milk feeding bottle', image: 'avent-125.jpg', antiColic: false },
+  { id: 'comotomo', name: 'Comotomo Silicone Anti-Colic', detail: 'Dual anti-colic vents · soft silicone', image: 'tommee-anticolic-260.jpg', antiColic: true },
+  { id: 'haakaa', name: 'Haakaa Silicone Bottle', detail: 'Food-grade silicone bottle', image: 'pigeon-softouch-160.jpg', antiColic: false },
+  { id: 'boon-nursh', name: 'Boon NURSH Silicone Pouch Anti-Colic', detail: 'Air-free collapsible silicone pouch', image: 'tommee-anticolic-260.jpg', antiColic: true },
+  { id: 'bbox-cup', name: 'Other bottle / Cup / Syringe', detail: 'Sippy cup, open cup or syringe', image: 'bbox-sippy.jpg', antiColic: false },
+];
+
+export const FEATURED_BOTTLE_PHOTOS = [
+  { name: 'Philips Avent Anti-Colic with AirFree Vent', short: 'Avent Anti-Colic', image: '/products/avent-260.jpg' },
+  { name: 'Philips Avent Natural Response (Standard)', short: 'Avent 125 mL', image: '/products/avent-125.jpg' },
+  { name: 'Tommee Tippee Advanced Anti-Colic', short: 'Tommee Anti-Colic', image: '/products/tommee-anticolic-260.jpg' },
+  { name: 'Pigeon Softouch Peristaltic Plus', short: 'Pigeon 160 mL', image: '/products/pigeon-softouch-160.jpg' },
+  { name: 'Other bottle / Cup / Syringe', short: 'Cup / b.box', image: '/products/bbox-sippy.jpg' },
+];
+
+export const FEATURED_FORMULA_PHOTOS = [
+  { name: 'Aptamil Gold+ 1 Infant Formula', short: 'Aptamil Gold+ 1', image: '/products/aptamil-gold-1.jpg' },
+  { name: 'a2 Platinum Premium Infant Formula Stage 1', short: 'a2 Platinum 1', image: '/products/a2-platinum.svg' },
+  { name: 'Nestlé NAN Comfort 1 Infant Formula', short: 'NAN Comfort 1', image: '/products/nan-comfort.jpg' },
+  { name: 'Karicare Plus 1 Infant Formula', short: 'Karicare+ 1', image: '/products/karicare-plus-1.jpg' },
+  { name: 'Bellamy’s Organic Step 1 Infant Formula', short: 'Bellamy’s 1', image: '/products/bellamys-step-1.jpg' },
+  { name: 'Bubs Organic Grass Fed Infant Formula 1', short: 'Bubs Organic 1', image: '/products/bubs-organic-800.jpg' },
+];
+
+export function resolveFeedVisuals(productName = '', bottleName = '') {
+  const cleanProd = normText(productName);
+  let formula = null;
+  if (cleanProd && !cleanProd.includes('expressed') && !cleanProd.includes('breast milk')) {
+    formula = AUSTRALIAN_FORMULAS.find(x => normText(x.name) === cleanProd)
+      || AUSTRALIAN_FORMULAS.find(x => cleanProd.includes(normText(x.brand)) || normText(x.name).includes(cleanProd));
+  }
+  const cleanBottle = normText(bottleName);
+  const bottle = cleanBottle
+    ? (BOTTLE_CATALOGUE.find(b => normText(b.name) === cleanBottle)
+      || BOTTLE_CATALOGUE.find(b => cleanBottle.includes(normText(b.name.split(' ')[0]))))
+    : null;
+  return {
+    formulaImage: cleanProd.includes('expressed') || cleanProd.includes('breast milk')
+      ? '/products/avent-125.jpg'
+      : formula ? '/products/' + formula.image : (cleanProd ? '/products/little-meadow.svg' : null),
+    formulaDetail: formula ? formula.detail : (cleanProd.includes('expressed') ? 'Fresh or warmed expressed milk' : ''),
+    bottleImage: bottle ? '/products/' + bottle.image : null,
+    bottleDetail: bottle ? bottle.detail : '',
+    antiColic: Boolean(bottle?.antiColic),
+  };
+}

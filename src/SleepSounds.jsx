@@ -1,23 +1,39 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {AudioLines, CloudRain, Heart, MoonStar, Music2, Play, Square, Timer, Volume2, Waves} from 'lucide-react';
+import {AudioLines, CloudRain, Heart, MoonStar, Music2, Play, Sparkles, Square, Timer, Trees, Volume2, Waves} from 'lucide-react';
 import {Tile} from './ui.jsx';
 import SleepStudioNav from './SleepStudioNav.jsx';
 
 const tracks = [
   {id:'white', title:'White noise', detail:'A steady, even hush', icon:AudioLines, colour:'violet'},
+  {id:'pink', title:'Pink noise', detail:'Balanced warm hush for settling', icon:AudioLines, colour:'peach'},
+  {id:'brown', title:'Brown noise', detail:'Deep velvety low rumble for deep calm', icon:Waves, colour:'violet'},
   {id:'shush', title:'Warm womb shush', detail:'Deep blanket-soft low hush', icon:MoonStar, colour:'rose'},
   {id:'rain', title:'Gentle rain', detail:'Soft rainfall with a rolling texture', icon:CloudRain, colour:'blue'},
   {id:'ocean', title:'Ocean swells', detail:'Slow, rhythmic coastal waves', icon:Waves, colour:'mint'},
+  {id:'forest', title:'Night breeze', detail:'Soft rustling leaves in calm night air', icon:Trees, colour:'mint'},
   {id:'heartbeat', title:'Womb heartbeat', detail:'Soft 68 BPM muted comforting pulse', icon:Heart, colour:'rose'},
+  {id:'breath', title:'Anti-anxiety 4-7-8 calm', detail:'Slow grounding harmonic swell for parents', icon:Sparkles, colour:'violet'},
   {id:'lullaby', title:'Moonlight lullaby', detail:'An original, softly played melody', icon:Music2, colour:'peach'},
 ];
 
 function createLoop(context, track) {
   const rate = context.sampleRate;
-  const seconds = track === 'lullaby' ? 12 : track === 'heartbeat' ? 4 : 6;
+  const seconds = track === 'lullaby' ? 12 : track === 'breath' ? 19 : track === 'heartbeat' ? 4 : 6;
   const buffer = context.createBuffer(1, seconds * rate, rate);
   const samples = buffer.getChannelData(0);
-  if (track === 'lullaby') {
+  if (track === 'breath') {
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / rate;
+      const cyclePos = t % 19;
+      const env = cyclePos < 4
+        ? (cyclePos / 4)
+        : cyclePos < 11
+          ? 1
+          : Math.max(0, 1 - (cyclePos - 11) / 8);
+      const tone = Math.sin(2 * Math.PI * 174 * t) * .35 + Math.sin(2 * Math.PI * 261 * t) * .22 + Math.sin(2 * Math.PI * 348 * t) * .12;
+      samples[i] = tone * (.25 + .65 * env) * .45;
+    }
+  } else if (track === 'lullaby') {
     const notes = [60, 64, 67, 69, 67, 64, 62, 64, 65, 69, 65, 60];
     notes.forEach((note, index) => {
       const hz = 440 * 2 ** ((note - 69) / 12);
@@ -48,6 +64,13 @@ function createLoop(context, track) {
       const cycle = i / samples.length;
       if (track === 'white') {
         samples[i] = noise * .48;
+      } else if (track === 'pink') {
+        samples[i] = (smooth * 1.15 + noise * .14) * .46;
+      } else if (track === 'brown') {
+        samples[i] = brown * 4.1 * .46;
+      } else if (track === 'forest') {
+        const breeze = .48 + .52 * (.5 - .5 * Math.cos(2 * Math.PI * cycle * 2));
+        samples[i] = (smooth * .95 + brown * 1.2) * breeze * .42;
       } else if (track === 'shush') {
         samples[i] = (brown * 3.4 + smooth * .22) * .42;
       } else if (track === 'ocean') {

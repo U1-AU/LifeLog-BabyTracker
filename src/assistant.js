@@ -46,17 +46,20 @@ function answerFromLog(q,p,entries,reminders){
    ['nappy',/\b(?:napp(?:y|ies)|diapers?)\b/i],['weight',/\b(?:weight|weigh|weighed)\b/i],
    ['height',/\b(?:height|length)\b/i],['vaccine',/\b(?:vaccin\w*|immunis\w*)\b/i],
    ['breastfeed',/\b(?:nurs\w*|breastfeed\w*)\b/i],['pump',/\b(?:pump\w*|expressed)\b/i],['solids',/\bsolids?\b/i],
+   ['medication',/\b(?:medication|medicine|medicines)\b/i],['symptom',/\bsymptoms?\b/i],
+   ['milestone',/\bmilestones?\b/i],['appointment',/\bappointments?|visits?\b/i],
  ].filter(([,pattern])=>pattern.test(q)).map(([kind])=>kind);
  const last=/\b(?:last|latest|most recent)\s+(?!(?:\d+\s+days?|week)\b)/i.test(q);
  if(last&&requested.length===1){
    const kind=requested[0];
    const row=recent(entries).find(e=>e.type===kind);
    if(!row)return {text:'There is no '+kinds[kind].label.toLowerCase()+' entry recorded for '+p.name+'.',basis:'Selected child’s log'};
-   const value=row.value==null?'':(kind==='sleep'?duration(row.value):row.value+' '+kinds[kind].unit)+' · ';
-   return {text:'Latest '+kinds[kind].label.toLowerCase()+' entry for '+p.name+' was '+value+dateLabel(row.at)+' at '+clock(row.at)+'.',basis:'Selected child’s log',recordIds:[row.id].filter(Boolean)};
+   const value=row.value==null?'':(kind==='sleep'||kind==='breastfeed'?duration(row.value):row.value+' '+kinds[kind].unit)+' · ';
+   const detail=row.detail?' Note: '+row.detail+'.':'';
+   return {text:'Latest '+kinds[kind].label.toLowerCase()+' entry for '+p.name+' was '+value+dateLabel(row.at)+' at '+clock(row.at)+'.'+detail,basis:'Selected child’s log',recordIds:[row.id].filter(Boolean)};
  }
- if(/\b(?:next|upcoming)\b/i.test(q)&&/\b(?:reminder|appointment|visit|vaccin\w*)\b/i.test(q)){
-   const r=reminders.find(item=>!item.done&&Date.parse(item.due)>=Date.now()&&(!/\b(?:appointment|visit)\b/i.test(q)||item.category==='Appointment')&&(!/\bvaccin/i.test(q)||item.category==='Vaccination'));
+ if(/\b(?:next|upcoming)\b/i.test(q)&&/\b(?:reminder|appointment|visit|vaccin\w*|tasks?)\b/i.test(q)){
+   const r=reminders.filter(item=>!item.done&&Date.parse(item.due)>=Date.now()&&(!/\b(?:appointment|visit)\b/i.test(q)||item.category==='Appointment')&&(!/\bvaccin/i.test(q)||item.category==='Vaccination')&&(!/\btasks?\b/i.test(q)||item.category==='Task')).sort((a,b)=>a.due.localeCompare(b.due))[0];
    return {text:r?'Next matching reminder is '+r.title+' on '+dateLabel(r.due)+' at '+clock(r.due)+'.':'There is no matching upcoming reminder in LifeLog.',basis:'Selected child’s care planner',reminderId:r?.id};
  }
  const selected=requested.length?requested:['feed','sleep','nappy'];
@@ -76,7 +79,19 @@ function answerFromLog(q,p,entries,reminders){
  return {text:p.name+' has '+rows.length+' entries '+range+'. '+details.join('. ')+'. These totals reflect the entries saved in LifeLog.',basis:'Selected child’s records · Melbourne dates',recordIds:relevant.slice(0,4).map(row=>row.id).filter(Boolean),matchedRecords:relevant.length};
 }
 
-export function answer(q,p,entries,reminders=[]){
+function memoryNote(history){
+  if(!Array.isArray(history)||!history.length)return '';
+  const recentQs=history.slice(-4).map(h=>String(h?.q||h?.question||'')).join(' ');
+  if(/\b(?:anxious|overwhelmed|panic|exhausted|scared|stressed|crying|lonely|tired)\b/i.test(recentQs)){
+    return 'Holding what you shared earlier in mind — take this one small step at a time. ';
+  }
+  if(/\b(?:vomit|spew|fever|sick|rash|worried)\b/i.test(recentQs)){
+    return 'Keeping your earlier concern in mind: ';
+  }
+  return '';
+}
+
+export function answer(q,p,entries,reminders=[],history=[]){
  const urgent=/can.?t breathe|cannot breathe|not breathing|turning blue|unresponsive|unconscious|seizure|suicid|kill myself|hurt (?:myself|my baby)/i.test(q);
  const info=profileInfo(p);
  entries=entries.filter(row=>!row.archived);
@@ -90,10 +105,14 @@ export function answer(q,p,entries,reminders=[]){
    text:'If you are concerned about growth or feeding, speak with your child and family health nurse or doctor. In Feeding Lab you can compare the latest measured weight with a target your clinician already gave you.',
    basis:'Australian guidance',url:weightGuide,sourceName:sourceNames[weightGuide],
  };
+ const note=memoryNote(history);
  const topic=classify(q);
  const healthDecision=/\b(?:should|safe|normal|dangerous|enough|diagnos\w*|dosage|dose|sick|fever)\b/i.test(q);
- const recorded=/\b(?:log(?:s|ged|book)?|record(?:s|ed)?|summary|summarise|summarize|how many|how much did|when (?:was|did)|next (?:appointment|reminder|vaccination)|latest|last (?:feed|bottle|nap|sleep|weight|height|nappy|diaper))\b/i.test(q);
- if(!healthDecision&&(topic==='logs'||recorded))return answerFromLog(q,p,entries,reminders);
+ const recorded=/\b(?:log(?:s|ged|book)?|record(?:s|ed)?|summary|summarise|summarize|how many|how much did|when (?:was|did)|next (?:appointment|reminder|vaccination|task)|upcoming (?:appointment|reminder|vaccination|task)|latest|last (?:feed|bottle|nap|sleep|weight|height|nappy|diaper|medication|medicine|symptom|milestone))\b/i.test(q);
+ if(!healthDecision&&(topic==='logs'||recorded)){
+   const res=answerFromLog(q,p,entries,reminders);
+   return note?{...res,text:note+res.text}:res;
+ }
  const replies={anxiety:['That sounds like a lot to carry. If it feels manageable, pause and name one thing you need help with today. A trusted person could take one task while you talk with your GP or child and family health nurse. For support in pregnancy or after birth, PANDA can help on 1300 726 306.',panda],
  visit:['For '+p.name+'’s next appointment, use the Visit brief in Health reports to pick recent observations, include measured growth and write the questions you want to ask.',null],
  vaccines:['Your vaccination log can hold dates and names from your immunisation provider. The Australian National Immunisation Program and your state or territory schedule cover eligibility and timing. Ask your provider which dates apply to your family.',guides.vaccine],
@@ -104,5 +123,49 @@ export function answer(q,p,entries,reminders=[]){
  feed:['For formula preparation, follow the instructions on the tin for that exact product. Your child and family health nurse can discuss feeding questions for the '+info.stage.toLowerCase()+' stage. LifeLog can total recorded feeds and show how much has a confirmed nutrition label.',formulaGuide],
  other:['I couldn’t match that question to a care record or a topic I can cover. Try asking about a specific date, feed, measurement, sleep log or care visit. For individual health advice call healthdirect on 1800 022 222.',guides.health]};
  const safeTopic=healthDecision&&/\b(?:feed\w*|formula|bottle)\b/i.test(q)&&! /\b(?:fever|sick|dose|dosage|symptom|medicine|medication)\b/i.test(q)?'feed':topic;
- const [text,url]=replies[safeTopic]??replies.other;return {text,url,sourceName:sourceNames[url],basis:'General guidance'};
+
+ // Smart specialised parenting Q&A & dynamic contextual fallback
+ if(/\b(?:colic|wind|burp|gas|gassy|anti.?colic|teat|nipple flow)\b/i.test(q)){
+   return {
+     text:note+'For colic or trapped wind, paced bottle feeding (holding the bottle nearly horizontal with a slow-flow or vented anti-colic bottle like Dr. Brown’s, Philips Avent AirFree, or Tommee Tippee Advanced Anti-Colic) and gentle upright winding for 15–20 minutes after feeds often helps. If '+p.name+' has persistent inconsolable crying or fewer wet nappies, call healthdirect on 1800 022 222.',
+     url:formulaGuide,sourceName:sourceNames[formulaGuide],basis:'Feeding & colic guidance',
+     followUps:['How to pace a bottle','Summarise today’s log','I feel overwhelmed'],
+   };
+ }
+ if(/\b(?:spit.?up|posset|reflux|spew|vomit)\b/i.test(q)&&!/\b(?:summary|summarise|last|latest|how many)\b/i.test(q)){
+   return {
+     text:note+'Small milky possets after feeds are common while a baby’s valve matures. Keep '+p.name+' upright for 15–20 minutes after feeding and avoid overfilling. Seek prompt medical care (GP, healthdirect 1800 022 222, or 000 for emergencies) for forceful/green vomiting, blood, fever, or fewer wet nappies.',
+     url:guides.health,sourceName:sourceNames[guides.health],basis:'Clinical safety & feeding notes',
+     followUps:['When was the last feed?','Summarise today’s log','Help me prepare for a visit'],
+   };
+ }
+ if(/\b(?:tummy time|milestone|play|bond|talk|sing|develop)\b/i.test(q)&&!/\b(?:last|latest|how many)\b/i.test(q)){
+   return {
+     text:note+p.name+' is in the '+info.stage+' stage ('+info.age+'). Short, supervised awake tummy-time moments, skin-to-skin cuddles, high-contrast eye contact, and gentle talking support early bonding and motor confidence. Log special moments in Care timeline.',
+     url:guides.health,sourceName:sourceNames[guides.health],basis:'Stage-aligned guidance · '+info.stage,
+     followUps:['Summarise today’s log','What is the next reminder?'],
+   };
+ }
+ if(/\b(?:tell me more|more detail|what else|expand|continue|explain)\b/i.test(q)&&history.length){
+   const prev=history[history.length-1];
+   return {
+     text:note+'Building on “'+String(prev.question||'your last question').slice(0,60)+'”: you can log every observation with 1-tap chips in Today, set quiet-hour reminders in Care planner, or export a doctor-ready PDF summary in Health reports.',
+     url:prev?.result?.url||guides.health,sourceName:prev?.result?.sourceName||sourceNames[guides.health],basis:'Session-memory follow-up',
+     followUps:['Summarise today’s log','Help me prepare for a visit'],
+   };
+ }
+
+ const [baseText,url]=replies[safeTopic]??replies.other;
+ if(safeTopic==='other'){
+   const todayRows=entries.filter(r=>localDay(r.at)===localDay());
+   const lastF=recent(entries).find(e=>e.type==='feed'||e.type==='breastfeed');
+   const nextR=reminders.find(r=>!r.done);
+   const liveSnap=p.name+' ('+info.age+' · '+info.stage+') has '+todayRows.length+' entries today'+(lastF?' · last feed '+dateLabel(lastF.at)+' at '+clock(lastF.at):'')+(nextR?' · next reminder: '+nextR.title+' at '+clock(nextR.due):'')+'.';
+   return {
+     text:note+liveSnap+' Ask me anything about feeds, colic, sleep rhythms, nappies, milestones, Australian health services, or tap a topic below.',
+     url:guides.health,sourceName:sourceNames[guides.health],basis:'Live workspace snapshot & AI guide',
+     followUps:['Summarise today’s log','Colic & anti-colic bottles','Sleep rhythm','I feel overwhelmed'],
+   };
+ }
+ return {text:note+baseText,url,sourceName:sourceNames[url],basis:note?'Session-memory & guidance':'General guidance',followUps:['Summarise today’s log','Help me prepare for a visit']};
 }

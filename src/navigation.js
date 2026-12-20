@@ -21,8 +21,7 @@ export const navigation = [
     pages: [
       {id:'Feeding lab', icon:Milk, description:'Scan labels and review feeding records.', mood:'clay'},
       {id:'Sleep tracker', title:'Sleep Studio', icon:Clock3, description:'Time naps and see the week’s logged sleep.', mood:'night'},
-      {id:'Sleep sounds', icon:MoonStar, description:'White noise, gentle rain and a lullaby with a sleep timer.', mood:'night', railParent:'Sleep tracker'},
-      {id:'Storybooks', icon:BookOpen, description:'Read original short, medium and long bedtime books.', mood:'night', railParent:'Sleep tracker'},
+      {id:'Sleep sounds', icon:MoonStar, description:'White noise, gentle rain and a lullaby with a sleep timer.', mood:'night'},
       {id:'Pregnancy studio', title:'Pregnancy Studio', icon:Orbit, description:'Explore development and keep a pregnancy journal.', action:'entry', mood:'clay'},
       {id:'Baby catalogue', icon:ShoppingBag, description:'Compare prices across Australian stores.', mood:'market'},
     ],
@@ -45,7 +44,6 @@ export const navigation = [
       {id:'Connected devices', icon:Watch, description:'Manage access to family device services.', mood:'privacy'},
       {id:'Privacy & access', icon:ShieldCheck, description:'Manage your local workspace and access key.', mood:'privacy'},
       {id:'Appearance', icon:Palette, description:'Choose the theme and motion settings.', mood:'privacy'},
-      {id:'iPhone & Android sim', title:'iPhone & Android simulator', preview:true, icon:Smartphone, description:'Preview and interact with LifeLog live on iPhone, Android and iPad.', mood:'privacy'},
     ],
   },
 ];

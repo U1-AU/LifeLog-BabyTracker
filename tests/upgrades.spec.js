@@ -158,7 +158,6 @@ test('per-profile scoping, encrypted backup, audit log, offline sync and pregnan
 
   // 2b. Interactive Overview live clock, rhythm strip, baby/parent check-in chip & assistant 4-7-8 breath reset
   await page.getByRole('button', { name: 'Today', exact: true }).click();
-  await page.locator('.today-utilities summary').click();
   await expect(page.getByRole('region', { name: 'Local time and weather' })).toBeVisible();
   await expect(page.locator('.local-time-readout')).toBeVisible();
   await page.getByLabel('Australian city').selectOption('Sydney');
@@ -202,16 +201,12 @@ test('per-profile scoping, encrypted backup, audit log, offline sync and pregnan
   await page.getByLabel(/Find branches near your suburb/).fill('Melbourne VIC');
   await expect(page.locator('.catalogue-stores a').first()).toHaveAttribute('href', /google\.com\/maps\/search/);
 
-  // 2d. Sleep sounds extra soothing tracks + Kids Bible bedtime stories
+  // 2d. Sleep sounds extra soothing & anti-anxiety tracks
   await openRailPage(page,'Sleep Studio','Studios');
   await page.getByRole('group',{name:'Sleep Studio views'}).getByRole('button',{name:'Sounds',exact:true}).click();
   await expect(page.getByRole('button', { name: /Ocean swells/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Womb heartbeat/ })).toBeVisible();
-  await page.getByRole('group',{name:'Sleep Studio views'}).getByRole('button',{name:'Storybooks',exact:true}).click();
-  await page.getByRole('button',{name:'Bible retellings',exact:true}).click();
-  await page.getByRole('button', { name: 'Noah’s Cozy Floating Ark',exact:true }).click();
-  await expect(page.getByText(/Outside the warm wooden ark/)).toBeVisible();
-  await page.getByRole('button', { name: /Read aloud quietly/ }).click();
+  await expect(page.getByRole('button', { name: /Anti-anxiety 4-7-8 calm/ })).toBeVisible();
 
   // 2e. Health visits doctor & clinic search, encrypted linking, persistence & appointment prefill
   await openRailPage(page,'Health visits','Family resources');
@@ -237,8 +232,9 @@ test('per-profile scoping, encrypted backup, audit log, offline sync and pregnan
   await expect(page.locator('.doctor-grid')).not.toContainText('Dr Maya Chen');
 
   // 3. Encrypted backup export + Audit log
-  await page.getByRole('button', { name: 'Workspace settings', exact: true }).click();
-  await page.getByRole('button', { name: /Privacy & access/ }).click();
+  const privacyBtn = page.getByRole('button', { name: /Privacy & access/ });
+  if (!(await privacyBtn.isVisible())) await page.getByRole('button', { name: 'Workspace settings', exact: true }).click();
+  await privacyBtn.click();
   await page.getByRole('button', { name: 'Export encrypted backup' }).click();
   await page.getByLabel('Backup passphrase').fill('FictionalPassphrase123!');
   const [download] = await Promise.all([

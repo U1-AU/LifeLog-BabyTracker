@@ -5,17 +5,14 @@ import {CareHeroArt,GrowthRings,ThemeEmoji} from './Identity.jsx';
 import {Tile,DatePick,Empty} from './ui.jsx';
 import {kinds,profileInfo,localDay,dateLabel,clock,duration,stamp,sleepMinutesOnDay} from './domain.js';
 import {TimelineRows} from './Timeline.jsx';
+import {formatTemp,loadLocalePrefs,REGIONS,saveLocalePrefs} from './regionConfig.js';
+import {LANGUAGES,tr} from './i18n.js';
+import {LiveWidgetsStrip} from './LiveWidgets.jsx';
 
-const AU_CITY_ZONES={
-  Melbourne:'Australia/Melbourne',Sydney:'Australia/Sydney',Brisbane:'Australia/Brisbane',
-  Perth:'Australia/Perth',Adelaide:'Australia/Adelaide',Hobart:'Australia/Hobart',
-  Canberra:'Australia/Canberra',Darwin:'Australia/Darwin',
-};
-
-function LocalTimeWeather(){
-  const [city,setCity]=useState(()=>{
-    try{const saved=localStorage.getItem('lifelog-city');return AU_CITY_ZONES[saved]?saved:'Melbourne';}catch{return 'Melbourne';}
-  });
+function LocalTimeWeather({locale,setLocale}){
+  const region=REGIONS[locale.country]||REGIONS.AU;
+  const city=region.cities.some(c=>c.name===locale.city)?locale.city:region.defaultCity;
+  const zone=region.cities.find(c=>c.name===city)?.timezone||'Australia/Melbourne';
   const [now,setNow]=useState(()=>Date.now());
   const [weather,setWeather]=useState(null);
   const [busy,setBusy]=useState(false);
@@ -24,9 +21,8 @@ function LocalTimeWeather(){
     const id=setInterval(()=>setNow(Date.now()),1000);
     return ()=>clearInterval(id);
   },[]);
-  const zone=AU_CITY_ZONES[city]||'Australia/Melbourne';
-  const liveClock=new Intl.DateTimeFormat('en-AU',{timeZone:zone,hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}).format(now);
-  const liveDate=new Intl.DateTimeFormat('en-AU',{timeZone:zone,weekday:'short',day:'numeric',month:'short',timeZoneName:'short'}).format(now);
+  const liveClock=new Intl.DateTimeFormat(region.locale,{timeZone:zone,hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}).format(now);
+  const liveDate=new Intl.DateTimeFormat(region.locale,{timeZone:zone,weekday:'short',day:'numeric',month:'short',timeZoneName:'short'}).format(now);
   async function loadWeather(targetCity=city){
     setBusy(true);setErr('');
     try{
@@ -43,23 +39,38 @@ function LocalTimeWeather(){
       <Tile icon={Clock3} colour="blue" size={18}/>
       <div>
         <strong className="local-time-readout" aria-live="off">{liveClock}</strong>
-        <small className="contextline">{city} · {liveDate}</small>
+        <small className="contextline">{city}, {region.name} · {liveDate} · {region.currency}</small>
       </div>
     </div>
     <div className="local-weather-group">
+      <label className="city-select">
+        <select aria-label="Country or region" value={region.code} onChange={e=>{
+          const nextReg=REGIONS[e.target.value]||REGIONS.AU;
+          const next={country:nextReg.code,city:nextReg.defaultCity,lang:nextReg.defaultLang,autoTranslate:nextReg.code!=='AU'&&nextReg.defaultLang!=='en'};
+          setLocale(next);saveLocalePrefs(next);setWeather(null);setErr('');
+          try{localStorage.setItem('lifelog-city',nextReg.defaultCity);}catch{}
+        }}>{Object.values(REGIONS).map(r=><option key={r.code} value={r.code}>{r.name} ({r.currency})</option>)}</select>
+      </label>
       <label className="city-select"><MapPin size={14} aria-hidden="true"/>
-        <select aria-label="Australian city" value={city} onChange={e=>{
-          const next=e.target.value;setCity(next);setWeather(null);setErr('');
-          try{localStorage.setItem('lifelog-city',next);}catch{}
-        }}>{Object.keys(AU_CITY_ZONES).map(name=><option key={name} value={name}>{name}</option>)}</select>
+        <select aria-label={region.code==='AU'?'Australian city':'Local city'} value={city} onChange={e=>{
+          const next={...locale,city:e.target.value};
+          setLocale(next);saveLocalePrefs(next);setWeather(null);setErr('');
+          try{localStorage.setItem('lifelog-city',e.target.value);}catch{}
+        }}>{region.cities.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select>
+      </label>
+      <label className="city-select">
+        <select aria-label="App language" value={locale.lang} onChange={e=>{
+          const next={...locale,lang:e.target.value,autoTranslate:e.target.value!=='en'};
+          setLocale(next);saveLocalePrefs(next);
+        }}>{Object.entries(LANGUAGES).map(([code,label])=><option key={code} value={code}>{label}</option>)}</select>
       </label>
       <button type="button" className="btn" disabled={busy} onClick={()=>loadWeather(city)}>
-        <CondIcon size={15}/>{busy?'Checking…':weather?'Refresh weather':'Check weather'}
+        <CondIcon size={15}/>{busy?'Checking…':weather?tr('Refresh weather',locale.lang):tr('Check weather',locale.lang)}
       </button>
     </div>
     {weather&&<div className="local-weather-readout" role="status">
-      <strong>{weather.temp}°C · {weather.condition}</strong>
-      <small>{weather.min!=null&&weather.max!=null?`Low ${weather.min}° / High ${weather.max}° · `:''}{weather.feelsLike!=null?`Feels like ${weather.feelsLike}° · `:''}{weather.source}</small>
+      <strong>{formatTemp(weather.temp,region.code)} · {weather.condition}</strong>
+      <small>{weather.min!=null&&weather.max!=null?`Low ${formatTemp(weather.min,region.code)} / High ${formatTemp(weather.max,region.code)} · `:''}{weather.feelsLike!=null?`Feels like ${formatTemp(weather.feelsLike,region.code)} · `:''}{weather.source}</small>
     </div>}
     {err&&<p className="contextline" role="status">{err}</p>}
   </section>;
@@ -230,6 +241,7 @@ export function PlannerRows({rows,onOpen}) {
 }
 
 export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,filterLog,openRem,add,canEdit,state,setModal,tick,refresh,toast,mutate}) {
+  const [locale,setLocale]=useState(()=>loadLocalePrefs());
   const today=entries.filter(e=>localDay(e.at)===day);
   const lastBottle=entries.find(e=>e.type==='feed');
   const lastFeed=entries.find(e=>e.type==='feed'||e.type==='breastfeed');
@@ -251,9 +263,10 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
     <div className="today-main">
     {canEdit&&<div className="today-quick" role="group" aria-label="Quick care actions">
         {prenatal?<><button onClick={()=>add('note')}><Tile type="note"/>Add a note</button><button onClick={()=>go('Pregnancy studio')}><Tile type="kick"/>Track movement</button></>:
-          <><button onClick={repeat}><Tile type="feed"/>{lastBottle?'Repeat bottle':'Log bottle'}</button><button onClick={()=>add('nappy')}><Tile type="nappy"/>Log nappy</button><button onClick={()=>go('Sleep tracker')}><Tile type="sleep"/>Time sleep</button></>}
+          <><button onClick={repeat}><Tile type="feed"/>{lastBottle?tr('Repeat bottle',locale.lang):'Log bottle'}</button><button onClick={()=>add('nappy')}><Tile type="nappy"/>{tr('Log nappy',locale.lang)}</button><button onClick={()=>go('Sleep tracker')}><Tile type="sleep"/>{tr('Time sleep',locale.lang)}</button></>}
     </div>}
     {!prenatal&&<Priorities {...{lastFeed,timer,next,tick,openEntry,openRem,go}}/>}
+    <LiveWidgetsStrip {...{p,entries,reminders,state,add,repeat,go,canEdit,locale,setLocale}}/>
     {!prenatal&&<CareRhythmStrip p={p} entries={today} day={day} tick={tick} openEntry={openEntry} add={add} canEdit={canEdit}/>}
     <section className="card today-activity">
       <div className="spread"><h2>Recent activity</h2><button className="link" onClick={()=>go('Daily log')}>Open timeline <ArrowRight size={14}/></button></div>
@@ -276,10 +289,7 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
       <button onClick={()=>go('LifeLog assistant')}><Tile icon={Sparkles} colour="violet"/><span><strong>LifeLog assistant</strong><small>Ask about the latest care records</small></span><ArrowRight size={16}/></button>
       <button onClick={()=>go('Sleep sounds')}><Tile icon={MoonStar} colour="blue"/><span><strong>Sleep sounds</strong><small>White noise, rain and a lullaby</small></span><ArrowRight size={16}/></button>
       <button onClick={()=>go('Feeding lab')}><Tile icon={ScanLine} colour="mint"/><span><strong>Feeding lab</strong><small>Scan a formula label or bottle</small></span><ArrowRight size={16}/></button>
-      <button onClick={()=>go('Storybooks')}><Tile icon={BookOpen} colour="peach"/><span><strong>Storybooks</strong><small>Illustrated stories with read-aloud</small></span><ArrowRight size={16}/></button>
-      <a className="today-tool-link" href="/LifeLog-Presentation.mp4" download="LifeLog-Presentation.mp4"><Tile icon={Download} colour="peach"/><span><strong>Download demo video</strong><small>Narrated 720p MP4 walkthrough (3.6 MB)</small></span><Download size={16}/></a>
     </section>
-    <details className="today-utilities"><summary>Local time and weather</summary><LocalTimeWeather/></details>
     </div>
   </div></>;
 }

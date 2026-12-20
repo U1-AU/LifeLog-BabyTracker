@@ -1,7 +1,7 @@
 import AssistantIdeas from '../../AssistantIdeas.jsx';
 import ConcernSupport from '../../ConcernSupport.jsx';
 import React, { useEffect, useRef, useState } from 'react';
-import { Activity, ArrowRight, Bell, ChartNoAxesCombined, Milk, Send, Sparkles } from 'lucide-react';
+import { Activity, ArrowRight, Bell, ChartNoAxesCombined, Mic, MicOff, Milk, Send, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { clock, kinds } from '../../domain.js';
 import { BrandMark } from '../../Identity.jsx';
 import { answer } from '../../assistant.js';
@@ -9,12 +9,33 @@ import { answer } from '../../assistant.js';
 export default function MobileAssistant({ p, entries, reminders, openEntry, openRem, add, go, canEdit, state }) {
   const [chat, setChat] = useState([]);
   const [q, setQ] = useState('');
+  const [listening, setListening] = useState(false);
+  const [speakReply, setSpeakReply] = useState(false);
   const end = useRef(null);
+  const recRef = useRef(null);
 
   function submit(question) {
     if (!question.trim()) return;
-    setChat((prev) => [...prev, { q: question, ...answer(question, p, entries, reminders) }].slice(-20));
+    const reply = answer(question, p, entries, reminders, chat);
+    setChat((prev) => [...prev, { q: question, ...reply }].slice(-20));
     setQ('');
+    if (speakReply && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(reply.text); u.rate = 0.96; window.speechSynthesis.speak(u); } catch {}
+    }
+  }
+
+  function toggleVoice() {
+    if (listening) { try { recRef.current?.stop(); } catch {} setListening(false); return; }
+    const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+    if (!SR) return;
+    const rec = new SR();
+    rec.lang = document.documentElement.lang || 'en-AU';
+    rec.interimResults = false;
+    rec.onresult = (e) => { const t = e.results?.[0]?.[0]?.transcript || ''; if (t) submit(t); setListening(false); };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+    recRef.current = rec; setListening(true);
+    try { rec.start(); } catch { setListening(false); }
   }
 
   useEffect(() => {
@@ -26,7 +47,15 @@ export default function MobileAssistant({ p, entries, reminders, openEntry, open
       <div className="m-ai-intro">
         <BrandMark/>
         <h1 className="m-screen-title">Your parenting assistant</h1>
-        <p className="m-subcopy">Look up care records or find an Australian health resource.</p>
+        <p className="m-subcopy">Private voice &amp; session-memory support — clears on lock.</p>
+        <div className="m-filter-row center">
+          <button type="button" className="m-filter-chip" aria-pressed={listening} onClick={toggleVoice}>
+            {listening ? <MicOff size={13} /> : <Mic size={13} />} {listening ? 'Stop' : 'Voice ask'}
+          </button>
+          <button type="button" className="m-filter-chip" aria-pressed={speakReply} onClick={() => setSpeakReply(v => !v)}>
+            {speakReply ? <Volume2 size={13} /> : <VolumeX size={13} />} {speakReply ? 'Voice on' : 'Read aloud'}
+          </button>
+        </div>
       </div>
 
       <ConcernSupport key={p.id}/>

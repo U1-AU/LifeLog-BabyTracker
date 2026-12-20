@@ -1,0 +1,176 @@
+/* One visual system for every LifeLog route. Palette variables continue to drive each theme. */
+:root {
+  --ll-canvas:color-mix(in srgb,var(--bg) 76%,var(--ambient) 24%);
+  --ll-line:color-mix(in srgb,var(--border) 78%,var(--accent) 22%);
+  --ll-glow:0 18px 45px -32px color-mix(in srgb,var(--accent) 55%,transparent);
+  --ll-focus:color-mix(in srgb,var(--accent) 14%,var(--paper));
+}
+:root :is(.app,.m-shell) {
+  font-size:14px;
+  line-height:1.5;
+  background:var(--ll-canvas);
+}
+:root .app .side {
+  width:248px;
+  padding:22px 14px 16px;
+  background:
+    radial-gradient(circle at 15% 0,color-mix(in srgb,var(--ambient) 20%,transparent),transparent 36%),
+    var(--paper);
+  border-right:1px solid var(--ll-line);
+  box-shadow:8px 0 40px -34px var(--ink);
+}
+:root .app .workspace {margin-left:248px;}
+:root .app .side .brand {
+  padding:8px 10px 15px;
+  border-bottom:1px solid var(--ll-line);
+}
+:root .app .side .brand b {font-size:27px;letter-spacing:-.055em}
+:root .app .side .profileSelect {
+  border:1px solid var(--ll-line);
+  background:var(--ll-focus);
+  box-shadow:var(--ll-glow);
+  margin:16px 0 18px;
+  padding:13px 11px;
+  min-height:69px;
+}
+:root .app .side nav {display:grid;gap:7px;}
+:root .app .side nav>div+div {margin-top:0;}
+:root .app .side .rail-settings {border-top:1px solid var(--ll-line);padding-top:8px}
+:root .app .side .nav {
+  min-height:42px;
+  font-size:13px;
+  font-weight:620;
+  border-radius:12px;
+  padding:9px 12px;
+  transition:background .18s ease,color .18s ease,transform .18s ease;
+}
+:root .app .side .nav:hover {background:var(--ll-focus);transform:translateX(2px)}
+:root .app .side .nav.active {
+  background:var(--accent);
+  color:var(--paper);
+  box-shadow:0 9px 21px -12px var(--accent);
+}
+:root .app .side .nav.active::before {display:none}
+:root .app .side .rail-settings-pages {padding:4px 0 3px 9px;}
+:root .app .side .account {border-top:1px solid var(--ll-line);padding:13px 8px 3px}
+:root .app .topbar,:root .m-shell .m-header {
+  background:color-mix(in srgb,var(--paper) 88%,transparent);
+  border-color:var(--ll-line);
+  backdrop-filter:blur(20px);
+}
+:root .app .topbar {min-height:70px;}
+:root .app .topbar .workspace-search {
+  border:1px solid var(--ll-line);
+  background:var(--paper);
+  min-width:185px;
+}
+:root :is(.app main,.m-shell .m-main) {
+  background:
+    radial-gradient(circle at 92% 3%,color-mix(in srgb,var(--ambient) 18%,transparent),transparent 29rem),
+    radial-gradient(circle at 5% 70%,color-mix(in srgb,var(--ambient-secondary) 14%,transparent),transparent 34rem),
+    var(--ll-canvas);
+}
+:root .app main {padding-top:clamp(22px,3vw,38px);}
+:root .app .pagehead {
+  min-height:175px;
+  padding:clamp(23px,3vw,39px);
+  margin-bottom:22px;
+  border:1px solid var(--ll-line);
+  border-radius:26px;
+  background:
+    linear-gradient(102deg,var(--paper) 42%,color-mix(in srgb,var(--paper) 72%,var(--view-accent)));
+  box-shadow:var(--ll-glow);
+}
+:root .app .pagehead h1 {
+  font-size:clamp(34px,4.5vw,60px);
+  font-weight:800;
+  letter-spacing:-.065em;
+  line-height:1;
+}
+:root .app .pagehead .eyedate {
+  color:var(--view-accent);
+  font-weight:800;
+  letter-spacing:.12em;
+  margin-bottom:8px;
+}
+:root .app .pagehead p {font-size:14px;line-height:1.5;margin-top:10px}
+:root .app .today-page .pagehead {padding:0 0 15px;min-height:auto;background:none;border:0;box-shadow:none}
+:root :is(.app,.m-shell) :is(.card,.m-mini-card,.m-next-card,.m-sleep-card,.m-info-card,.m-sum-card,.timeline-body) {
+  border:1px solid var(--ll-line);
+  border-radius:22px;
+  background-color:var(--paper);
+  box-shadow:var(--ll-glow);
+}
+:root :is(.app,.m-shell) .card {padding:clamp(17px,2vw,27px)}
+:root :is(.app,.m-shell) .card h2 {
+  font-family:var(--display,'DM Sans Variable',sans-serif);
+  font-size:clamp(19px,2vw,25px);
+  font-weight:760;
+  letter-spacing:-.045em;
+}
+:root :is(.app,.m-shell) :is(.btn,.primary,.headadd,.m-chip-btn) {
+  border-radius:12px;
+  min-height:40px;
+  font-weight:720;
+  letter-spacing:-.01em;
+}
+:root :is(.app,.m-shell) .primary {
+  background:var(--accent);
+  box-shadow:0 10px 21px -12px var(--accent);
+}
+:root :is(.app,.m-shell) :is(.btn,.profileChoice,.seg,.m-chip-btn) {
+  border-color:var(--ll-line);
+  background:var(--paper);
+}
+:root :is(.app,.m-shell) :is(.btn,.profileChoice,.m-chip-btn):hover:not(:disabled) {
+  background:var(--ll-focus);
+  border-color:var(--accent);
+  transform:translateY(-2px);
+  box-shadow:var(--ll-glow);
+}
+:root :is(.app,.m-shell) :is(input,select,textarea) {
+  border-radius:11px;
+  border-color:var(--ll-line);
+}
+:root :is(.app,.m-shell) :is(input,select,textarea):focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+:root :is(.app,.m-shell) :is(.seg,.report-tabs,.catalogue-categories,.sleep-studio-nav) {
+  background:color-mix(in srgb,var(--tint) 55%,var(--paper));
+  padding:5px;
+  border-radius:14px;
+}
+:root :is(.app,.m-shell) :is(.seg,.report-tabs,.catalogue-categories,.sleep-studio-nav) button {
+  border-radius:10px;
+}
+:root :is(.app,.m-shell) :is(.activityrow,.plannerrow,.reportrow) {
+  border-color:var(--ll-line);
+}
+:root :is(.app,.m-shell) .contextline {font-size:12.5px;line-height:1.6}
+:root .m-shell .m-main {padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+:root .m-shell .m-screen-title {font-size:clamp(27px,7vw,38px);line-height:1.08;letter-spacing:-.055em}
+:root .m-shell .m-footer {
+  background:color-mix(in srgb,var(--paper) 94%,transparent);
+  border-top:1px solid var(--ll-line);
+  backdrop-filter:blur(20px);
+}
+@media(max-width:840px) {
+  :root .app .workspace {margin-left:0}
+  :root .app .side {width:min(82vw,330px)}
+  :root .app .pagehead {min-height:128px;padding:20px}
+  :root .app .pagehead h1 {font-size:clamp(29px,8vw,44px)}
+  :root .app main {padding-top:16px}
+}
+@media(max-width:560px) {
+  :root :is(.app,.m-shell) .card {padding:17px}
+  :root .app .pagehead {border-radius:19px}
+  :root .app .topbar .workspace-search {min-width:0}
+}
+@media(prefers-reduced-motion:reduce) {
+  :root .app .side .nav,:root :is(.app,.m-shell) :is(.btn,.profileChoice,.m-chip-btn) {transition:none}
+}
+@media print {
+  :root .app main {background:white}
+  :root :is(.app,.m-shell) .card {background:white;box-shadow:none}
+}

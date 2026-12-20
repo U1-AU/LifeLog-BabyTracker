@@ -5,7 +5,7 @@ const base=process.env.LIFELOG_AUDIT_ORIGIN||'http://127.0.0.1:4173';
 if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) throw Error('Audit requires a loopback demo.');
 const routes=['Overview','Daily log','Growth & profile','Care planner','Health visits',
   'Feeding lab','Sleep tracker','Sleep sounds','Baby catalogue','Connected devices','Pregnancy studio',
-  'LifeLog assistant','Health reports','Care team','Privacy & access','iPhone & Android sim'];
+  'LifeLog assistant','Health reports','Family achievements','Care team','Privacy & access','Appearance'];
 const mobileRoutes=['Overview','Growth & profile','Daily log','LifeLog assistant','Care planner','Health reports','More'];
 const variants=[
   ['desktop light',{viewport:{width:1440,height:1000}},'light','',routes],

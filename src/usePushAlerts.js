@@ -17,7 +17,8 @@ function lastReceipt(){
 
 export function usePushAlerts(csrf){
   const [config,setConfig]=useState(null);
-  const [registration,setRegistration]=useState(null);
+  const [manager,setManager]=useState(null);
+  const [backgroundResult,setBackgroundResult]=useState('');
   const [busy,setBusy]=useState(false);
   const [status,setStatus]=useState('');
   const [needsReset,setNeedsReset]=useState(false);
@@ -26,35 +27,67 @@ export function usePushAlerts(csrf){
   const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const pending=useRef(null);
-  const supported=window.isSecureContext&&'PushManager' in window&&'serviceWorker' in navigator;
+  const nativeManager=window.pushManager;
+  const supported=window.isSecureContext&&Boolean(nativeManager||('PushManager' in window&&'serviceWorker' in navigator));
   const readiness=!window.isSecureContext?'Open this workspace over trusted HTTPS.':
     appleMobile&&!installed?'In Safari, use Share, then Add to Home Screen. Open LifeLog from its new icon.':
     !supported?'This browser does not expose Web Push.':
     permission==='denied'?'Allow notifications in your browser or device settings, then reopen this screen.':null;
 
+  async function checkBackground(run){
+    if(!run){setBackgroundResult('');return;}
+    const receipt=await globalThis.caches?.match('/__lifelog_push_receipt',{cacheName:'lifelog-push-receipts'})
+      .then(response=>response?.json()).catch(()=>null);
+    if(receipt?.receipt===run.receipt){
+      setBackgroundResult('This device displayed the scheduled test.');
+      setConfirmedAt(receipt.at);
+    }else if(run.state==='scheduled'){
+      setBackgroundResult('Test scheduled for about one minute from now. Close LifeLog without locking the workspace.');
+    }else if(run.state==='accepted'){
+      setBackgroundResult('The push provider accepted the scheduled test. Check your device’s notification centre to confirm display.');
+    }else{
+      setBackgroundResult('The scheduled test was not accepted. Check the workspace server connection and try again.');
+    }
+  }
+
   useEffect(()=>{
     if(!csrf)return;
     let mounted=true;
+    let settingsLoaded=false;
     request('push').then(async server=>{
       if(!mounted)return;
+      settingsLoaded=true;
       setConfig(server);
-      if(!supported||!server.publicKey)return;
-      await navigator.serviceWorker.register('/sw.js');
-      const worker=await navigator.serviceWorker.ready;
+      void checkBackground(server.testRun);
+      if(!supported||!server.publicKey||(appleMobile&&!installed))return;
+      let pushManager=nativeManager;
+      if(!pushManager){
+        await navigator.serviceWorker.register('/sw.js');
+        const worker=await navigator.serviceWorker.ready;
+        pushManager=worker.pushManager;
+      }
       if(!mounted)return;
-      setRegistration(worker);
-      if(server.active&&!await worker.pushManager.getSubscription()){
+      setManager(pushManager);
+      if(server.active&&!await pushManager.getSubscription()){
         await request('push/disable',{},csrf);
         if(!mounted)return;
         setConfig(current=>({...current,active:false}));
         setStatus('The browser subscription was removed. Enable push to reconnect.');
       }
-    }).catch(()=>{if(mounted)setStatus('Push settings could not be loaded.');});
+    }).catch(error=>{
+      if(!mounted)return;
+      if(!settingsLoaded){setStatus('Push settings could not be loaded.');return;}
+      if(error.name==='SecurityError'){
+        setStatus('The browser could not verify the push worker. Check that this device trusts the private HTTPS certificate and has an enrolled identity.');
+        return;
+      }
+      setStatus('The push worker could not be started. Reload LifeLog to retry.');
+    });
     return ()=>{mounted=false;};
-  },[csrf,supported]);
+  },[csrf,supported,nativeManager,appleMobile,installed]);
 
   useEffect(()=>{
-    if(!supported)return;
+    if(!supported||!navigator.serviceWorker)return;
     const workerUrl=new URL('/sw.js',location.href).href;
     const receive=event=>{
       if(event.source?.scriptURL!==workerUrl||!pending.current||
@@ -77,11 +110,11 @@ export function usePushAlerts(csrf){
   async function enable(quiet){
     setBusy(true);
     try{
-      const subscription=await registration.pushManager.subscribe({
+      const subscription=await manager.subscribe({
         userVisibleOnly:true,applicationServerKey:decodeApplicationKey(config.publicKey),
       });
       const {endpoint,keys}=subscription.toJSON();
-      await request('push',{subscription:{endpoint,keys},quiet},csrf);
+      await request('push',{subscription:{endpoint,keys},quiet,mobile:location.pathname.startsWith('/mobile/')},csrf);
       setConfig(current=>({...current,active:true}));
       setNeedsReset(false);
       setStatus('Push notifications enabled for this session.');
@@ -99,7 +132,8 @@ export function usePushAlerts(csrf){
       await request('push/disable',{},csrf);
       setConfig(current=>({...current,active:false}));
       setStatus('Push notifications are off.');
-      const subscription=await registration.pushManager.getSubscription();
+      setBackgroundResult('');
+      const subscription=await manager?.getSubscription();
       if(subscription)await subscription.unsubscribe();
       setNeedsReset(false);
     }catch(error){setStatus(error.message);}
@@ -127,6 +161,23 @@ export function usePushAlerts(csrf){
     }finally{setBusy(false);}
   }
 
+  async function backgroundTest(){
+    setBusy(true);
+    try{
+      const run=await request('push/test',{receipt:crypto.randomUUID(),background:true},csrf);
+      await checkBackground(run);
+    }catch(error){setBackgroundResult(error.message);}
+    finally{setBusy(false);}
+  }
+
+  async function refreshBackground(){
+    try{
+      const server=await request('push');
+      setConfig(server);
+      await checkBackground(server.testRun);
+    }catch(error){setBackgroundResult(error.message);}
+  }
+
   async function saveQuiet(quiet){
     setBusy(true);
     try{
@@ -136,5 +187,5 @@ export function usePushAlerts(csrf){
     finally{setBusy(false);}
   }
 
-  return {config,registration,supported,busy,status,enable,disable,test,saveQuiet,needsReset,confirmedAt,readiness};
+  return {config,manager,busy,status,enable,disable,test,saveQuiet,needsReset,confirmedAt,readiness,backgroundTest,backgroundResult,refreshBackground};
 }

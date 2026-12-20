@@ -12,6 +12,7 @@ export function writeCareRecord({store,path,b,m,members,canAccessProfile}){
  if(path==='/api/profile'){if(m.role!=='owner')fail(403,'Owner access required.');fields(b,['name','kind','date']);if(s.profiles.length>=20)fail(400,'Profile limit reached.');const kind=choice(b.kind,['born','pregnancy']);s.profiles.push({id:randomUUID(),name:str(b.name,48),kind,date:profileDate(b.date,kind)});return;}
  const p=s.profiles.find(p=>p.id===b.profile);if(!p)fail(404,'Profile unavailable.');
  if(!canAccessProfile(p.id))fail(403,'You do not have access to this profile.');
+ if(path==='/api/profile-update'){fields(b,['profile','name','date']);if(b.name!==undefined)p.name=str(b.name,48);if(b.date!==undefined)p.date=profileDate(b.date,p.kind);recordAudit(s,m,'PROFILE_UPDATED',{profile:p.id});return;}
  if(path==='/api/birth'){if(m.role!=='owner')fail(403,'Owner access required.');fields(b,['profile','date','name']);if(p.kind!=='pregnancy')fail(400,'Birth already recorded.');const born=profileDate(b.date,'born');if(Math.abs(Date.parse(born)-Date.parse(p.date))>280*86400000)fail(400,'Check birth date against due date.');p.dueDate=p.date;p.date=born;p.kind='born';p.name=str(b.name,48);}
  else if(path==='/api/sleep-start'){
    fields(b,['profile','sleepKind','feedBefore','sleepHealth','detail']);

@@ -4,6 +4,7 @@ import { Activity, Baby, Bell, ChevronRight, Droplets, Milk, MoonStar, NotebookP
 import { clock, dateLabel, duration, kinds, localDay, profileInfo, shiftDay, sleepMinutesOnDay } from '../../domain.js';
 import { Avatar } from '../../ui.jsx';
 import { CareHeroArt, GrowthRings } from '../../Identity.jsx';
+import { LiveWidgetsStrip } from '../../LiveWidgets.jsx';
 
 export default function MobileHome({ p, entries, reminders, day, tick, add, canEdit, go, openEntry, openRem, setModal, state, refresh, toast, mutate }) {
   const info = profileInfo(p);
@@ -116,7 +117,7 @@ export default function MobileHome({ p, entries, reminders, day, tick, add, canE
         <div className="m-stat-pair">
           <button
             type="button"
-            className="m-mini-card"
+            className="m-mini-card metric-feed"
             onClick={() => (lastFeed ? openEntry(lastFeed) : add('feed'))}
           >
             <div className="m-mini-head">
@@ -124,7 +125,7 @@ export default function MobileHome({ p, entries, reminders, day, tick, add, canE
               <small>Last feed</small>
             </div>
             <strong>{lastFeed?.value ? `${lastFeed.value} ${kinds[lastFeed.type].unit}` : `${todayFeeds.length} feeds`}</strong>
-            <span>{lastFeed ? clock(lastFeed.at) : 'Tap to log'}</span>
+            <span>{todayFeeds.length ? `${Math.round(todayFeeds.reduce((s, e) => s + (e.value || 0), 0))} mL today · ` : ''}{lastFeed ? clock(lastFeed.at) : 'Tap to log'}</span>
           </button>
 
           <button
@@ -162,6 +163,7 @@ export default function MobileHome({ p, entries, reminders, day, tick, add, canE
       </button>
 
       {!prenatal&&<CareHandoff key={p.id} {...{p,state,entries,reminders,openEntry,openRem,go,tick,refresh,toast,mutate,canEdit}}/>}
+      <LiveWidgetsStrip compact p={p} entries={entries} reminders={reminders} state={state} add={add} repeat={repeatBottle} go={go} canEdit={canEdit}/>
 
       <button
         type="button"

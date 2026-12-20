@@ -1,12 +1,29 @@
 export const AU_CITIES = {
-  Melbourne: { lat: -37.8136, lon: 144.9631, timezone: 'Australia/Melbourne', state: 'VIC' },
-  Sydney: { lat: -33.8688, lon: 151.2093, timezone: 'Australia/Sydney', state: 'NSW' },
-  Brisbane: { lat: -27.4698, lon: 153.0251, timezone: 'Australia/Brisbane', state: 'QLD' },
-  Perth: { lat: -31.9505, lon: 115.8605, timezone: 'Australia/Perth', state: 'WA' },
-  Adelaide: { lat: -34.9285, lon: 138.6007, timezone: 'Australia/Adelaide', state: 'SA' },
-  Hobart: { lat: -42.8821, lon: 147.3272, timezone: 'Australia/Hobart', state: 'TAS' },
-  Canberra: { lat: -35.2809, lon: 149.1300, timezone: 'Australia/Canberra', state: 'ACT' },
-  Darwin: { lat: -12.4634, lon: 130.8456, timezone: 'Australia/Darwin', state: 'NT' },
+  Melbourne: { lat: -37.8136, lon: 144.9631, timezone: 'Australia/Melbourne', state: 'VIC', country: 'AU' },
+  Sydney: { lat: -33.8688, lon: 151.2093, timezone: 'Australia/Sydney', state: 'NSW', country: 'AU' },
+  Brisbane: { lat: -27.4698, lon: 153.0251, timezone: 'Australia/Brisbane', state: 'QLD', country: 'AU' },
+  Perth: { lat: -31.9505, lon: 115.8605, timezone: 'Australia/Perth', state: 'WA', country: 'AU' },
+  Adelaide: { lat: -34.9285, lon: 138.6007, timezone: 'Australia/Adelaide', state: 'SA', country: 'AU' },
+  Hobart: { lat: -42.8821, lon: 147.3272, timezone: 'Australia/Hobart', state: 'TAS', country: 'AU' },
+  Canberra: { lat: -35.2809, lon: 149.1300, timezone: 'Australia/Canberra', state: 'ACT', country: 'AU' },
+  Darwin: { lat: -12.4634, lon: 130.8456, timezone: 'Australia/Darwin', state: 'NT', country: 'AU' },
+};
+
+export const WORLD_CITIES = {
+  ...AU_CITIES,
+  Auckland: { lat: -36.8485, lon: 174.7633, timezone: 'Pacific/Auckland', state: 'AKL', country: 'NZ' },
+  Wellington: { lat: -41.2865, lon: 174.7762, timezone: 'Pacific/Auckland', state: 'WGN', country: 'NZ' },
+  London: { lat: 51.5072, lon: -0.1276, timezone: 'Europe/London', state: 'UK', country: 'GB' },
+  Manchester: { lat: 53.4808, lon: -2.2426, timezone: 'Europe/London', state: 'UK', country: 'GB' },
+  'New York': { lat: 40.7128, lon: -74.0060, timezone: 'America/New_York', state: 'NY', country: 'US' },
+  'Los Angeles': { lat: 34.0522, lon: -118.2437, timezone: 'America/Los_Angeles', state: 'CA', country: 'US' },
+  Toronto: { lat: 43.6532, lon: -79.3832, timezone: 'America/Toronto', state: 'ON', country: 'CA' },
+  Vancouver: { lat: 49.2827, lon: -123.1207, timezone: 'America/Vancouver', state: 'BC', country: 'CA' },
+  Singapore: { lat: 1.3521, lon: 103.8198, timezone: 'Asia/Singapore', state: 'SG', country: 'SG' },
+  Paris: { lat: 48.8566, lon: 2.3522, timezone: 'Europe/Paris', state: 'IDF', country: 'FR' },
+  Madrid: { lat: 40.4168, lon: -3.7038, timezone: 'Europe/Madrid', state: 'MD', country: 'ES' },
+  Berlin: { lat: 52.5200, lon: 13.4050, timezone: 'Europe/Berlin', state: 'BE', country: 'DE' },
+  Tokyo: { lat: 35.6762, lon: 139.6503, timezone: 'Asia/Tokyo', state: 'TYO', country: 'JP' },
 };
 
 const WMO_LABELS = {
@@ -22,8 +39,8 @@ const cache = new Map();
 const CACHE_TTL_MS = 15 * 60000;
 
 export async function fetchCityWeather(cityName, request = fetch) {
-  const city = AU_CITIES[cityName];
-  if (!city) throw Object.assign(Error('Choose a supported Australian city.'), { status: 400 });
+  const city = WORLD_CITIES[cityName];
+  if (!city) throw Object.assign(Error('Choose a supported city.'), { status: 400 });
   const now = Date.now();
   const cached = cache.get(cityName);
   if (cached && now - cached.ts < CACHE_TTL_MS && request === fetch) {
@@ -72,7 +89,7 @@ export async function fetchCityWeather(cityName, request = fetch) {
     code,
     condition: WMO_LABELS[code] || 'Local conditions',
     fetchedAt: new Date().toISOString(),
-    source: 'Open-Meteo · Australian forecast',
+    source: city.country === 'AU' ? 'Open-Meteo · Australian forecast' : 'Open-Meteo · Local forecast',
   };
   if (request === fetch) cache.set(cityName, { ts: now, data });
   return data;

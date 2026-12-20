@@ -8,7 +8,7 @@ Set `LIFELOG_PUSH_SUBJECT` to a monitored `mailto:` address or a public HTTPS co
 
 Open Care Planner and choose **Enable push notifications**, then **Send test notification**. The test reports provider acceptance and separately confirms when the browser’s service worker displays the notification. Keep the settings page open to see that receipt. Test delivery on each device and with the app closed. On iPhone and iPad, install the site on the Home Screen and open it from there. Use a trusted HTTPS origin that the phone can reach. The Mac’s loopback preview is available only on the Mac.
 
-Choose a tone and volume under **Reminder sound**. These settings stay on that browser and the custom tone plays while the app is open. Background Web Push uses the device’s notification settings. Use **Apply quiet hours to push** after changing quiet hours. The workspace server must remain running to send due alerts after the app closes.
+Choose a tone and volume under **Reminder sound**. These settings stay on that browser and the custom tone plays while the app is open. Background Web Push uses the device’s notification settings. Use **Apply quiet hours to push** after changing quiet hours. The workspace server must remain running to send due alerts after the app closes. Use **Test with LifeLog closed** to queue a server-side test and check the notification centre after about a minute. **Check background test** distinguishes provider acceptance from a confirmed worker display. Apple’s declarative path may display without leaving a worker receipt.
 
 [Apple Web Push requirements](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers) · [Push API](https://developer.mozilla.org/en-US/docs/Web/API/Push_API)
 

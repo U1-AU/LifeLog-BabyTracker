@@ -42,18 +42,21 @@ export default function ReminderSettings({alerts,csrf}){
         <div><dt>Last confirmed test</dt><dd>{push.confirmedAt?new Date(push.confirmedAt).toLocaleString():'No test confirmed yet'}</dd></div>
       </dl>}
       {push.readiness&&<p className="contextline">{push.readiness}</p>}
-      {push.config?.publicKey&&push.registration?<div className="wrap">
+      {push.config?.publicKey&&(push.config.active||push.manager&&!push.readiness)?<div className="wrap">
         <button type="button" className="btn" disabled={push.busy} aria-pressed={push.config.active}
           onClick={()=>push.config.active?push.disable():push.enable(alerts.quiet)}>
           <Smartphone size={16}/>{push.config.active?'Turn push off':'Enable push notifications'}
         </button>
         {push.needsReset&&<button type="button" className="btn" disabled={push.busy} onClick={push.disable}>Reset browser push link</button>}
         {push.config.active&&<>
-          <button type="button" className="btn" disabled={push.busy} onClick={push.test}>Send test notification</button>
+          <button type="button" className="btn" disabled={push.busy||Boolean(push.readiness)} onClick={push.test}>Send test notification</button>
+          <button type="button" className="btn" disabled={push.busy||Boolean(push.readiness)} onClick={push.backgroundTest}>Test with LifeLog closed</button>
+          <button type="button" className="btn" onClick={push.refreshBackground}>Check background test</button>
           <button type="button" className="btn" disabled={push.busy} onClick={()=>push.saveQuiet(alerts.quiet)}>Apply quiet hours to push</button>
         </>}
       </div>:push.config&&<p className="contextline">{!push.config.publicKey?'Push delivery needs server setup. You can still use the alerts above.':
-        push.readiness?'':'Preparing browser push…'}</p>}
+        push.readiness||push.status?'':'Preparing browser push…'}</p>}
+      {push.backgroundResult&&<p className="contextline" role="status">{push.backgroundResult}</p>}
       {push.status&&<p className="push-delivery-status" role="status">{push.status}</p>}
     </section>
   </section>;

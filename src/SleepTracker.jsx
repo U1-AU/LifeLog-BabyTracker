@@ -3,6 +3,7 @@ import {ArrowRight,MoonStar,Headphones,ChevronLeft,ChevronRight} from 'lucide-re
 import {ActivityRow,AsyncForm,Empty,Tile} from './ui.jsx';
 import SleepStudioNav from './SleepStudioNav.jsx';
 import {clock,duration,localDay,shiftDay,dateLabel,sleepFeedOptions,sleepHealthOptions,sleepMinutesOnDay,sleepOverlapOnDay,sleepSummaryParts} from './domain.js';
+import {compareSleepWindows,latestCompletedSleep} from './sleepSummary.js';
 
 export default function SleepTracker({p,state,entries,canEdit,mutate,openEntry,add,go}){
   const timer=state.sleepTimers?.[p.id];
@@ -18,6 +19,10 @@ export default function SleepTracker({p,state,entries,canEdit,mutate,openEntry,a
   const elapsed=timer?Math.max(0,Math.floor((now-Date.parse(timer.at))/1000)):0;
   const naps=entries.filter(e=>e.type==='sleep'&&(category==='all'||e.sleepKind===category));
   const day=localDay();
+  const lastSleep=latestCompletedSleep(entries,now);
+  const windowComparison=compareSleepWindows(entries,day);
+  const delta=windowComparison.deltaMinutes;
+  const deltaLabel=delta===0?'Same as prior 7 days':`${delta>0?'+':'-'}${duration(Math.abs(delta))} vs prior 7 days`;
   const daily=Array.from({length:7},(_,i)=>{
     const date=shiftDay(day,i-6);
     const minutes=naps.reduce((sum,e)=>sum+sleepMinutesOnDay(e,date),0);
@@ -38,7 +43,8 @@ export default function SleepTracker({p,state,entries,canEdit,mutate,openEntry,a
         {timer?<>
           <p>Started by {timer.by} at {clock(timer.at)}.</p>
           {(timer.feedBefore&&timer.feedBefore!=='none'||timer.sleepHealth&&timer.sleepHealth!=='none'||timer.detail)&&<small className="sleep-timer-notes">{sleepSummaryParts(timer).join(' · ')}</small>}
-        </>:<p>Start a timer for a nap or night sleep.</p>}
+        </>:<><p>Start a timer for a nap or night sleep.</p>
+          {lastSleep&&<small className="sleep-timer-notes">Time since last logged sleep: {duration(lastSleep.awakeMinutes)} (ended {clock(lastSleep.entry.at)})</small>}</>}
         {timer&&<strong className="timer-readout" aria-label="Elapsed sleep">{Math.floor(elapsed/60)}:{String(elapsed%60).padStart(2,'0')}</strong>}
       </div>
       <div className="sleep-clock" style={{'--sweep':elapsed%60*6+'deg'}} aria-hidden="true"><span><MoonStar size={44} strokeWidth={1.2}/></span><i/><i/><i/></div>
@@ -57,6 +63,18 @@ export default function SleepTracker({p,state,entries,canEdit,mutate,openEntry,a
         </AsyncForm>
       </section>}
     </div>
+    <section className="card stack sleep-patterns">
+      <h2>Sleep patterns this week</h2>
+      <p className="contextline">A view of saved sessions for {p.name.split(' ')[0]}, using Melbourne calendar days.</p>
+      <div className="sleep-pattern-grid">
+        <div><small>Recorded sessions</small><strong>{naps.filter(row=>daily.some(day=>sleepOverlapOnDay(row,day.date)>0)).length}</strong></div>
+        <div><small>Daily average</small><strong>{duration(Math.round(daily.reduce((sum,row)=>sum+row.minutes,0)/7))}</strong></div>
+        <div><small>Longest logged day</small><strong>{duration(Math.max(...daily.map(row=>row.minutes)))}</strong></div>
+        <div><small>This 7 days vs prior 7 days</small><strong>{duration(windowComparison.currentTotal)} vs {duration(windowComparison.previousTotal)}</strong><small className="contextline">{deltaLabel}</small></div>
+        <div><small>Daytime / Night split</small><strong>{duration(windowComparison.napTotal)} naps · {duration(windowComparison.nightTotal)} night</strong></div>
+      </div>
+      <p className="contextline">Recorded sleep varies with what caregivers enter. Discuss concerns and your child’s cues with a health professional.</p>
+    </section>
     <div className="sleep-reading-grid">
     <section className="card stack sleep-history">
       <div className="spread"><h2>Seven days of logged sleep</h2>{canEdit&&<button className="btn" onClick={()=>add('sleep')}>Log a sleep</button>}</div>

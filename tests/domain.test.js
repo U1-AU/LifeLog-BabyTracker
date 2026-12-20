@@ -6,6 +6,12 @@ import {buildModel,disposeModel} from '../src/fetalModel.js';
 import {lowestKnownPrice,searchAustralianCatalogue} from '../src/australianCatalogue.js';
 import {stores} from '../src/retail.js';
 import {searchAustralianClinics} from '../src/australianDoctors.js';
+import {loadStoryPrefs,saveReadingPosition,saveStoryPrefs,toggleFavourite} from '../src/storyPrefs.js';
+import {compareSleepWindows,latestCompletedSleep} from '../src/sleepSummary.js';
+import {formatLocalPrice,formatTemp,REGIONS} from '../src/regionConfig.js';
+import {tr} from '../src/i18n.js';
+import {linkLocalAccount,loadAccountPlan} from '../src/accountPlans.js';
+import {computeWidgetStats} from '../src/widgetStats.js';
 test('Hazel is one week old at demo creation in Melbourne',()=>{const now=Date.parse('2026-12-10T14:00:00Z'),p=seed(now).profiles[0];assert.equal(p.name,'Hazel Bennett');assert.equal(p.date,'2026-12-04');assert.equal(profileInfo(p,localDay(now)).age,'1 week old');});
 test('calendar birthdays across childhood to adulthood',()=>{for(const [today,stage] of [['2020-04-29','Newborn'],['2020-05-01','Baby'],['2021-04-01','Toddler'],['2024-04-01','Child'],['2033-04-01','Teen'],['2038-04-01','Adult']])assert.equal(profileInfo({date:'2020-04-01',kind:'born'},today).stage,stage);});
 test('pregnancy week uses estimated due date',()=>assert.equal(profileInfo({date:'2027-04-02',kind:'pregnancy'},'2026-12-11').week,24));
@@ -38,6 +44,22 @@ test('assistant uses dated records, labels provenance and avoids recommending a 
   assert.deepEqual(answer('When was the last feed?',p,rows).recordIds,['feed-demo']);
   assert.match(answer('Summarise sleep in the last 7 days',p,rows).text,/1h 6m/);
   assert.match(answer('How much should I feed today?',p,rows).text,/instructions on the tin/);
+});
+test('assistant answers newer care record types and sorts upcoming tasks',()=>{
+  const p=seed().profiles[0],at=new Date().toISOString();
+  const rows=[{id:'med',type:'medication',at,detail:'Recorded by caregiver'},
+    {id:'symptom',type:'symptom',at,detail:'Observation only'},
+    {id:'old',type:'milestone',at:'2020-01-01T00:00:00.000Z',detail:'Rolled over'}];
+  const medication=answer('When was the last medication?',p,rows);
+  assert.deepEqual(medication.recordIds,['med']);
+  assert.match(medication.text,/Recorded by caregiver/);
+  assert.match(answer('How many symptoms today?',p,rows).text,/Symptom · 1 entries/);
+  const due=new Date(Date.now()+3600000).toISOString(),later=new Date(Date.now()+7200000).toISOString();
+  const upcoming=answer('What is the next task?',p,rows,[
+    {id:'later',category:'Task',title:'Later task',due:later},
+    {id:'soon',category:'Task',title:'Soon task',due},
+  ]);
+  assert.equal(upcoming.reminderId,'soon');
 });
 test('quiet hours use Melbourne time and cross midnight',()=>{
   const quiet={enabled:true,start:'22:00',end:'07:00'};
@@ -113,5 +135,66 @@ test('Australian clinics search finds major children hospitals, MCH lines and te
   assert.ok(mch.some(c=>c.phone==='13 22 29'));
   const hd=searchAustralianClinics('healthdirect');
   assert.ok(hd.some(c=>c.phone==='1800 022 222'));
+});
+
+test('story preferences store favourites, calm view, large text and clamped resume positions locally',()=>{
+  const mem=new Map();
+  const storage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v)};
+  let prefs=loadStoryPrefs(storage);
+  assert.deepEqual(prefs,{favourites:[],positions:{},calmView:false,largeText:false});
+  prefs=toggleFavourite(prefs,'frog-and-snail');
+  prefs=saveReadingPosition(prefs,'frog-and-snail',3.8);
+  prefs=saveReadingPosition(prefs,'koala-hum',-2);
+  prefs={...prefs,calmView:true,largeText:true};
+  saveStoryPrefs(prefs,storage);
+  const loaded=loadStoryPrefs(storage);
+  assert.deepEqual(loaded.favourites,['frog-and-snail']);
+  assert.deepEqual(loaded.positions,{'frog-and-snail':3});
+  assert.equal(loaded.calmView,true);
+  assert.equal(loaded.largeText,true);
+  assert.deepEqual(toggleFavourite(loaded,'frog-and-snail').favourites,[]);
+  assert.deepEqual(saveReadingPosition(loaded,'frog-and-snail',0).positions,{});
+});
+
+test('sleep summary computes time since last logged sleep and compares 7-day windows with nap/night split',()=>{
+  const now=Date.parse('2026-12-20T03:00:00.000Z'); // 2:00 pm AEDT
+  const entries=[
+    {type:'sleep',sleepKind:'nap',value:60,at:'2026-12-20T01:30:00.000Z',startedAt:'2026-12-20T00:30:00.000Z'},
+    {type:'sleep',sleepKind:'night',value:120,at:'2026-12-19T14:00:00.000Z',startedAt:'2026-12-19T12:00:00.000Z'},
+    {type:'sleep',sleepKind:'nap',value:45,at:'2026-12-11T02:00:00.000Z',startedAt:'2026-12-11T01:15:00.000Z'},
+    {type:'sleep',sleepKind:'nap',value:90,archived:true,at:'2026-12-20T02:45:00.000Z',startedAt:'2026-12-20T01:15:00.000Z'},
+  ];
+  const latest=latestCompletedSleep(entries,now);
+  assert.equal(latest.awakeMinutes,90);
+  assert.equal(latest.entry.at,'2026-12-20T01:30:00.000Z');
+  const cmp=compareSleepWindows(entries,'2026-12-20');
+  assert.equal(cmp.currentTotal,180);
+  assert.equal(cmp.previousTotal,45);
+  assert.equal(cmp.deltaMinutes,135);
+  assert.equal(cmp.napTotal,60);
+  assert.equal(cmp.nightTotal,120);
+});
+
+test('multi-country region defaults to Australia and converts currencies, temperatures and UI translations cleanly',()=>{
+  assert.equal(REGIONS.AU.currency,'AUD');
+  assert.equal(formatLocalPrice(10,'AU'),'$10.00');
+  assert.equal(formatTemp(20,'US'),'68°F');
+  assert.equal(formatTemp(20,'AU'),'20°C');
+  assert.equal(tr('Repeat bottle','fr'),'Répéter biberon');
+  assert.equal(tr('Repeat bottle','es'),'Repetir biberón');
+  assert.equal(tr('Repeat bottle','en'),'Repeat bottle');
+});
+
+test('assistant session memory recalls earlier anxiety concern and links local account cleanly',()=>{
+  const p=seed().profiles[0];
+  const reply=answer('How can I help my baby sleep?',p,[],[],[{q:'I feel exhausted and anxious'}]);
+  assert.match(reply.text,/Holding what you shared earlier in mind/);
+  assert.equal(reply.basis,'Session-memory & guidance');
+  const linked=linkLocalAccount(loadAccountPlan(),{provider:'apple',email:'Parent@Example.COM',name:'Parent'});
+  assert.equal(linked.linkedAccount.provider,'apple');
+  assert.equal(linked.linkedAccount.email,'parent@example.com');
+  const pDemo=seed().profiles[0];
+  const wStats=computeWidgetStats(pDemo,[{type:'feed',value:60,at:new Date().toISOString()}],[],{},Date.now());
+  assert.equal(wStats.todayMl,60);
 });
 

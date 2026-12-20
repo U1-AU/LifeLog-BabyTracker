@@ -11,3 +11,7 @@ The shared assistant uses a fixed classifier to classify questions and resolve e
 An optional creative AI panel supports a local Ollama model on the same host. Start Ollama on loopback with cloud disabled (`OLLAMA_NO_CLOUD=1`), install a supported local model, and set `LIFELOG_LOCAL_IDEAS_MODEL=qwen2.5:1.5b` before starting LifeLog. Supported values also include `qwen2.5:3b`, `llama3.2:1b`, and `llama3.2:3b`. The route requires an authenticated session and CSRF token. It sends one fixed creative template to loopback. User questions, identifiers, photos and family records are excluded. Model output can be inaccurate and is restricted in product scope to creative presets. The adapter has a simulated contract test. Real inference requires an installed model.
 
 Independent clinical and security validation is required before public release. Include growth interpretation, infant feeding, emergency handoffs, provider push delivery, access control, and the local AI boundary.
+
+## Assistant across LifeLog
+
+The assistant panel is available from every browser and mobile page. Suggested questions reflect the current page, and answers use only the selected profile's visible records and reminders. It reuses the same local care-answer rules as the full assistant screen. Questions in the panel remain in browser memory and clear when a profile changes or the page reloads. The panel links directly to supporting care records and Australian guidance where available.

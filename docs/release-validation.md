@@ -23,5 +23,6 @@ Relevant references are the [WHO fetal growth study](https://doi.org/10.1371/jou
 - Review authenticated encryption, key separation and file permissions, backups, restore and incident response.
 - Confirm camera frames remain on-device and are absent from persistent storage, telemetry and logs. Review the network boundary around curated retailer requests.
 - Review record accuracy, safe retries, session and browser behavior across supported devices, and data exposure in exports and generic notifications.
+- Replace local preview account linking (Apple, Google, email) and local subscription/Pregnancy+ preview toggles with verified production OAuth 2.0 / Sign in with Apple credentials and server-verified App Store, Google Play, or Stripe billing before public launch.
 
 Keep the preview local until findings are resolved and release approval is explicit.

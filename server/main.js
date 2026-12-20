@@ -14,7 +14,7 @@ import {writeCareRecord} from './careRecords.js';
 import {assistantIdea,assistantIdeasModel} from './assistantIdeas.js';
 import {configuredPush,createReminderPush} from './reminderPush.js';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath,pushConfig=configuredPush(process.env,{dir})}={}){
+export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath,pushConfig=configuredPush(process.env,{dir,origin:transport?.origin})}={}){
  const localIdeas=assistantIdeasModel(process.env);
  const store=openStore(dir,{keyPath}),rate=new Map(),push=createReminderPush(store,pushConfig);
  function limited(key,max){const now=Date.now();if(!rate.has(key)||rate.get(key).until<now)rate.set(key,{count:0,until:now+60000});if(++rate.get(key).count>max)fail(429,'Please try again in a minute.');}
@@ -118,9 +118,9 @@ export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath,pushC
    return out({ok:true});
  }
  if(path==='/api/push/test'){
-   fields(b,['receipt']);
+   fields(b,['receipt','background']);
    limited('push-test:'+m.id,3);
-   return out(await push.test(token,b.receipt));
+   return out(await push.test(token,b.receipt,b.background));
  }
  if(path==='/api/prices'){
    fields(b,['product']);

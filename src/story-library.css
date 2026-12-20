@@ -261,3 +261,53 @@
   color:white;
 }
 .story-scene-replay:hover {background:#231b31;}
+
+/* Local Reading Preferences: Favourites, Resume, Calm View & Large Text */
+.story-book-heading {justify-content:space-between;flex-wrap:wrap;}
+.story-fav-btn {flex:none;}
+.story-fav-btn[aria-pressed=true],
+.story-fav-filter[aria-pressed=true],
+.story-pref-controls .btn[aria-pressed=true] {
+  background:var(--tint);
+  border-color:var(--accent);
+  color:var(--accent);
+}
+.story-pref-controls {display:flex;flex-wrap:wrap;gap:8px;}
+.story-resume-bar {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.story-progress-badge {font-size:12px;}
+.story-shelf-star {
+  display:inline;
+  margin-left:6px;
+  vertical-align:-1px;
+  color:var(--accent);
+}
+.story-library[data-calm=true] .story-library-hero,
+.story-library[data-calm=true] .story-shelf {
+  display:none;
+}
+.story-library[data-calm=true] .story-library-layout {
+  grid-template-columns:minmax(0,1fr);
+  max-width:860px;
+  margin:0 auto;
+  width:100%;
+}
+.story-library[data-calm=true] .story-book-reader {
+  grid-area:auto;
+}
+.story-library[data-calm=true] .story-paper[data-turn],
+.story-library[data-calm=true] .story-scene-frame,
+.story-library[data-calm=true] .story-scene-figure,
+.story-library[data-calm=true] .story-scene::after {
+  animation:none;
+}
+.story-book-reader[data-text=large] .story-book-prose {
+  font-size:clamp(20px,2.1vw,25px);
+  line-height:1.72;
+  overflow-wrap:anywhere;
+}

@@ -1,10 +1,8 @@
 const CACHE = 'lifelog-shell-v4';
-const SHELL = ['/', '/mobile/', '/manifest.webmanifest', '/icon.svg'];
+const RECEIPTS = 'lifelog-push-receipts';
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE)
-    .then(cache => cache.addAll(SHELL))
-    .then(() => self.skipWaiting()));
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', event => {
@@ -44,15 +42,23 @@ self.addEventListener('fetch', event => {
 
 self.addEventListener('push', event => {
   const payload=event.data?.text()||'';
-  const receipt=payload.startsWith('test:')?payload.slice(5):null;
+  let message;
+  try{message=JSON.parse(payload);}catch{}
+  const notice=message?.web_push===8030?message.notification:null;
+  const id=notice?.data?.receipt||(payload.startsWith('test:')?payload.slice(5):null);
+  const receipt=typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)?id:null;
   const test=Boolean(receipt)||payload==='test';
   event.waitUntil((async()=>{
     await self.registration.showNotification(test?'LifeLog test notification':'LifeLog reminder',{
       body:test?'Push delivery is working on this device.':'Open your private care planner for details.',
       icon:'/icons/icon-192.png',
       tag:test?'lifelog-test':'lifelog-care',
+      data:{mobile:typeof notice?.navigate==='string'&&new URL(notice.navigate,self.location.origin).pathname==='/mobile/'},
     });
     if(receipt){
+      const at=new Date().toISOString();
+      await caches.open(RECEIPTS).then(cache=>cache.put('/__lifelog_push_receipt',new Response(JSON.stringify({receipt,at}))))
+        .catch(()=>{});
       const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
       windows.forEach(client=>client.postMessage({type:'lifelog-push-received',receipt}));
     }
@@ -64,7 +70,8 @@ self.addEventListener('notificationclick', event => {
   event.waitUntil((async()=>{
     const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
     const existing=windows.find(client=>new URL(client.url).origin===self.location.origin);
-    const target=(existing&&new URL(existing.url).pathname.startsWith('/mobile/')?'/mobile/':'/')+'#Care%20planner';
+    const mobile=existing?new URL(existing.url).pathname.startsWith('/mobile/'):event.notification.data?.mobile;
+    const target=(mobile?'/mobile/':'/')+'#Care%20planner';
     if(existing){
       const opened=await existing.navigate(target);
       if(opened)return opened.focus();

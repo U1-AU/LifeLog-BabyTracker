@@ -12,6 +12,22 @@ const providers=new Map([
   ['web.push.apple.com',/^\/[\w./-]+$/],
 ]);
 const maximumDelay=5*60_000;
+const idleLimit=60*60_000;
+const testDelay=35_000;
+
+export function pushPayload(origin,test,receipt,mobile=false){
+  if(!origin)return test?'test:'+receipt:'reminder';
+  return JSON.stringify({
+    web_push:8030,
+    notification:{
+      title:test?'LifeLog test notification':'LifeLog reminder',
+      body:test?'Push delivery is working on this device.':'Open your private care planner for details.',
+      navigate:new URL((mobile?'/mobile/':'/')+'#Care%20planner',origin).href,
+      tag:test?'lifelog-test':'lifelog-care',
+      ...(test?{data:{receipt}}:{}),
+    },
+  });
+}
 
 function decodeKey(value,bytes){
   if(typeof value!=='string'||!/^[-\w]+$/.test(value))fail(400,'Invalid device subscription.');
@@ -70,7 +86,7 @@ function validContact(subject){
   }catch{return false;}
 }
 
-export function configuredPush(env=process.env,{dir}={}){
+export function configuredPush(env=process.env,{dir,origin}={}){
   const {LIFELOG_PUSH_PUBLIC_KEY:publicKey,LIFELOG_PUSH_PRIVATE_KEY:privateKey,LIFELOG_PUSH_SUBJECT:subject}=env;
   if(!publicKey&&!privateKey&&!subject)return null;
   if(!validContact(subject))throw Error('Set LIFELOG_PUSH_SUBJECT to a public HTTPS contact page or a monitored email address.');
@@ -79,8 +95,8 @@ export function configuredPush(env=process.env,{dir}={}){
   keyPair.setPrivateKey(decodeKey(keys.privateKey,32));
   if(!keyPair.getPublicKey().equals(decodeKey(keys.publicKey,65)))throw Error('Web Push keys do not match.');
   const vapidDetails={subject,...keys};
-  return {publicKey:keys.publicKey,deliver:(subscription,test,receipt)=>webPush.sendNotification(
-    subscription,test?'test:'+receipt:'reminder',{
+  return {publicKey:keys.publicKey,deliver:(subscription,test,receipt,mobile)=>webPush.sendNotification(
+    subscription,pushPayload(origin,test,receipt,mobile),{
       vapidDetails,TTL:test?60:180,urgency:test?'high':'normal',topic:test?'lifelog-test':'lifelog-care',timeout:8000,
     },
   )};
@@ -95,12 +111,14 @@ export function createReminderPush(store,config){
   }
 
   function getStatus(token){
-    return {publicKey:config?.publicKey||null,active:Boolean(config&&store.readPush(digest(token)))};
+    const device=config&&store.readPush(digest(token));
+    return {publicKey:config?.publicKey||null,active:Boolean(device),...(device?.testRun?{testRun:device.testRun}:{})};
   }
 
   function save(token,body){
     if(!config)fail(503,'Push is not configured on this LifeLog server.');
-    fields(body,['subscription','quiet']);
+    fields(body,['subscription','quiet','mobile']);
+    if(body.mobile!==undefined&&typeof body.mobile!=='boolean')fail(400,'Invalid app entry point.');
     const tokenHash=digest(token);
     const subscription=validateSubscription(body.subscription);
     const quiet=validateQuiet(body.quiet);
@@ -112,12 +130,12 @@ export function createReminderPush(store,config){
       remove(existing.token);
     }
     const previous=store.readPush(tokenHash);
-    store.savePush(tokenHash,endpointHash,{subscription,quiet,after:previous?.after??Date.now(),revision:randomUUID()});
+    store.savePush(tokenHash,endpointHash,{subscription,quiet,after:previous?.after??Date.now(),mobile:body.mobile===true,revision:randomUUID()});
   }
 
   async function send(tokenHash,device,test,receipt){
     try{
-      await config.deliver(device.subscription,test,receipt);
+      await config.deliver(device.subscription,test,receipt,device.mobile);
       return true;
     }catch(error){
       if(error.statusCode===404||error.statusCode===410){
@@ -134,10 +152,16 @@ export function createReminderPush(store,config){
     store.savePushProgress(tokenHash,device.revision,{...device,quiet:validateQuiet(body.quiet),revision:randomUUID()});
   }
 
-  async function test(token,receipt=randomUUID()){
+  async function test(token,receipt=randomUUID(),background=false){
     const tokenHash=digest(token),device=store.readPush(tokenHash);
     if(!config||!device)fail(409,'Enable push on this device first.');
     if(typeof receipt!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(receipt))fail(400,'Invalid test receipt ID.');
+    if(typeof background!=='boolean')fail(400,'Invalid test delivery mode.');
+    if(background){
+      const testRun={receipt,due:Date.now()+testDelay,state:'scheduled'};
+      store.savePushProgress(tokenHash,device.revision,{...device,testRun,revision:randomUUID()});
+      return testRun;
+    }
     if(!await send(tokenHash,device,true,receipt)){
       if(!store.readPush(tokenHash))fail(410,'The subscription expired. Enable push again on this device.');
       fail(502,'The push provider did not accept the test. Check the server’s push credentials and connection.');
@@ -149,13 +173,24 @@ export function createReminderPush(store,config){
     if(!config||running)return;
     running=true;
     try{
-      db.prepare('DELETE FROM push_device WHERE token IN (SELECT token FROM session WHERE expiry<=?)').run(now);
+      db.prepare('DELETE FROM push_device WHERE token IN (SELECT token FROM session WHERE expiry<=? OR seen<=?)').run(now,now-idleLimit);
       const devices=db.prepare(`SELECT p.token,m.id,m.family FROM push_device p
-        JOIN session s ON s.token=p.token JOIN member m ON m.id=s.member WHERE s.expiry>?`).all(now);
+        JOIN session s ON s.token=p.token JOIN member m ON m.id=s.member WHERE s.expiry>? AND s.seen>?`).all(now,now-idleLimit);
       const families=new Map();
       await Promise.allSettled(devices.map(async({token,id,family})=>{
-        const device=store.readPush(token);
+        let device=store.readPush(token);
         if(!device)return;
+        const testRun=device.testRun;
+        if(testRun?.state==='scheduled'&&testRun.due<=now){
+          const accepted=now-testRun.due<=maximumDelay&&await send(token,device,true,testRun.receipt);
+          device=store.readPush(token);
+          if(!device)return;
+          if(device.testRun?.receipt===testRun.receipt&&device.testRun.state==='scheduled'){
+            const next={...device,testRun:{...testRun,state:accepted?'accepted':'failed'},revision:randomUUID()};
+            store.savePushProgress(token,device.revision,next);
+            device=next;
+          }
+        }
         if(!families.has(family))families.set(family,{data:store.data(family),members:store.members(family)});
         const {data,members}=families.get(family);
         const me=members.find(member=>member.id===id);

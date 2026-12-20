@@ -2,6 +2,34 @@ import React,{useState} from 'react';
 import {AsyncForm,BottleFields,bottleFields,Tile} from './ui.jsx';
 import {clock,dateLabel,deviceTime,kinds,sleepFeedOptions,sleepHealthOptions} from './domain.js';
 import {measure} from './feeding.js';
+import {AUSTRALIAN_FORMULAS,BOTTLE_CATALOGUE,FEATURED_BOTTLE_PHOTOS,FEATURED_FORMULA_PHOTOS,resolveFeedVisuals} from './australianCatalogue.js';
+
+const BOTTLE_PRESETS=['125 mL bottle','150 mL bottle','240 mL bottle','260 mL bottle','330 mL bottle','Cup / syringe'];
+const BOTTLE_BRAND_TYPES=[
+  'Philips Avent Natural Response (Standard)',
+  'Philips Avent Anti-Colic with AirFree Vent',
+  'Tommee Tippee Closer to Nature',
+  'Tommee Tippee Advanced Anti-Colic',
+  'Dr. Brown’s Original Anti-Colic (Internal Vent)',
+  'Dr. Brown’s Options+ Wide-Neck Anti-Colic',
+  'MAM Easy Start Anti-Colic (Self-Sterilising)',
+  'NUK First Choice+ Anti-Colic',
+  'Pigeon Softouch Peristaltic Plus',
+  'Medela Breastmilk / Calma Bottle',
+  'Comotomo Silicone Anti-Colic',
+  'Haakaa Silicone Bottle',
+  'Boon NURSH Silicone Pouch Anti-Colic',
+  'Other bottle / Cup / Syringe',
+];
+const FEED_NOTE_PRESETS=['Settled well','Mild spit-up / posset','Vomited after feed','Gassy / colic discomfort','Refused / sleepy','Burped cleanly'];
+const FEED_HELPER_TIPS={
+  posset:'Small gentle milky spit-ups (possets) after feeds are very common in newborns. Keep baby upright for 15–20 minutes and wind gently.',
+  colic:'Anti-colic vented bottles help reduce swallowed air. Try paced feeding (bottle horizontal, slow teat flow) and frequent gentle burps.',
+  pace:'Let baby set the rhythm: hold the bottle nearly horizontal so milk fills the teat without rushing, and pause when baby pauses.',
+  urgent:'Seek prompt medical review (GP, healthdirect 1800 022 222, or 000 in an emergency) for repeated forceful/green vomit, fewer wet nappies, fever, or lethargy.',
+};
+const ML_STEPS=Array.from({length:71},(_,i)=>10+i*5);
+const QUICK_ML=[10,15,20,25,30,45,60,90,120,150,180];
 
 export function LogPicker({choose,pregnancy}) {
   const items=pregnancy?['note','symptom','kick','contraction','appointment','medication']:
@@ -20,10 +48,16 @@ export function EntryEditor({modal,p,save,linkedDoctors=[]}) {
   const [type,setType]=useState(existing?.type||modal.type||'feed');
   const [keepFormula,setKeepFormula]=useState(Boolean(modal.repeat&&modal.formula));
   const [detailText,setDetailText]=useState(existing?.detail??modal.detail??'');
+  const [feedVol,setFeedVol]=useState(existing?.value??(type===modal.type?modal.value:'')??'');
+  const [bottlePick,setBottlePick]=useState('');
+  const [bottleBrand,setBottleBrand]=useState('');
+  const [helperKey,setHelperKey]=useState('');
+  const [feedProduct,setFeedProduct]=useState(existing?.bottle?.label||existing?.formula?.label||modal.product||'');
   const [requestId]=useState(()=>crypto.randomUUID());
   const quickBottle=modal.repeat&&type==='feed';
   const spec=kinds[type];
   const carriedFormula=type==='feed'&&modal.repeat?modal.formula:null;
+  const feedVisuals=type==='feed'?resolveFeedVisuals(feedProduct,bottleBrand):null;
   return <AsyncForm button={editing?'Save correction':'Save entry'} save={values=>{
     const bottle=type==='feed'?bottleFields(values):undefined;
     const keepMatchedFormula=carriedFormula&&keepFormula&&(!bottle?.label||bottle.label===carriedFormula.label);
@@ -50,14 +84,93 @@ export function EntryEditor({modal,p,save,linkedDoctors=[]}) {
     {modal.repeat&&<p className="contextline">Confirm the amount drunk. The time defaults to when you opened this entry.</p>}
     {!editing&&!quickBottle&&<label>Entry type<select value={type} onChange={e=>setType(e.target.value)}>{Object.entries(kinds).map(([key,item])=><option key={key} value={key}>{item.label}</option>)}</select></label>}
     {!quickBottle&&<label>When · device time<input type="datetime-local" name="at" defaultValue={deviceTime(existing?.at?Date.parse(existing.at):Date.now())} required max={deviceTime()}/></label>}
-    {spec.unit&&<label>{spec.field} ({spec.unit})<input key={type} data-initial-focus={quickBottle?true:undefined} type="number" step="any" min=".01" max={Math.max(spec.max,existing?.value||0)} name="value" required defaultValue={existing?.value??(type===modal.type?modal.value:undefined)}/></label>}
+    {spec.unit&&<label>{spec.field} ({spec.unit})<input key={type} data-initial-focus={quickBottle?true:undefined} type="number" step="any" min=".01" max={Math.max(spec.max,existing?.value||0)} name="value" required value={type==='feed'?feedVol:undefined} onChange={type==='feed'?e=>setFeedVol(e.target.value):undefined} defaultValue={type==='feed'?undefined:(existing?.value??(type===modal.type?modal.value:undefined))}/></label>}
+    {type==='feed'&&<div className="stack" style={{gap:8}}>
+      <div className="wrap" style={{alignItems:'center'}} role="group" aria-label="Quick bottle volumes">
+        <button type="button" className="btn" onClick={()=>setFeedVol(v=>String(Math.max(10,(Number(v)||15)-5)))}>-5 mL</button>
+        <button type="button" className="btn" onClick={()=>setFeedVol(v=>String((Number(v)||10)+5))}>+5 mL</button>
+        <select aria-label="Volume preset (10 mL in 5 mL steps)" value={ML_STEPS.includes(Number(feedVol))?String(Number(feedVol)):''} onChange={e=>e.target.value&&setFeedVol(e.target.value)}>
+          <option value="">Pick mL (10–360 mL in 5 mL steps)…</option>
+          {ML_STEPS.map(ml=><option key={ml} value={ml}>{ml} mL</option>)}
+        </select>
+      </div>
+      <div className="wrap" role="group" aria-label="Popular feed sizes">
+        {QUICK_ML.map(ml=><button key={ml} type="button" className={'btn '+(String(feedVol)===String(ml)?'track-selected':'')} onClick={()=>setFeedVol(String(ml))}>{ml} mL</button>)}
+      </div>
+      {(feedVisuals?.formulaImage||feedVisuals?.bottleImage)&&<div className="feed-visual-preview" role="status" aria-label="Selected formula and bottle preview">
+        {feedVisuals.formulaImage&&<div className="feed-visual-item">
+          <img src={feedVisuals.formulaImage} alt={feedProduct||'Selected formula'} width="52" height="52"/>
+          <span><strong>{feedProduct}</strong><small>{feedVisuals.formulaDetail||'Confirmed feed'}</small></span>
+        </div>}
+        {feedVisuals.bottleImage&&<div className="feed-visual-item">
+          <img src={feedVisuals.bottleImage} alt={bottleBrand||'Selected bottle'} width="52" height="52"/>
+          <span><strong>{bottleBrand}{feedVisuals.antiColic?' · Anti-colic':''}</strong><small>{feedVisuals.bottleDetail}</small></span>
+        </div>}
+      </div>}
+      <div className="feed-photo-strip" role="group" aria-label="Formula and bottle photos">
+        {FEATURED_FORMULA_PHOTOS.map(item=><button key={item.name} type="button" className={'feed-photo-chip '+(feedProduct===item.name?'track-selected':'')} onClick={()=>setFeedProduct(item.name)}>
+          <img src={item.image} alt="" width="34" height="34"/><span>{item.short}</span>
+        </button>)}
+        {FEATURED_BOTTLE_PHOTOS.map(item=><button key={item.name} type="button" className={'feed-photo-chip '+(bottleBrand===item.name?'track-selected':'')} onClick={()=>{
+          setBottleBrand(item.name);
+          setDetailText(prev=>prev&&!prev.includes(item.name)?`${item.name} · ${prev}`.slice(0,180):item.name);
+        }}>
+          <img src={item.image} alt="" width="34" height="34"/><span>{item.short}</span>
+        </button>)}
+      </div>
+      <div className="formgrid">
+        <label>Formula / milk quick pick<select value={feedProduct} onChange={e=>setFeedProduct(e.target.value)}>
+          <option value="">Choose formula or milk…</option>
+          <option value="Expressed breast milk">Expressed breast milk</option>
+          {AUSTRALIAN_FORMULAS.map(f=><option key={f.id} value={f.name}>{f.name}</option>)}
+        </select></label>
+        <label>Bottle brand &amp; type (inc. anti-colic)<select value={bottleBrand} onChange={e=>{
+          const b=e.target.value;setBottleBrand(b);
+          if(b)setDetailText(prev=>prev&&!prev.includes(b)?`${b} · ${prev}`.slice(0,180):b);
+        }}>
+          <option value="">Choose bottle brand / anti-colic type…</option>
+          {BOTTLE_BRAND_TYPES.map(b=><option key={b} value={b}>{b}</option>)}
+        </select></label>
+      </div>
+      <div className="formgrid">
+        <label>Bottle size / container<select value={bottlePick} onChange={e=>{
+          const b=e.target.value;setBottlePick(b);
+          if(b)setDetailText(prev=>prev&&!prev.includes(b)?`${prev} · ${b}`.slice(0,180):b);
+        }}>
+          <option value="">Optional bottle size…</option>
+          {BOTTLE_PRESETS.map(b=><option key={b} value={b}>{b}</option>)}
+        </select></label>
+        <label>Feeding notes / vomit check<select defaultValue="" onChange={e=>{
+          const note=e.target.value;
+          if(note)setDetailText(prev=>prev&&!prev.includes(note)?`${prev} · ${note}`.slice(0,180):note);
+        }}>
+          <option value="">Quick observation (vomit, spit-up, colic…)</option>
+          {FEED_NOTE_PRESETS.map(n=><option key={n} value={n}>{n}</option>)}
+        </select></label>
+      </div>
+      <details className="card" style={{padding:'10px 12px'}}>
+        <summary style={{cursor:'pointer',fontWeight:600}}>Calm Feed Assistant (for nervous parents)</summary>
+        <div className="stack" style={{gap:8,marginTop:8}}>
+          <div className="wrap">
+            <button type="button" className="btn" aria-pressed={helperKey==='posset'} onClick={()=>setHelperKey('posset')}>Spit-up / posset?</button>
+            <button type="button" className="btn" aria-pressed={helperKey==='colic'} onClick={()=>setHelperKey('colic')}>Gassy / colic tips</button>
+            <button type="button" className="btn" aria-pressed={helperKey==='pace'} onClick={()=>setHelperKey('pace')}>Paced bottle feeding</button>
+            <button type="button" className="btn" aria-pressed={helperKey==='urgent'} onClick={()=>setHelperKey('urgent')}>When to call a nurse</button>
+          </div>
+          {helperKey&&<p role="status" className="contextline">{FEED_HELPER_TIPS[helperKey]}</p>}
+        </div>
+      </details>
+    </div>}
     {type==='feed'&&(quickBottle?<details className="quick-bottle-details">
-      <summary>Bottle details · now{modal.product?' · '+modal.product:''}</summary>
+      <summary>Bottle details · now{feedProduct?' · '+feedProduct:''}</summary>
       <label>When · device time<input type="datetime-local" name="at" defaultValue={deviceTime(existing?.at?Date.parse(existing.at):Date.now())} required max={deviceTime()}/></label>
-      <BottleFields product={modal.product} scoops={modal.scoops}/>
-    </details>:<BottleFields product={existing?.bottle?.label||existing?.formula?.label||modal.product} scoops={existing?.bottle?.scoops??modal.scoops}/>)}
+      <BottleFields key={feedProduct} product={feedProduct} scoops={modal.scoops}/>
+    </details>:<BottleFields key={feedProduct} product={feedProduct} scoops={modal.scoops}/>)}
     {carriedFormula&&<label className="checkline"><input type="checkbox" checked={keepFormula} onChange={e=>setKeepFormula(e.target.checked)}/>Keep confirmed nutrition label ({carriedFormula.label} · {measure(carriedFormula.per100.energy)} kJ/100 mL)</label>}
     {(type==='breastfeed'||type==='pump')&&<label>Side<select name="side" defaultValue={existing?.side||'left'}><option value="left">Left side</option><option value="right">Right side</option><option value="both">Both sides</option></select></label>}
+    {type==='nappy'&&<div className="wrap" role="group" aria-label="Nappy type">
+      {['Wet nappy','Dirty nappy','Mixed nappy','Dry check'].map(kind=><button key={kind} type="button" className={'btn '+(detailText===kind?'track-selected':'')} onClick={()=>setDetailText(kind)}>{kind}</button>)}
+    </div>}
     {type==='solids'&&<label>Observed reaction<select name="reaction" defaultValue={existing?.reaction||'none'}><option value="none">No reaction noted</option><option value="mild">Mild / watch closely</option><option value="watch">Discuss with clinician</option></select></label>}
     {type==='sleep'&&<div className="formgrid">
       <label>Sleep category<select name="sleepKind" defaultValue={existing?.sleepKind||''}><option value="">Uncategorised</option><option value="nap">Daytime nap</option><option value="night">Night sleep</option></select></label>

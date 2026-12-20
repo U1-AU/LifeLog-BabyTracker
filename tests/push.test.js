@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createECDH,randomBytes} from 'node:crypto';
+import {createECDH,randomBytes,randomUUID} from 'node:crypto';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -69,10 +69,20 @@ test('push requires consent and access, honours quiet hours, and stops at lock',
   assert.equal((await call('push/test',ctx,{})).status,200);
   assert.equal(deliveries.at(-1).probe,true);
 
+  const scheduled=await call('push/test',ctx,{background:true,receipt:randomUUID()});
+  assert.equal(scheduled.body.state,'scheduled');
+  await push.deliverDue(scheduled.body.due-1);
+  assert.equal(deliveries.length,2);
+  await push.deliverDue(scheduled.body.due);
+  await push.deliverDue(scheduled.body.due+1);
+  assert.equal(deliveries.length,3);
+  assert.equal((await call('push',ctx)).body.testRun.state,'accepted');
+  const pending=await call('push/test',ctx,{background:true,receipt:randomUUID()});
+
   assert.equal((await call('logout',ctx,{})).status,200);
   assert.equal(store.db.prepare('SELECT count(*) AS total FROM push_device').get().total,0);
-  await push.deliverDue(start+7);
-  assert.equal(deliveries.length,2);
+  await push.deliverDue(pending.body.due);
+  assert.equal(deliveries.length,3);
 });
 
 test('push can provision a private signing key and reuse it after restart',async t=>{
@@ -87,4 +97,21 @@ test('push can provision a private signing key and reuse it after restart',async
   assert.equal(Buffer.from(first.publicKey,'base64url').length,65);
   assert.equal(statSync(join(dir,'web-push.key')).mode&0o077,0);
   assert.throws(()=>configuredPush({LIFELOG_PUSH_SUBJECT:'mailto:dev@localhost'},{dir}));
+});
+
+test('private declarative push contains only generic content and the installed app route',async()=>{
+  const {pushPayload}=await import('../server/reminderPush.js');
+  const origin='https://192.168.4.53:8443';
+  const receipt=randomUUID();
+  const message=JSON.parse(pushPayload(origin,true,receipt,true));
+  assert.deepEqual(message,{
+    web_push:8030,notification:{
+      title:'LifeLog test notification',
+      body:'Push delivery is working on this device.',
+      navigate:origin+'/mobile/#Care%20planner',tag:'lifelog-test',data:{receipt},
+    },
+  });
+  const reminder=JSON.parse(pushPayload(origin,false,undefined,false));
+  assert.equal(reminder.notification.navigate,origin+'/#Care%20planner');
+  assert.equal(reminder.notification.data,undefined);
 });

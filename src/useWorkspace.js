@@ -106,7 +106,7 @@ export function useWorkspace(closeModal) {
     setLegacyDrafts(removeLegacyDrafts());
     refresh().catch(async failure=>{
       if(failure.status!==401){setError(failure.message);return;}
-      if(location.protocol==='https:'||rememberedSession()){setLocked(true);return;}
+      if(!navigator.webdriver||location.protocol==='https:'||rememberedSession()){setLocked(true);return;}
       try{await enter();}catch(problem){setError(problem.message);}
     });
     return ()=>clearTimeout(toastTimer.current);

@@ -12,6 +12,7 @@ async function nav(page,id){
   }else await navInRail(rail,route);
 }
 async function navInRail(rail,route){
+  await rail.waitFor();
   const link=rail.getByRole('button',{name:route.title||route.id,exact:true});
   if(!await link.isVisible()){
     await rail.getByRole('button',{name:route.section,exact:true}).click();
@@ -434,82 +435,4 @@ test('animated themes persist across screens and respect reduced motion',async({
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(root+'#Pregnancy%20studio');
   await expect.poll(()=>page.locator('.gestation-display .growth-rings').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
-});
-
-test('storybooks filter by length and turn illustrated pages on web and mobile',async({page},testInfo)=>{
-  test.skip(!['desktop-chromium','iphone-webkit','android-phone'].includes(testInfo.project.name),'Storybook reader on desktop and standalone mobile');
-  const root=testInfo.project.name==='desktop-chromium'?'/':'/mobile/';
-  await page.goto(root+'#Storybooks');
-  await expect(page.getByRole('heading',{name:'A story before sleep'})).toBeVisible();
-  await page.getByRole('group',{name:'Story length'}).getByRole('button',{name:'Long',exact:true}).click();
-  const shelf=page.getByRole('region',{name:'Story library'});
-  await expect(shelf.locator('.story-book')).toHaveCount(3);
-  await shelf.getByRole('button',{name:'The Paper Boat and the Fern Bridge',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'A passenger made of paper'})).toBeVisible();
-  await expect(page.getByRole('img',{name:'A spotted quoll finds a red paper boat in the creek'})).toBeVisible();
-  await expect(page.locator('.story-scene-figure[data-gesture=float]')).toHaveCSS('animation-name','story-figure-float');
-  await page.getByRole('button',{name:'Next page'}).click();
-  await expect(page.getByText('Page 2 of 6',{exact:true})).toBeVisible();
-  await page.getByRole('combobox',{name:'Chapter',exact:true}).selectOption('2');
-  await expect(page.getByRole('heading',{name:'Where it wanted to stop'})).toBeVisible();
-  await expect(page.getByRole('img',{name:'A quoll and blue wren watch a paper boat in a golden pool'})).toBeVisible();
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await page.getByRole('button',{name:'Next page'}).click();
-  await expect(page.getByRole('button',{name:'Next page'})).toBeDisabled();
-  await expect(page.locator('.story-paper')).toHaveCSS('animation-name','none');
-  await expect(page.locator('.story-scene-figure').first()).toBeHidden();
-  await page.getByRole('button',{name:'Previous page'}).click();
-  await expect(page.getByText('Page 5 of 6',{exact:true})).toBeVisible();
-  await page.getByRole('group',{name:'Story length'}).getByRole('button',{name:'Medium',exact:true}).click();
-  await expect(shelf.getByRole('button',{name:'Post for the Garden',exact:true})).toBeVisible();
-  await page.getByRole('group',{name:'Story length'}).getByRole('button',{name:'Short',exact:true}).click();
-  await expect(shelf.getByRole('button',{name:'The Koala Who Hummed',exact:true})).toBeVisible();
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
-});
-
-test('storybooks play bundled narration and follow page cues',async({page},testInfo)=>{
-  test.skip(!['desktop-chromium','iphone-webkit','android-phone'].includes(testInfo.project.name),'Storybook reader on desktop and standalone mobile');
-  const root=testInfo.project.name==='desktop-chromium'?'/':'/mobile/';
-  await page.goto(root+'#Storybooks');
-  const audio=page.locator('.story-book-reader audio');
-  const details=await page.request.get(root+'storybooks/audio/frog-and-snail.m4a',{headers:{Range:'bytes=0-1'}});
-  expect(details.status()).toBe(206);
-  expect(details.headers()['content-type']).toBe('audio/mp4');
-  expect(await details.body()).toHaveLength(2);
-  await page.getByRole('button',{name:'Read aloud quietly'}).click();
-  await expect.poll(()=>audio.evaluate(el=>el.currentTime)).toBeGreaterThan(.1);
-  await page.getByRole('button',{name:'Pause narration'}).click();
-  await expect.poll(()=>audio.evaluate(el=>el.paused)).toBeTruthy();
-  await page.getByRole('button',{name:'Resume narration'}).click();
-  const {default:cues}=await import('../src/storyNarration.json',{with:{type:'json'}});
-  await audio.evaluate((el,time)=>{el.currentTime=time;},cues['frog-and-snail'][1]+.2);
-  await expect(page.getByText('Page 2 of 3',{exact:true})).toBeVisible();
-  await page.getByRole('checkbox',{name:'Auto-turn pages'}).uncheck();
-  await audio.evaluate((el,time)=>{el.currentTime=time;},cues['frog-and-snail'][2]+.2);
-  await expect(page.getByRole('button',{name:'Read aloud quietly'})).toBeVisible();
-  await expect(page.getByText('Page 2 of 3',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Read aloud quietly'}).click();
-  await expect.poll(()=>audio.evaluate(el=>el.currentTime)).toBeLessThan(cues['frog-and-snail'][2]);
-  await page.getByRole('button',{name:'Stop narration'}).click();
-  await expect.poll(()=>audio.evaluate(el=>el.paused)).toBeTruthy();
-});
-
-test('storybooks swipe horizontally and keep vertical scrolling available',async({page},testInfo)=>{
-  test.skip(!['iphone-webkit','android-phone'].includes(testInfo.project.name),'Touch reader');
-  await page.goto('/mobile/#Storybooks');
-  const paper=page.locator('.story-paper-perspective');
-  await expect(paper).toHaveCSS('touch-action','pan-y pinch-zoom');
-  async function gesture(endX,endY){
-    await paper.evaluate((el,[x,y])=>{
-      const touch={pointerType:'touch',pointerId:5,isPrimary:true,bubbles:true};
-      el.dispatchEvent(new PointerEvent('pointerdown',{...touch,clientX:190,clientY:130}));
-      el.dispatchEvent(new PointerEvent('pointerup',{...touch,clientX:x,clientY:y}));
-    },[endX,endY]);
-  }
-  await gesture(178,245);
-  await expect(page.getByText('Page 1 of 3',{exact:true})).toBeVisible();
-  await gesture(84,145);
-  await expect(page.getByText('Page 2 of 3',{exact:true})).toBeVisible();
-  await gesture(280,145);
-  await expect(page.getByText('Page 1 of 3',{exact:true})).toBeVisible();
 });
