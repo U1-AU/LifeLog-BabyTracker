@@ -46,3 +46,13 @@
 @keyframes orbit-life{to{transform:rotate(360deg)}}
 @keyframes surf-life{to{transform:translateX(-90px)}}
 @keyframes float-life{to{transform:translate(8px,12px) rotate(5deg)}}
+
+.lifelog-mark svg>g{display:none}
+:root:is([data-palette=aurora],:not([data-palette])) .lifelog-mark:not([data-logo]) .crest-aurora,
+.lifelog-mark[data-logo=aurora] .crest-aurora{display:block}
+:root[data-palette=moonrise] .lifelog-mark:not([data-logo]) .crest-moonrise,
+.lifelog-mark[data-logo=moonrise] .crest-moonrise{display:block}
+:root[data-palette=tideline] .lifelog-mark:not([data-logo]) .crest-tideline,
+.lifelog-mark[data-logo=tideline] .crest-tideline{display:block}
+:root[data-palette=nursery] .lifelog-mark:not([data-logo]) .crest-nursery,
+.lifelog-mark[data-logo=nursery] .crest-nursery{display:block}

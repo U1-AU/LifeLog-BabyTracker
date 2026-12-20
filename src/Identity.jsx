@@ -23,9 +23,24 @@ export function BrandMark({palette}) {
       </linearGradient></defs>
       <rect x="1" y="1" width="46" height="46" rx="15" fill={`url(#${id})`}/>
       <path d="M24 39C16 33 8 28 10 21Q13 12 24 21Q35 12 38 21C40 28 32 33 24 39Z" stroke="white" strokeWidth="3" strokeLinejoin="round"/>
-      <circle cx="21" cy="11" r="4" fill="white"/>
-      <circle cx="29" cy="13" r="2.6" fill="#baffed"/>
-      <path d="M17 26Q22 34 31 25" stroke="#c2ffef" strokeWidth="2.5" strokeLinecap="round"/>
+      <g className="crest-aurora">
+        <circle cx="21" cy="11" r="4" fill="white"/>
+        <circle cx="29" cy="13" r="2.6" fill="#baffed"/>
+        <path d="M17 26Q22 34 31 25" stroke="#c2ffef" strokeWidth="2.5" strokeLinecap="round"/>
+      </g>
+      <g className="crest-moonrise" fill="white">
+        <path d="M25 6a5 5 0 1 0 4 7Q22 14 25 6"/>
+        <ellipse cx="24" cy="26" rx="19" ry="4" transform="rotate(-18 24 26)" fill="none" stroke="#e4ceff" strokeWidth="1.8"/>
+      </g>
+      <g className="crest-tideline">
+        <circle cx="24" cy="12" r="4.5" fill="#ffe5ac"/>
+        <path d="M12 25q6 -5 12 0t12 0M17 30q4 -3 8 0t6 0" fill="none" stroke="#c6f6e7" strokeWidth="2.2" strokeLinecap="round"/>
+      </g>
+      <g className="crest-nursery" fill="white">
+        <circle cx="13" cy="13" r="4.5"/><circle cx="35" cy="13" r="4.5"/>
+        <circle cx="18" cy="24" r="1.6"/><circle cx="30" cy="24" r="1.6"/>
+        <ellipse cx="24" cy="28" rx="3" ry="2"/>
+      </g>
     </svg>
   </span>;
 }
