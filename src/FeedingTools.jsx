@@ -133,7 +133,7 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
   const previewName = selectedPreset ? selectedPreset.name : '';
   const previewDetail = selectedPreset ? selectedPreset.detail : '';
   const [revision, setRevision] = useState(0);
-  const [defaultFeedAt, setDefaultFeedAt] = useState(() => deviceTime());
+  const [defaultFeedAt] = useState(() => deviceTime());
   const timer = state.feedTimers?.[p.id];
   useEffect(() => {
     if (!timer) return;
@@ -248,8 +248,6 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
     setVolume('');
     setOffered('');
     setBottleTimerStart(null);
-    setDefaultFeedAt(deviceTime());
-    setRevision(r => r + 1);
     toast('Formula feed saved');
   }
   const feedEntries=entries.filter(e=>!e.archived&&e.type==='feed'&&Number.isFinite(e.value)&&e.value>0).slice(0,7).reverse();
