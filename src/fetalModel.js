@@ -1,6 +1,6 @@
 import * as T from 'three';
 
-// Original clay study. Shape parameters are artistic, never patient measurements.
+// Original developmental illustration. Shape parameters are artistic, never patient measurements.
 const bell=(x,y,w,h)=>Math.exp(-((x/w)**2+(y/h)**2));
 function oval(parent,material,position,radii,segments=32){
   const mesh=new T.Mesh(new T.SphereGeometry(1,segments,segments),material);
@@ -13,13 +13,15 @@ function oval(parent,material,position,radii,segments=32){
 // Sweep a variable radius along a curved centreline using parallel transport.
 function sweep(parent,material,points,radii){
   const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
-  const n=points.length*6;
+  const n=points.length*8;
+  // Radius controls belong to the original spline knots, not equal distances.
+  const profile=new T.CatmullRomCurve3(radii.map((r,i)=>new T.Vector3(i,r,0)));
   const geometry=new T.TubeGeometry(path,n,1,14,false);
   const pos=geometry.attributes.position;
   const v=new T.Vector3();
   for(let i=0;i<=n;i++){
-    const t=i/n*(radii.length-1),j=Math.min(radii.length-2,Math.floor(t));
-    const radius=T.MathUtils.smoothstep(t-j,0,1)*(radii[j+1]-radii[j])+radii[j];
+    const t=path.getUtoTmapping(i/n);
+    const radius=Math.max(.001,profile.getPoint(t).y);
     const center=path.getPointAt(i/n);
     for(let k=0;k<=14;k++){
       const index=i*15+k;
@@ -33,30 +35,36 @@ function sweep(parent,material,points,radii){
 
 function sculptHead(parent,skin,rose,crease,maturity){
   const head=new T.Group();
-  head.position.set(-.125,.355,.012);
-  head.rotation.set(.22,-.61,.13,'YXZ');
-  head.scale.setScalar(.338-.045*maturity);
+  head.position.set(-.112,.337,.012);
+  head.rotation.set(.29+.08*maturity,-.68,-.115,'YXZ');
+  head.scale.setScalar(.33-.032*maturity);
   parent.add(head);
-  const skull=oval(head,skin,[0,0,0],[1,1,1],112);
+  const complexion=skin.clone();
+  complexion.vertexColors=true;
+  const skull=oval(head,complexion,[0,0,0],[1,1,1],128);
+  const colours=[];
   const pos=skull.geometry.attributes.position;
   function relief(x,y){
     const side=Math.abs(x);
     return .13*bell(x,y+.26,.55,.52)
-      +.14*bell(side-.36,y+.29,.24,.21)
+      +(.087+.055*maturity)*bell(side-.38,y+.29,.27,.24)
       -.055*bell(side-.32,y+.07,.24,.11)
       +.07*bell(side-.32,y-.07,.31,.105)
       +.085*bell(x,y+.13,.105,.23)
-      +.16*bell(x,y+.265,.137,.088)
+      +.137*bell(x,y+.265,.154,.108)
       +.064*bell(side-.119,y+.297,.068,.048)
       +.105*bell(x,y+.49,.31,.145)
-      +.19*bell(x,y+.71,.28,.16);
+      +.156*bell(x,y+.69,.32,.19);
   }
-  const width=y=>.955-.19*Math.max(0,-y);
+  const width=y=>.92-(.18-.08*maturity)*Math.max(0,-y);
   const front=(x,y)=>Math.sqrt(Math.max(0,1-(x/width(y))**2-y*y))+relief(x,y);
   for(let i=0;i<pos.count;i++){
     const y=pos.getY(i),x=pos.getX(i)*width(y),z=pos.getZ(i);
+    const blush=Math.max(0,z)*(.48*bell(Math.abs(x)-.44,y+.31,.247,.175)+.31*bell(x,y+.29,.16,.105));
+    colours.push(1,1-blush,1-blush*.82);
     pos.setXYZ(i,x,y,z>0?z+relief(x,y)*T.MathUtils.smoothstep(z,0,.35):z*1.05);
   }
+  skull.geometry.setAttribute('color',new T.Float32BufferAttribute(colours,3));
   skull.geometry.computeVertexNormals();
   function feature(mat,coords,r){
     sweep(head,mat,coords.map(([x,y,d=0])=>[x,y,front(x,y)+d]),r);
@@ -73,27 +81,77 @@ function sculptHead(parent,skin,rose,crease,maturity){
   feature(crease,[[-.2,-.49],[-.09,-.488,.017],[0,-.492,.025],[.09,-.488,.017],[.2,-.49]],[.001,.009,.008,.009,.001]);
 }
 
+// Interpolate cross-sections along the spine. The belly and back have
+// different curvatures, with a narrower neck and rounded lower pelvis.
+function torso(group,skin,m){
+  const f=.81+.22*m;
+  const sections=[
+    [.29,.025,.012,.01],[.21,.064,.125,.106],[.126,.117,.159,.134],
+    [.04,.135,.205,.18],[-.082,.153,.235,.19],[-.22,.139,.257,.202],
+    [-.33,.141,.231,.209],[-.422,.139,.186,.175],[-.505,.132,.116,.113],[-.54,.126,.002,.002]
+  ];
+  const curve=new T.CatmullRomCurve3(sections.map(([y,x,r])=>new T.Vector3(x,y,r*f)));
+  const depth=new T.CatmullRomCurve3(sections.map(([y,, ,r])=>new T.Vector3(0,y,r*f)));
+  const vertices=[],indices=[],sides=56,rows=64;
+  for(let row=0;row<=rows;row++){
+    const {x,y,z:r}=curve.getPoint(row/rows);
+    const width=depth.getPoint(row/rows).z;
+    for(let i=0;i<sides;i++){
+      const theta=i*2*Math.PI/sides;
+      vertices.push(x+r*Math.cos(theta),y,width*Math.sin(theta));
+      if(row===rows)continue;
+      const a=row*sides+i,b=row*sides+(i+1)%sides;
+      indices.push(a,b,a+sides,b,b+sides,a+sides);
+    }
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  group.add(new T.Mesh(geometry,skin));
+}
+
+function curledLeg(group,skin,m,s){
+  const near=s===1,f=.79+.28*m;
+  const kneeX=-.235-.055*m+(near?0:-.049);
+  const kneeY=(near?-.142:-.06)+.033*m;
+  const z=s*(.144+.024*m);
+  const ankleX=kneeX+(near?.105:.018),ankleY=near?-.494:-.412;
+  sweep(group,skin,[
+    [.234,-.336,z*.38],[.143,-.377,z*.8],[.03,-.356,z*1.04],
+    [kneeX*.58,-.235+(near?0:.05),z*1.15],[kneeX+.032,kneeY-.023,z*1.19],
+    [kneeX,kneeY,z*1.16],[kneeX-.035,kneeY-.056,z*1.09],
+    [kneeX-.02,kneeY-.153,z*.995],[ankleX-.04,ankleY+.056,z*.84],[ankleX,ankleY,z*.8],
+  ],[.062,.135,.136,.116,.097,.093,.08,.088,.062,.047].map(r=>r*f));
+  const foot=new T.Group();
+  foot.position.set(ankleX-.045,ankleY-.026,z*.8);
+  foot.rotation.set(.24*s,-s*.22,near?-.39:-.6);
+  foot.scale.setScalar(f);
+  group.add(foot);
+  oval(foot,skin,[.011,0,0],[.121,.054,.059]);
+  oval(foot,skin,[-.068,.007,0],[.066,.047,.069]);
+  for(let j=0;j<5;j++){
+    oval(foot,skin,[-.131+.006*j,.013,s*(j-2)*.024],[.034-.003*j,.024-.002*j,.018-.001*j],16);
+  }
+}
+
 export function buildModel(week){
   const m=T.MathUtils.clamp((week-12)/30,0,1);
   const group=new T.Group();
-  const clay=color=>new T.MeshStandardMaterial({color,roughness:.68});
-  const skin=clay(0xe7a48c),rose=clay(0xc67569),crease=clay(0x793d44);
+  const surface=color=>new T.MeshStandardMaterial({color,roughness:.56});
+  const skin=surface(new T.Color(0xd88478).lerp(new T.Color(0xf2ae91),m));
+  const rose=surface(0xbb655c),crease=surface(0x64333b);
   sculptHead(group,skin,rose,crease,m);
-  const fullness=.78+.29*m;
-  sweep(group,skin,[[.02,.32,0],[.13,.145,0],[.196,.02,0],[.218,-.16,0],[.19,-.33,0],[.118,-.45,0],[.08,-.535,0]],
-    [.096,.127,.19*fullness,.225*fullness,.216*fullness,.163*fullness,.001]);
+  torso(group,skin,m);
+  const fullness=.79+.26*m;
   for(const s of [-1,1]){
+    curledLeg(group,skin,m,s);
     const z=s*.154;
-    const lift=s===1?0:.08;
-    const knee=-.231-.065*m;
-    sweep(group,skin,[[.235,-.307,z*.66],[.084,-.393,z],[-.096,-.302,z*1.16],[knee,-.15+lift,z],[knee-.055,-.217+lift,z],[knee-.023,-.362+lift,z],[knee+.077,-.54+lift,z*.71]],
-      [.079,.138,.123,.095,.081,.087,.051].map(v=>v*fullness));
-    const foot=oval(group,skin,[knee-.006,-.561+lift,z*.71],[.136,.059,.069]);
-    foot.rotation.z=.16;
-    for(let j=0;j<5;j++)oval(group,skin,[knee-.133+.007*j,-.569+lift,z*.71+s*(j-2)*.023],[.032-.002*j,.021-.001*j,.016],12);
-    const handX=s===1?-.365:-.39,handY=s===1?.055:.043;
-    sweep(group,skin,[[.18,.039,z*.55],[.102,.012,z*1.1],[.048,-.109,z*1.54],[-.032,-.163,z*1.64],[-.138,-.09,z*1.75],[handX+.025,handY-.021,z*1.85]],
-      [.063,.081,.069,.064,.07,.042].map(v=>v*fullness));
+    const handX=s===1?-.304:-.406,handY=s===1?.12+.048*m:.058;
+    sweep(group,skin,[[.146,.037,z*.39],[.108,.027,z*.9],[.083,-.005,z*1.23],
+      [.034,-.103,z*1.52],[-.02,-.144,z*1.61],[-.093,-.116,z*1.75],
+      [handX+.073,handY-.081,z*1.91],[handX+.023,handY-.021,z*1.85]],
+      [.047,.092,.088,.075,.066,.072,.047,.041].map(v=>v*fullness));
     oval(group,skin,[handX,handY,z*1.85],[.081,.059,.046]).rotation.z=-.68;
     for(let j=0;j<4;j++){
       const x=handX-.05+.024*j,y=handY+.01+.017*j;
@@ -105,7 +163,7 @@ export function buildModel(week){
     }
     oval(group,skin,[handX+.02,handY+.047,z*1.83],[.022,.048,.021]).rotation.z=.67;
   }
-  group.scale.setScalar(.75+.32*m);
+  group.scale.setScalar(.78+.31*m);
   return group;
 }
 

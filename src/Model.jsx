@@ -3,7 +3,7 @@ import * as T from 'three';
 import {buildModel,disposeModel} from './fetalModel.js';
 import FetalPreview from './FetalPreview.jsx';
 
-const defaultView={angle:0.06,tilt:0.02,zoom:1,spin:false};
+const defaultView={angle:0.18,tilt:0.02,zoom:1,spin:false};
 const adjustments=[['Rotate left',-.24,0],['Rotate right',.24,0],['Zoom in',0,.14],['Zoom out',0,-.14]];
 
 export default function Model({week}) {
@@ -34,14 +34,14 @@ export default function Model({week}) {
 
     const scene=new T.Scene();
     const camera=new T.PerspectiveCamera(34,1,.1,30);
-    scene.add(new T.HemisphereLight(0xfff4ec,0x522845,1.45));
-    const keyLight=new T.DirectionalLight(0xffe8da,2.1);
+    scene.add(new T.HemisphereLight(0xffe1d3,0x812c49,1.03));
+    const keyLight=new T.DirectionalLight(0xffeee8,2.45);
     keyLight.position.set(-2.2,2.8,4.6);
     scene.add(keyLight);
-    const rimLight=new T.DirectionalLight(0xffa6be,1.8);
+    const rimLight=new T.DirectionalLight(0xffb8a1,3.3);
     rimLight.position.set(2.8,1.2,-2.2);
     scene.add(rimLight);
-    const fillLight=new T.DirectionalLight(0xf3d7f0,0.95);
+    const fillLight=new T.DirectionalLight(0xffc4e6,0.55);
     fillLight.position.set(2.2,-1.4,3.2);
     scene.add(fillLight);
 
@@ -220,7 +220,7 @@ export default function Model({week}) {
       {!preview&&status==='loading'&&<p className="fetal-loading" role="status">Loading 3D model…</p>}
     </div>
     {status==='ready'&&<div className="modelcontrols">
-      <small className="model-hint">Illustrative sculpture · Drag to rotate, pinch to zoom</small>
+      <small className="model-hint">Artistic 3D model · Drag to rotate, pinch to zoom</small>
       {adjustments.map(([label,angle,zoom])=><button key={label} className="btn" onClick={()=>adjust({angle,zoom})}>{label}</button>)}
       <button className="btn" aria-pressed={spinning} onClick={()=>adjust({spin:true})}>{spinning?'Pause rotation':'Auto-rotate'}</button>
       <button className="btn" onClick={()=>adjust({reset:true})}>Reset view</button>
