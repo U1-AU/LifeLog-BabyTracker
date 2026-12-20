@@ -1,3 +1,4 @@
+import Scene from './Scene.jsx';
 import {localRecognition,speakLocal,endVoice} from './privateVoice.js';
 import {FamilyAchievements} from './FamilyProgress.jsx';
 import GrowthMeasurements from './GrowthMeasurements.jsx';
@@ -351,7 +352,7 @@ function Appearance({preferences}){
       <div className="palette-options">
         {palettes.map(({id,label,detail})=><label className="palette-option" key={id} data-swatch={id}>
           <input type="radio" name="palette" value={id} checked={palette===id} onChange={()=>setPalette(id)}/>
-          <span className="palette-swatch" aria-hidden="true"><i/><i/><i/><BrandMark palette={id}/></span>
+          <span className="palette-swatch" aria-hidden="true"><Scene palette={id}/><BrandMark palette={id}/></span>
           <span><strong>{label}</strong><small>{detail}</small></span>
         </label>)}
       </div>

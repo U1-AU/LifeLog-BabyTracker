@@ -1,3 +1,4 @@
+import Scene from './Scene.jsx';
 import React from 'react';
 
 const marks={
@@ -62,13 +63,13 @@ export function ThemeEmoji({kind='daily'}) {
 
 export function GrowthRings() {
   return <span className="growth-rings" aria-hidden="true">
-    <i/><i/><i/><i/><b/><b/>
+    <Scene/><b/><b/>
   </span>;
 }
 
 export function PageAtmosphere() {
   return <span className="page-atmosphere" aria-hidden="true">
-    <i/><i/><i/><i/><b/><b/>
+    <Scene/><b/><b/>
   </span>;
 }
 

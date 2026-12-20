@@ -34,7 +34,7 @@ function sweep(parent,material,points,radii){
 function sculptHead(parent,skin,rose,crease,maturity){
   const head=new T.Group();
   head.position.set(-.125,.355,.012);
-  head.rotation.set(.32,-.76,.23,'YXZ');
+  head.rotation.set(.22,-.61,.13,'YXZ');
   head.scale.setScalar(.338-.045*maturity);
   parent.add(head);
   const skull=oval(head,skin,[0,0,0],[1,1,1],112);
@@ -42,7 +42,7 @@ function sculptHead(parent,skin,rose,crease,maturity){
   function relief(x,y){
     const side=Math.abs(x);
     return .13*bell(x,y+.26,.55,.52)
-      +.11*bell(side-.36,y+.29,.24,.21)
+      +.14*bell(side-.36,y+.29,.24,.21)
       -.055*bell(side-.32,y+.07,.24,.11)
       +.07*bell(side-.32,y-.07,.31,.105)
       +.085*bell(x,y+.13,.105,.23)
@@ -51,7 +51,7 @@ function sculptHead(parent,skin,rose,crease,maturity){
       +.105*bell(x,y+.49,.31,.145)
       +.19*bell(x,y+.71,.28,.16);
   }
-  const width=y=>.936-.24*Math.max(0,-y);
+  const width=y=>.955-.19*Math.max(0,-y);
   const front=(x,y)=>Math.sqrt(Math.max(0,1-(x/width(y))**2-y*y))+relief(x,y);
   for(let i=0;i<pos.count;i++){
     const y=pos.getY(i),x=pos.getX(i)*width(y),z=pos.getZ(i);
@@ -91,15 +91,15 @@ export function buildModel(week){
     const foot=oval(group,skin,[knee-.006,-.561+lift,z*.71],[.136,.059,.069]);
     foot.rotation.z=.16;
     for(let j=0;j<5;j++)oval(group,skin,[knee-.133+.007*j,-.569+lift,z*.71+s*(j-2)*.023],[.032-.002*j,.021-.001*j,.016],12);
-    const handX=s===1?-.303:-.45,handY=s===1?.094:.033;
-    sweep(group,skin,[[.18,.039,z*.55],[.102,.012,z*1.1],[.048,-.109,z*1.54],[-.032,-.163,z*1.64],[-.138,-.09,z*1.75],[handX+.039,handY-.035,z*1.68]],
+    const handX=s===1?-.365:-.39,handY=s===1?.055:.043;
+    sweep(group,skin,[[.18,.039,z*.55],[.102,.012,z*1.1],[.048,-.109,z*1.54],[-.032,-.163,z*1.64],[-.138,-.09,z*1.75],[handX+.039,handY-.035,z*1.85]],
       [.063,.081,.069,.064,.07,.042].map(v=>v*fullness));
-    oval(group,skin,[handX,handY,z*1.68],[.081,.057,.038]).rotation.z=-.68;
+    oval(group,skin,[handX,handY,z*1.85],[.081,.057,.038]).rotation.z=-.68;
     for(let j=0;j<4;j++){
       const x=handX-.05+.024*j,y=handY+.01+.017*j;
-      sweep(group,skin,[[x+.023,y,z*1.68],[x-.022,y+.031,z*1.69],[x-.046,y+.067-j*.003,z*1.57],[x-.05,y+.074-j*.003,z*1.51]],[.017,.015,.012,.001]);
+      sweep(group,skin,[[x+.023,y,z*1.85],[x-.022,y+.031,z*1.87],[x-.046,y+.067-j*.003,z*1.81],[x-.05,y+.074-j*.003,z*1.77]],[.017,.015,.012,.001]);
     }
-    oval(group,skin,[handX+.02,handY+.047,z*1.65],[.022,.048,.021]).rotation.z=.67;
+    oval(group,skin,[handX+.02,handY+.047,z*1.83],[.022,.048,.021]).rotation.z=.67;
   }
   group.scale.setScalar(.75+.32*m);
   return group;

@@ -250,27 +250,26 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
     toast('Formula feed saved');
   }
   const feedEntries=entries.filter(e=>!e.archived&&e.type==='feed'&&Number.isFinite(e.value)&&e.value>0).slice(0,7).reverse();
-  const latestWt=entries.find(e=>!e.archived&&e.type==='weight'&&Number.isFinite(e.value))?.value||null;
-  const estRefPerFeed=latestWt?Math.round((latestWt*150)/8):90;
-  const maxBar=Math.max(estRefPerFeed,...feedEntries.map(f=>f.value),120);
+  const average=feedEntries.length?Math.round(feedEntries.reduce((sum,f)=>sum+f.value,0)/feedEntries.length):0;
+  const maxBar=Math.max(1,...feedEntries.map(f=>f.value));
 
   return <div className="stack">
     <FeedingProgress key={p.id} {...{p,entries,go}}/>
-    {p.kind==='born'&&<section className="card stack" aria-label="Feed volume and weight intake guide chart">
+    {p.kind==='born'&&<section className="card stack" aria-label="Recent bottle volumes">
       <div className="spread">
         <div>
-          <h2>Feed volume vs reference rhythm ({p.name.split(' ')[0]})</h2>
-          <p className="contextline">Descriptive chart comparing logged bottle volumes against typical {latestWt?`${latestWt} kg `:'age '}educational reference (~{estRefPerFeed} mL/feed · non-diagnostic).</p>
+          <h2>Recent bottles ({p.name.split(' ')[0]})</h2>
+          <p className="contextline">{feedEntries.length?'Average of the last '+feedEntries.length+' logged bottles · '+average+' mL':'No bottles recorded yet.'}</p>
         </div>
-        <span className="pill">Animated Chart</span>
+        <span className="pill">Recorded volumes</span>
       </div>
-      <div className="feed-chart-bars" role="img" aria-label="Recent feeds compared to reference feed size">
+      <div className="feed-chart-bars" role="group" aria-label="Bottles compared with their recorded average">
         {feedEntries.length?feedEntries.map((f,i)=>{
           const pct=Math.min(100,Math.round((f.value/maxBar)*100));
-          const refPct=Math.min(100,Math.round((estRefPerFeed/maxBar)*100));
+          const refPct=Math.min(100,Math.round((average/maxBar)*100));
           return <div className="feed-bar-col" key={f.id||i} style={{'--bar-pct':`${pct}%`,'--ref-pct':`${refPct}%`}}>
             <div className="feed-bar-track">
-              <span className="feed-bar-ref" title={`Reference ~${estRefPerFeed} mL`}/>
+              <span className="feed-bar-ref" title={`Recorded average ${average} mL`}/>
               <span className="feed-bar-fill"/>
             </div>
             <strong>{f.value} mL</strong>

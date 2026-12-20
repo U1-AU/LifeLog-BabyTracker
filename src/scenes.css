@@ -1,0 +1,47 @@
+.life-scene,.land{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.life-scene .land{display:none}
+:root[data-palette=aurora] .life-scene .land-aurora,
+:root[data-palette=moonrise] .life-scene .land-moonrise,
+:root[data-palette=tideline] .life-scene .land-tideline,
+:root[data-palette=nursery] .life-scene .land-nursery,
+.palette-swatch .life-scene .land{display:block}
+:root[data-palette] .app .pagehead .page-atmosphere{inset:0 0 0 auto;height:100%;width:42%;opacity:1;mask-image:linear-gradient(90deg,transparent,#000 48%)}
+:root[data-palette] .page-atmosphere>i{display:none}
+:root .palette-option .palette-swatch{height:100px;border-radius:14px;position:relative;isolation:isolate;overflow:hidden}
+.palette-swatch .lifelog-mark{z-index:1}
+:root .m-shell .m-main>.page-atmosphere{position:relative;display:block;inset:auto;height:86px;width:100%;border-radius:18px;z-index:0;margin-bottom:14px}
+:root .care-hero .life-scene,:root .m-child-card .life-scene{mask-image:linear-gradient(90deg,transparent 18%,#000 73%);z-index:-1}
+:root .m-child-card{isolation:isolate}
+:root .care-hero .life-scene .land,:root .m-child-card .life-scene .land{width:70%;left:auto}
+:root .app .pagehead .headadd{background:var(--paper);color:var(--accent);box-shadow:0 3px 16px #241d4240}
+:root[data-palette=moonrise] .app .today-page .today-lead:not(.today-lead-single){grid-template-columns:minmax(300px,1fr) minmax(0,1.4fr)}
+:root[data-palette=moonrise] .today-lead .today-snapshot{grid-row:1;grid-column:1}
+:root[data-palette=nursery] .app main .card{border-radius:28px}
+:root[data-palette=nursery] .app main .today-quick button{border-radius:25px;border-bottom:3px solid var(--border)}
+:root[data-palette=tideline] .app main.today-page .today-layout{grid-template-columns:1fr}
+:root[data-palette=tideline] .app .today-lead .care-hero-copy{align-items:flex-start;text-align:left}
+:root[data-palette=tideline] .app .pagehead-copy{justify-self:start;text-align:left}
+:root[data-palette=tideline] .app .pagehead .eyedate{justify-content:start}
+:root[data-palette=tideline] .app .pagehead .headadd{justify-self:start}
+:root[data-palette=moonrise] .m-shell .m-main>.page-atmosphere{border-radius:4px;height:70px}
+:root[data-palette=nursery] .m-shell .m-main>.page-atmosphere{border-radius:24px 24px 55% 55%;height:120px}
+:root[data-palette=tideline] .m-shell .m-main>.page-atmosphere{border-radius:0 40px;height:112px}
+@media(max-width:1019px){
+ :root[data-palette=moonrise] .app .today-page .today-lead:not(.today-lead-single){grid-template-columns:minmax(0,1fr)}
+ :root[data-palette=moonrise] .today-lead .today-snapshot{grid-row:auto}
+}
+@media(max-width:720px){
+ :root[data-palette] .app .pagehead .page-atmosphere{position:relative;grid-column:1/-1;width:100%;height:82px;mask-image:none;border-radius:12px}
+ :root[data-palette] .app main .pagehead{display:grid;grid-template-columns:1fr;align-items:start;gap:10px}
+ :root[data-palette] .app main .pagehead .headadd{justify-self:start}
+}
+@media(prefers-reduced-motion:no-preference){
+ [data-motion=on] .veil{animation:veil 7s ease-in-out infinite alternate}
+ [data-motion=on] .satellite{animation:orbit-life 24s linear infinite}
+ [data-motion=on] .surf{animation:surf-life 8s ease-in-out infinite alternate}
+ [data-motion=on] .balloon{animation:float-life 5s ease-in-out infinite alternate;transform-origin:235px 70px}
+}
+@keyframes veil{to{transform:translate(-28px,-12px) skewY(5deg)}}
+@keyframes orbit-life{to{transform:rotate(360deg)}}
+@keyframes surf-life{to{transform:translateX(-90px)}}
+@keyframes float-life{to{transform:translate(8px,12px) rotate(5deg)}}
