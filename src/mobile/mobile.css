@@ -1014,11 +1014,9 @@
   border-color: rgba(167, 139, 250, 0.25);
 }
 .m-header .live-notch.compact {
-  max-width: 148px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 4px 9px;
-  flex-shrink: 1;
+  flex-shrink: 0;
+  padding: 4px 8px;
+  font-size: 0.72rem;
 }
 .m-shell .rowtext {
   display: flex;

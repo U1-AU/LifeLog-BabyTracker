@@ -252,10 +252,16 @@ export function LiveNotch({ p, entries, reminders, state, go, compact = false })
   const feedUntilMs = stats.nextFeedRem ? Date.parse(stats.nextFeedRem.due) - now : null;
   const remDue = stats.nextAnyRem && Date.parse(stats.nextAnyRem.due) <= now;
   const CareIcon = stats.activeSleep ? MoonStar : (remDue ? Bell : Milk);
+  const compactElapsed = ms => {
+    const min = Math.max(0, Math.floor(ms / 60000));
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+  };
   const primary = stats.activeSleep
-    ? `Sleep ${formatElapsed(now - Date.parse(stats.activeSleep.at))}`
+    ? `Sleep ${compact ? compactElapsed(now - Date.parse(stats.activeSleep.at)) : formatElapsed(now - Date.parse(stats.activeSleep.at))}`
     : (stats.feedElapsedMs != null
-      ? (compact ? `Feed ${formatElapsed(stats.feedElapsedMs)}` : `Feed ${formatElapsed(stats.feedElapsedMs)} ago`)
+      ? (compact ? `Feed ${compactElapsed(stats.feedElapsedMs)}` : `Feed ${formatElapsed(stats.feedElapsedMs)} ago`)
       : 'Feed ready');
   const secondary = stats.activeSleep
     ? `${city} ${shortTime}`

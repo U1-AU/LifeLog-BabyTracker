@@ -187,7 +187,7 @@ function App(){
    <button ref={menuButton} className="mobilemenu iconbtn" aria-label="Open menu" aria-controls="workspace-navigation" aria-expanded={drawer} onClick={()=>setDrawer(true)}><Menu size={21}/></button>
    <div className="mobile-brand"><BrandMark/><strong>LifeLog</strong></div>
    <div className="workspace-location" aria-hidden="true">{route.section}<ChevronRight size={13}/><b>{route.title||route.id}</b></div>
-   {page!=='Overview'&&p.kind!=='pregnancy'&&<LiveNotch p={p} entries={entries} reminders={reminders} state={state} go={go}/>}
+   {p.kind!=='pregnancy'&&<LiveNotch p={p} entries={entries} reminders={reminders} state={state} go={go}/>}
    <button className="workspace-search" type="button" aria-label="Find a screen" onClick={()=>setModal({kind:'search'})}>
      <Search size={17}/><span>Find a screen</span>
    </button>
