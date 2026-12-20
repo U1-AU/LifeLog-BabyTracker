@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {ArrowUpRight, Clock3, Download, Laptop, Milk, RefreshCw, ScanBarcode, Search, ShoppingBag, Smartphone, Tablet, Watch} from 'lucide-react';
 import {AsyncForm, BottleFields, bottleFields, DatePick, Tile} from './ui.jsx';
-import {clock, deviceTime, localDay} from './domain.js';
+import {clock, deviceTime, entryTimestamp, localDay} from './domain.js';
 import {measure, nutrients, nutritionFor, nutritionSummary, products} from './feeding.js';
 import {FeedingProgress} from './FamilyProgress.jsx';
 import Scanner from './Scanner.jsx';
@@ -133,6 +133,7 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
   const previewName = selectedPreset ? selectedPreset.name : '';
   const previewDetail = selectedPreset ? selectedPreset.detail : '';
   const [revision, setRevision] = useState(0);
+  const defaultFeedAt = deviceTime();
   const timer = state.feedTimers?.[p.id];
   useEffect(() => {
     if (!timer) return;
@@ -240,7 +241,7 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
     const tNote = bottleTimerStart ? `Feed timer: ${Math.max(1, Math.round((Date.now() - bottleTimerStart) / 60000))}m` : '';
     const extraDetail = [values.product, bNote, tNote, hasAmounts ? `Offered ${offeredNum} mL · Leftover ${leftoverMl} mL` : ''].filter(Boolean).join(' · ');
     await mutate('entry', {
-      profile:p.id, type:'feed', at:new Date(values.at).toISOString(), value:ml,
+      profile:p.id, type:'feed', at:entryTimestamp(values.at, defaultFeedAt), value:ml,
       detail:extraDetail, formula:{label:values.product, per100},
       bottle:bottleFields({...values,formulaName:values.product}),
     });
@@ -442,7 +443,7 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
       </div>}
       <AsyncForm key={revision} button="Save formula feed" save={save}>
         <div className="spread" style={{gap:8,flexWrap:'wrap'}}>
-          <label style={{flex:'1 1 220px'}}>Feed time · device time<input name="at" type="datetime-local" defaultValue={deviceTime()} required max={deviceTime()}/></label>
+          <label style={{flex:'1 1 220px'}}>Feed time · device time<input name="at" type="datetime-local" defaultValue={defaultFeedAt} required max={deviceTime()}/></label>
           <div style={{display:'flex',alignItems:'flex-end',gap:8}}>
             {!bottleTimerStart
               ? <button type="button" className="btn" onClick={()=>{setBottleTimerStart(Date.now());setBottleTimerTick(Date.now());}}>Start feed timer</button>

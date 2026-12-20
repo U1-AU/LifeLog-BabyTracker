@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
 import {AsyncForm,BottleFields,bottleFields,Tile} from './ui.jsx';
-import {clock,dateLabel,deviceTime,kinds,sleepFeedOptions,sleepHealthOptions} from './domain.js';
+import {clock,dateLabel,deviceTime,entryTimestamp,kinds,sleepFeedOptions,sleepHealthOptions} from './domain.js';
 import {measure} from './feeding.js';
 import {AUSTRALIAN_FORMULAS,BOTTLE_CATALOGUE,FEATURED_BOTTLE_PHOTOS,FEATURED_FORMULA_PHOTOS,resolveFeedVisuals} from './australianCatalogue.js';
 import {evaluateSafetyRisk} from './safetyAlerts.js';
@@ -41,6 +41,7 @@ export function EntryEditor({modal,p,save,linkedDoctors=[]}) {
   const [bottleBrand,setBottleBrand]=useState('');
   const [helperKey,setHelperKey]=useState('');
   const [feedProduct,setFeedProduct]=useState(existing?.bottle?.label||existing?.formula?.label||modal.product||'');
+  const [openedDeviceAt]=useState(()=>deviceTime());
   const [requestId]=useState(()=>crypto.randomUUID());
   const quickBottle=modal.repeat&&type==='feed';
   const spec=kinds[type];
@@ -51,7 +52,7 @@ export function EntryEditor({modal,p,save,linkedDoctors=[]}) {
     const keepMatchedFormula=carriedFormula&&keepFormula&&(!bottle?.label||bottle.label===carriedFormula.label);
     const body={
       profile:p.id,
-      at:new Date(values.at).toISOString(),
+      at:entryTimestamp(values.at,openedDeviceAt,existing?.at),
       value:spec.unit?Number(values.value):null,
       detail:values.detail,
       bottle,
@@ -71,7 +72,7 @@ export function EntryEditor({modal,p,save,linkedDoctors=[]}) {
     <div className="entry-context"><Tile type={type}/><span><strong>{existing?'Correct '+spec.title.toLowerCase():spec.title}</strong><small>{p.name} · Fictional record</small></span></div>
     {modal.repeat&&<p className="contextline">Confirm the amount drunk. The time defaults to when you opened this entry.</p>}
     {!editing&&!quickBottle&&<label>Entry type<select value={type} onChange={e=>setType(e.target.value)}>{Object.entries(kinds).map(([key,item])=><option key={key} value={key}>{item.label}</option>)}</select></label>}
-    {!quickBottle&&<label>When · device time<input type="datetime-local" name="at" defaultValue={deviceTime(existing?.at?Date.parse(existing.at):Date.now())} required max={deviceTime()}/></label>}
+    {!quickBottle&&<label>When · device time<input type="datetime-local" name="at" defaultValue={existing?.at?deviceTime(Date.parse(existing.at)):openedDeviceAt} required max={deviceTime()}/></label>}
     {spec.unit&&<label>{spec.field} ({spec.unit})<input key={type} data-initial-focus={quickBottle?true:undefined} type="number" step="any" min=".01" max={Math.max(spec.max,existing?.value||0)} name="value" required value={type==='feed'?feedVol:undefined} onChange={type==='feed'?e=>setFeedVol(e.target.value):undefined} defaultValue={type==='feed'?undefined:(existing?.value??(type===modal.type?modal.value:undefined))}/></label>}
     {type==='feed'&&<div className="stack" style={{gap:8}}>
       <div className="wrap" style={{alignItems:'center'}} role="group" aria-label="Quick bottle volumes">
@@ -151,7 +152,7 @@ export function EntryEditor({modal,p,save,linkedDoctors=[]}) {
     </div>}
     {type==='feed'&&(quickBottle?<details className="quick-bottle-details">
       <summary>Bottle details · now{feedProduct?' · '+feedProduct:''}</summary>
-      <label>When · device time<input type="datetime-local" name="at" defaultValue={deviceTime(existing?.at?Date.parse(existing.at):Date.now())} required max={deviceTime()}/></label>
+      <label>When · device time<input type="datetime-local" name="at" defaultValue={existing?.at?deviceTime(Date.parse(existing.at)):openedDeviceAt} required max={deviceTime()}/></label>
       <BottleFields key={feedProduct} product={feedProduct} scoops={modal.scoops}/>
     </details>:<BottleFields key={feedProduct} product={feedProduct} scoops={modal.scoops}/>)}
     {carriedFormula&&<label className="checkline"><input type="checkbox" checked={keepFormula} onChange={e=>setKeepFormula(e.target.checked)}/>Keep confirmed nutrition label ({carriedFormula.label} · {measure(carriedFormula.per100.energy)} kJ/100 mL)</label>}
