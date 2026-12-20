@@ -56,6 +56,11 @@ export function deviceTime(time=Date.now()) {
   const d=new Date(time);
   return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
+export function entryTimestamp(rawValue,baselineDeviceTime,existingIso=null){
+  if(existingIso&&rawValue===deviceTime(Date.parse(existingIso)))return existingIso;
+  if(baselineDeviceTime&&rawValue===baselineDeviceTime)return new Date().toISOString();
+  return new Date(rawValue).toISOString();
+}
 export function duration(min){let h=Math.floor(min/60),m=Math.round(min%60);return [h?h+'h':'',m?m+'m':''].filter(Boolean).join(' ')||'0m';}
 export const stamp=(at,opts)=>new Intl.DateTimeFormat('en-AU',{timeZone:ZONE,...opts}).format(new Date(at));
 export const clock=at=>stamp(at,{hour:'numeric',minute:'2-digit'});

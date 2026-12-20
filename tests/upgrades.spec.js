@@ -205,9 +205,9 @@ test('per-profile scoping, encrypted backup, audit log, offline sync and pregnan
   // 2d. Sleep sounds extra soothing & anti-anxiety tracks
   await openRailPage(page,'Sleep Studio','Studios');
   await page.getByRole('group',{name:'Sleep Studio views'}).getByRole('button',{name:'Sounds',exact:true}).click();
-  await expect(page.getByRole('button', { name: /Ocean swells/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Womb heartbeat/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Anti-anxiety 4-7-8 calm/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play Ocean swells' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play Womb heartbeat' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play Anti-anxiety 4-7-8 calm' })).toBeVisible();
 
   // 2e. Health visits doctor & clinic search, encrypted linking, persistence & appointment prefill
   await openRailPage(page,'Health visits','Family resources');

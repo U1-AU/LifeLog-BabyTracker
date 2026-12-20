@@ -8,9 +8,9 @@ export const demoCaregivers=[
 export function seed(now=Date.now()){
  const today=localDay(now), baby={id:randomUUID(),name:'Hazel Bennett',kind:'born',date:shiftDay(today,-7),colour:'lavender'}, bump={id:randomUUID(),name:'Baby Bennett',kind:'pregnancy',date:shiftDay(today,112),colour:'peach'};
  const entries=[]; const add=(p,type,value,detail,time)=>entries.push({id:randomUUID(),profile:p.id,type,value,detail,at:new Date(time).toISOString(),by:demoOwner});
- let dayStart=now;while(localDay(dayStart-3600000)===today)dayStart-=3600000;
- const start=Math.min(now,dayStart), span=now-start;
- [[.97,'feed',45,'Expressed milk'],[.88,'nappy',null,'Wet nappy'],[.76,'sleep',95,'Afternoon nap'],[.65,'feed',45,'Formula'],[.55,'milestone',null,'First family walk'],[.44,'nappy',null,'Wet nappy'],[.32,'feed',40,'Expressed milk'],[.24,'nappy',null,'Mixed nappy'],[.19,'sleep',90,'Morning nap'],[.1,'feed',40,'Expressed milk']].forEach(([f,t,v,d])=>add(baby,t,v,d,start+span*f));
+ let dayStart=now;while(localDay(dayStart-60000)===today)dayStart-=60000;
+ const end=Math.max(dayStart,Math.floor((now-120000)/60000)*60000), span=Math.max(0,end-dayStart);
+ [[.97,'feed',45,'Expressed milk'],[.88,'nappy',null,'Wet nappy'],[.76,'sleep',95,'Afternoon nap'],[.65,'feed',45,'Formula'],[.55,'milestone',null,'First family walk'],[.44,'nappy',null,'Wet nappy'],[.32,'feed',40,'Expressed milk'],[.24,'nappy',null,'Mixed nappy'],[.19,'sleep',90,'Morning nap'],[.1,'feed',40,'Expressed milk']].forEach(([f,t,v,d])=>add(baby,t,v,d,dayStart+Math.floor((span*f)/60000)*60000));
  for(let i=0;i<7;i++){let at=now-(7-i)*DAY;add(baby,'weight',[3.42,3.37,3.34,3.36,3.38,3.4,3.42][i],'Care visit',at);add(baby,'height',[50,50,50,50,50,50.2,50.2][i],'Care visit',at);}
  add(baby,'note',null,'Questions for the next family health visit',now-2*DAY);
  add(bump,'note',null,'Packed the appointment folder',now-DAY);
