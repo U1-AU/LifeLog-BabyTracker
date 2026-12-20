@@ -411,6 +411,9 @@ test('animated themes persist across screens and respect reduced motion',async({
     ['Tideline','tideline','tideline-wave','signature-tide'],
   ];
   await expect(page.locator('.palette-swatch .lifelog-mark[data-logo]')).toHaveCount(themeOptions.length);
+  await expect(page.locator('.palette-swatch .land')).toHaveCount(themeOptions.length);
+  await expect.poll(()=>page.locator('.palette-option').evaluateAll(options=>
+    options.every(option=>option.scrollWidth<=option.clientWidth+1))).toBe(true);
   for(const [name,id,animation,banner] of themeOptions){
     await page.getByRole('radio',{name:new RegExp(name)}).check();
     await expect.poll(()=>pageMotif.evaluate(element=>getComputedStyle(element).animationName)).toBe(animation);

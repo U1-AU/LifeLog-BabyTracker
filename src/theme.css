@@ -193,7 +193,8 @@
 .palette-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,166px),1fr));gap:9px;}
 .palette-option {
   display:grid;
-  grid-template-columns:1fr auto;
+  min-width:0;
+  grid-template-columns:minmax(0,1fr) auto;
   gap:8px;
   padding:9px;
   min-height:110px;
@@ -209,7 +210,8 @@
 .palette-option small {display:block;color:var(--sub);}
 .palette-swatch {
   grid-column:1/-1;
-  aspect-ratio:3.6;
+  width:100%;
+  min-width:0;
   position:relative;
   display:grid;
   place-items:center;

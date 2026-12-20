@@ -118,6 +118,6 @@ export default function DevelopmentExplorer({p,week,setWeek,currentWeek}) {
         <a className="link" href={guides.pregnancy} target="_blank" rel="noreferrer">Australian week-by-week guide <ArrowUpRight size={14}/></a>
       </div>
     </div>}
-    <p className="contextline explorer-note">{p&&<>Estimated due date {dateLabel(p.date)}. </>}The 3D illustration is enlarged for viewing. It shows typical development and awaits independent clinical review.</p>
+    <p className="contextline explorer-note">{p&&<>Estimated due date {dateLabel(p.date)}. </>}These artistic illustrations are enlarged for viewing. They do not represent your baby’s measurements and await independent clinical review.</p>
   </section>;
 }
