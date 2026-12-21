@@ -6,10 +6,19 @@ export const palettes=[
   {id:'moonrise',label:'Moonrise',detail:'Indigo and violet · Compact workspace'},
   {id:'tideline',label:'Tideline',detail:'Mint and plum · Journal layout'},
 ];
+const PALETTE_EPOCH_KEY='lifelog-palette-v';
+const PALETTE_EPOCH='2';
 const initialValues={'lifelog-theme':'light','lifelog-motion':'animated','lifelog-palette':'nursery'};
 
 function readPreference(key){
-  try{return localStorage.getItem(key)||initialValues[key];}
+  try{
+    if(key==='lifelog-palette'&&localStorage.getItem(PALETTE_EPOCH_KEY)!==PALETTE_EPOCH){
+      localStorage.setItem(PALETTE_EPOCH_KEY,PALETTE_EPOCH);
+      localStorage.setItem('lifelog-palette','nursery');
+      return 'nursery';
+    }
+    return localStorage.getItem(key)||initialValues[key];
+  }
   catch{return initialValues[key];}
 }
 

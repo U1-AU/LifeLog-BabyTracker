@@ -19,6 +19,7 @@ import '../workspace-refresh.css';
 import '../studio-workspaces.css';
 import '../lifelog-reframe.css';
 import '../family.css';
+import '../new-ui.css';
 import MobileApp from './MobileApp.jsx';
 
 createRoot(document.getElementById('root')).render(<MobileApp />);

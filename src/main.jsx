@@ -27,6 +27,7 @@ import './studio-workspaces.css';
 import './lifelog-reframe.css';
 import './astra-ui.css';
 import './family.css';
+import './new-ui.css';
 import AssistantDock from './AssistantDock.jsx';
 import {loadLocalePrefs} from './regionConfig.js';
 import {useReminderAlerts} from './reminderAlerts.js';
@@ -91,8 +92,14 @@ function MobileTabs({page,go,openMenu,openLog,canEdit,inactive}) {
 }
 function PageHeader({route,tick,canEdit,onAdd}){
   const {title,id,description,action,section,mood}=route;
-  if(id==='Overview')return <header className="day-heading">
-    <h1>Today</h1><span>{stamp(tick,{weekday:'long',day:'numeric',month:'long'})}</span>
+  if(id==='Overview')return <header className="day-heading nui-today-banner">
+    <div className="nui-today-left">
+      <ThemeEmoji kind="daily"/>
+      <div className="nui-today-copy">
+        <span className="nui-date-pill"><CalendarDays size={12} aria-hidden="true"/>{stamp(tick,{weekday:'long',day:'numeric',month:'long'})}</span>
+        <h1>Today</h1>
+      </div>
+    </div>
     {canEdit&&<button className="primary" onClick={onAdd}><Plus size={17}/>Add entry</button>}
   </header>;
   return <div className="pagehead" data-mood={mood}>

@@ -210,8 +210,15 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
       {!today.length&&<Empty>No entries for this day.</Empty>}
       {canEdit&&<button className="btn today-add" onClick={()=>setModal({kind:'logpicker'})}><Plus size={16}/> Add a care entry</button>}
     </section>
+    <section className="today-tools" aria-labelledby="today-tools-heading">
+      <h2 id="today-tools-heading">Explore LifeLog</h2>
+      <button onClick={()=>go('LifeLog assistant')}><Tile icon={Sparkles} colour="violet"/><span><strong>LifeLog assistant</strong><small>Ask about the latest care records</small></span><ArrowRight size={16}/></button>
+      <button onClick={()=>go('Sleep sounds')}><Tile icon={MoonStar} colour="blue"/><span><strong>Sleep sounds</strong><small>White noise, rain and a lullaby</small></span><ArrowRight size={16}/></button>
+      <button onClick={()=>go('Feeding lab')}><Tile icon={ScanLine} colour="mint"/><span><strong>Feeding lab</strong><small>Scan a formula label or bottle</small></span><ArrowRight size={16}/></button>
+    </section>
     </div>
     <div className="today-followup">
+    {!prenatal&&<WidgetDrawer {...{p,entries,reminders,state,add,repeat,go,canEdit,locale,setLocale}}/>}
     {!prenatal&&<CareHandoff key={p.id} {...{p,state,entries,reminders,openEntry,openRem,go,tick,refresh,toast,mutate,canEdit}}/>}
     {prenatal&&<section className="card"><h2>Care planner</h2><PlannerRows rows={reminders.filter(r=>!r.done).slice(0,3)} onOpen={openRem}/></section>}
     <button type="button" className="guidance-banner" onClick={()=>go(prenatal?'Pregnancy studio':'Growth & profile')}>
@@ -220,13 +227,6 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
       <ChevronRight size={16} aria-hidden="true"/>
     </button>
     <ParentBabyCheckin p={p} canEdit={canEdit} setModal={setModal} go={go}/>
-    {!prenatal&&<WidgetDrawer {...{p,entries,reminders,state,add,repeat,go,canEdit,locale,setLocale}}/>}
-    <section className="today-tools" aria-labelledby="today-tools-heading">
-      <h2 id="today-tools-heading">Explore LifeLog</h2>
-      <button onClick={()=>go('LifeLog assistant')}><Tile icon={Sparkles} colour="violet"/><span><strong>LifeLog assistant</strong><small>Ask about the latest care records</small></span><ArrowRight size={16}/></button>
-      <button onClick={()=>go('Sleep sounds')}><Tile icon={MoonStar} colour="blue"/><span><strong>Sleep sounds</strong><small>White noise, rain and a lullaby</small></span><ArrowRight size={16}/></button>
-      <button onClick={()=>go('Feeding lab')}><Tile icon={ScanLine} colour="mint"/><span><strong>Feeding lab</strong><small>Scan a formula label or bottle</small></span><ArrowRight size={16}/></button>
-    </section>
     </div>
   </div></>;
 }

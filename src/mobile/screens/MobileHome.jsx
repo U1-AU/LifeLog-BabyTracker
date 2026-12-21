@@ -2,7 +2,7 @@ import CareWeek from '../../CareWeek.jsx';
 import CareHandoff from '../../CareHandoff.jsx';
 import React from 'react';
 import { Activity, Baby, Bell, ChevronRight, Droplets, Milk, MoonStar, NotebookPen, Orbit, Sparkles } from 'lucide-react';
-import { clock, dateLabel, duration, kinds, localDay, profileInfo, shiftDay, sleepMinutesOnDay } from '../../domain.js';
+import { clock, dateLabel, duration, kinds, localDay, profileInfo, shiftDay, sleepMinutesOnDay, stamp } from '../../domain.js';
 import { Avatar } from '../../ui.jsx';
 import { CareHeroArt, GrowthRings } from '../../Identity.jsx';
 import { WidgetDrawer } from '../../LiveWidgets.jsx';
@@ -61,6 +61,7 @@ export default function MobileHome({ p, entries, reminders, day, setDay, tick, a
   return (
     <div className="m-screen-stack">
       <div className="m-greeting-block">
+        <span className="m-greeting-kicker">{stamp(tick, { weekday: 'long', day: 'numeric', month: 'short' })}</span>
         <h1 className="m-h1">{greeting}</h1>
         <p className="m-subcopy">Here’s how {firstName} is doing today.</p>
       </div>
