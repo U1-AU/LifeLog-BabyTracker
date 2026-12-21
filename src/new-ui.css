@@ -175,6 +175,17 @@
   letter-spacing: -0.045em;
 }
 
+@media (max-width: 540px) {
+  :root .app .day-heading.nui-today-banner {
+    display: flex;
+    padding: 14px 16px;
+    gap: 10px;
+  }
+  :root .app .day-heading.nui-today-banner button {
+    margin-left: auto;
+  }
+}
+
 :root[data-palette="nursery"] .app .pagehead {
   border-radius: 28px;
   border: 1px solid var(--nui-border);
@@ -240,23 +251,26 @@
 }
 
 /* 6. Tactile Quick Action Command Dock */
-:root .app .today-quick {
+:root .app .today-layout .today-quick {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 
 @media (max-width: 640px) {
-  :root .app .today-quick {
+  :root .app .today-layout .today-quick {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-:root .app .today-quick button {
+:root .app .today-layout .today-quick button {
   display: flex;
+  flex-direction: row;
   align-items: center;
   justify-content: flex-start;
+  text-align: left;
   gap: 10px;
+  min-height: 58px;
   padding: 13px 15px;
   border-radius: 22px;
   border: 1px solid var(--nui-border);
@@ -266,16 +280,37 @@
   color: var(--ink);
 }
 
-:root .app .today-quick button:nth-child(1) {
-  background: linear-gradient(135deg, var(--nui-surface-elevated), color-mix(in srgb, var(--mint, #dcfce7) 42%, var(--nui-surface-elevated)));
+:root .app .today-layout .today-quick button:nth-child(1) {
+  background: linear-gradient(135deg, var(--nui-surface-elevated), color-mix(in srgb, var(--mint, #dcfce7) 48%, var(--nui-surface-elevated)));
 }
 
-:root .app .today-quick button:nth-child(2) {
-  background: linear-gradient(135deg, var(--nui-surface-elevated), color-mix(in srgb, var(--blue, #e0f2fe) 44%, var(--nui-surface-elevated)));
+:root .app .today-layout .today-quick button:nth-child(2) {
+  background: linear-gradient(135deg, var(--nui-surface-elevated), color-mix(in srgb, var(--blue, #e0f2fe) 48%, var(--nui-surface-elevated)));
 }
 
-:root .app .today-quick button:nth-child(3) {
-  background: linear-gradient(135deg, var(--nui-surface-elevated), color-mix(in srgb, var(--violet, #ede9fe) 46%, var(--nui-surface-elevated)));
+:root .app .today-layout .today-quick button:nth-child(3) {
+  background: linear-gradient(135deg, var(--nui-surface-elevated), color-mix(in srgb, var(--violet, #ede9fe) 50%, var(--nui-surface-elevated)));
+}
+
+:root .app .widget-drawer {
+  border-radius: 24px;
+  border: 1px solid var(--nui-border);
+  background: var(--nui-surface);
+  box-shadow: var(--nui-shadow-soft);
+}
+
+:root .app .care-week button[aria-pressed=true] {
+  background-color: var(--nui-cta-bg);
+  background-image: var(--nui-cta-grad);
+  color: #ffffff;
+  border-radius: 14px;
+}
+
+:root .app .today-tools button {
+  border-radius: 20px;
+  border: 1px solid var(--nui-border);
+  background: var(--nui-surface-elevated);
+  box-shadow: var(--nui-shadow-soft);
 }
 
 /* 7. Unified Bento Cards & Pastel Surface Elevation */
@@ -325,10 +360,10 @@
 }
 
 /* 9. Balanced 2-Column Today Workspace */
-@media (min-width: 960px) {
-  :root:not([data-palette="moonrise"]):not([data-palette="tideline"]) .app .today-layout {
+@media (min-width: 1020px) {
+  :root:not([data-palette="moonrise"]):not([data-palette="tideline"]) .app main.today-page .today-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+    grid-template-columns: minmax(0, 1.38fr) minmax(305px, 1fr);
     gap: 18px;
     align-items: start;
   }
