@@ -359,6 +359,10 @@
   box-shadow: 0 14px 30px -8px rgba(157, 23, 77, 0.56) !important;
 }
 
+:root .m-shell .assistant-dock-trigger {
+  bottom: calc(98px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
 /* 9. Balanced 2-Column Today Workspace */
 @media (min-width: 1020px) {
   :root:not([data-palette="moonrise"]):not([data-palette="tideline"]) .app main.today-page .today-layout {
