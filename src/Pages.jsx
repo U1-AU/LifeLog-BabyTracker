@@ -16,14 +16,31 @@ import {formatLocalPrice,loadLocalePrefs} from './regionConfig.js';
 import ReminderSettings from './ReminderSettings.jsx';
 import Timeline from './Timeline.jsx';
 
-const Pregnancy=lazy(()=>import('./Pregnancy.jsx'));
-const Report=lazy(()=>import('./Report.jsx'));
-const SleepSounds=lazy(()=>import('./SleepSounds.jsx'));
-const SleepTracker=lazy(()=>import('./SleepTracker.jsx'));
-const HealthVisits=lazy(()=>import('./HealthVisits.jsx'));
-const Catalogue=lazy(()=>import('./FeedingTools.jsx').then(module=>({default:module.Catalogue})));
-const Devices=lazy(()=>import('./FeedingTools.jsx').then(module=>({default:module.Devices})));
-const FeedingLab=lazy(()=>import('./FeedingTools.jsx').then(module=>({default:module.FeedingLab})));
+const loadPregnancy=()=>import('./Pregnancy.jsx');
+const loadReport=()=>import('./Report.jsx');
+const loadSleepSounds=()=>import('./SleepSounds.jsx');
+const loadSleepTracker=()=>import('./SleepTracker.jsx');
+const loadHealthVisits=()=>import('./HealthVisits.jsx');
+const loadCatalogue=()=>import('./FeedingTools.jsx').then(module=>({default:module.Catalogue}));
+const loadDevices=()=>import('./FeedingTools.jsx').then(module=>({default:module.Devices}));
+const loadFeedingLab=()=>import('./FeedingTools.jsx').then(module=>({default:module.FeedingLab}));
+const Pregnancy=lazy(loadPregnancy);
+const Report=lazy(loadReport);
+const SleepSounds=lazy(loadSleepSounds);
+const SleepTracker=lazy(loadSleepTracker);
+const HealthVisits=lazy(loadHealthVisits);
+const Catalogue=lazy(loadCatalogue);
+const Devices=lazy(loadDevices);
+const FeedingLab=lazy(loadFeedingLab);
+if(typeof window!=='undefined'){
+  const initial=decodeURIComponent((window.location.hash||'').replace(/^#/,'')).toLowerCase();
+  if(initial.startsWith('pregnancy'))loadPregnancy();
+  else if(initial.startsWith('sleep sounds'))loadSleepSounds();
+  else if(initial.startsWith('sleep'))loadSleepTracker();
+  else if(initial.startsWith('feeding')||initial.startsWith('baby')||initial.startsWith('connected'))loadFeedingLab();
+  else if(initial.startsWith('health visits'))loadHealthVisits();
+  else if(initial.startsWith('health reports'))loadReport();
+}
 const stageGuide={Pregnancy:'Keep your appointment questions and movement observations together.',Newborn:'Keep feeds, sleep, nappy changes and health visits together for your newborn check-ups.',Baby:'Record new skills, feeding changes and measurements as your baby grows.',Toddler:'Capture first words, play and everyday routines to share at care visits.',Child:'Keep school milestones, health appointments and activity notes in one place.',Teen:'Discuss privacy and consent together before adding adolescent care notes.',Adult:'Review consent and access with the adult before continuing a shared record.'};
 function Growth({p,entries,canEdit,add,mutate,toast}){
   const info=profileInfo(p);
