@@ -793,9 +793,12 @@ html {
   scroll-margin-block: 90px 96px;
 }
 
-:root :is(.app, .m-shell) .card,
+:root :is(.app, .m-shell) .card {
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
 :root :is(.app, .m-shell) .card:hover {
-  transform: none !important;
+  transform: none;
 }
 
 /* 12. Whole-App Animation Choreography (Honouring Interface Animation & Reduced Motion) */
