@@ -242,6 +242,8 @@ export function LiveNotch({ p, entries, reminders, state, go, compact = false })
   const loc = loadLocalePrefs();
   const reg = REGIONS[loc.country] || REGIONS.AU;
   const city = loc.city || reg.defaultCity;
+  let cachedWeather = null;
+  try { cachedWeather = JSON.parse(sessionStorage.getItem('lifelog-weather:' + city) || 'null'); } catch {}
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -255,6 +257,7 @@ export function LiveNotch({ p, entries, reminders, state, go, compact = false })
   const feedUntilMs = stats.nextFeedRem ? Date.parse(stats.nextFeedRem.due) - now : null;
   const remDue = stats.nextAnyRem && Date.parse(stats.nextAnyRem.due) <= now;
   const CareIcon = stats.activeSleep ? MoonStar : (remDue ? Bell : Milk);
+  const WeatherIcon = cachedWeather?.code >= 51 ? CloudRain : cachedWeather?.code >= 2 ? Cloud : Sun;
   const compactElapsed = ms => {
     const min = Math.max(0, Math.floor(ms / 60000));
     const h = Math.floor(min / 60);
@@ -285,6 +288,9 @@ export function LiveNotch({ p, entries, reminders, state, go, compact = false })
       <span className="notch-primary">{primary}</span>
       {!compact && <span className="notch-sep" aria-hidden="true">·</span>}
       {!compact && <span className="notch-secondary">{secondary}</span>}
+      {!compact && cachedWeather?.temp != null && (
+        <span className="notch-weather" aria-hidden="true"><WeatherIcon size={12} /> {formatTemp(cachedWeather.temp, reg.code)}</span>
+      )}
     </button>
   );
 }
