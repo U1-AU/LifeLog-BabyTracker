@@ -18,15 +18,15 @@ function Hero({p,entries,go,tick}) {
   const hour=new Date(tick).getHours();
   const greeting=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
   return <section className={'hero care-hero'+(prenatal?' care-hero-pregnancy':'')}>
-    {!prenatal&&<CareHeroArt/>}
+    {!prenatal&&<div className="hero-media-frame" aria-hidden="true"><CareHeroArt/></div>}
     <GrowthRings/>
     <div className="care-hero-copy">
       <p className="hero-greeting">{greeting}</p>
       <span className="care-stage"><span/>{info.stage}</span>
       <h2>{p.name}</h2>
-      <div className="herostats"><span>{info.age}</span>{prenatal
-        ?<><i/><span>Due {dateLabel(p.date)}</span></>
-        :<>{weight&&<><i/><span>{weight} kg</span></>}{height&&<><i/><span>{height} cm</span></>}</>}
+      <div className="herostats"><span className="hero-chip">{info.age}</span>{prenatal
+        ?<><i/><span className="hero-chip">Due {dateLabel(p.date)}</span></>
+        :<>{weight&&<><i/><span className="hero-chip">{weight} kg</span></>}{height&&<><i/><span className="hero-chip">{height} cm</span></>}</>}
       </div>
       <button className="hero-profile" onClick={()=>go(prenatal?'Pregnancy studio':'Growth & profile')}>{prenatal?'Open pregnancy studio':'View growth profile'} <ArrowRight size={16}/></button>
     </div>
@@ -198,8 +198,8 @@ export default function Dashboard({p,entries,reminders,go,day,setDay,openEntry,f
   <div className="today-layout">
     <div className="today-main">
     {canEdit&&<div className="today-quick" role="group" aria-label="Quick care actions">
-        {prenatal?<><button onClick={()=>add('note')}><Tile type="note"/>Add a note</button><button onClick={()=>go('Pregnancy studio')}><Tile type="kick"/>Track movement</button></>:
-          <><button onClick={repeat}><Tile type="feed"/>{lastBottle?tr('Repeat bottle',locale.lang):'Log bottle'}</button><button onClick={()=>add('nappy')}><Tile type="nappy"/>{tr('Log nappy',locale.lang)}</button><button onClick={()=>go('Sleep tracker')}><Tile type="sleep"/>{tr('Time sleep',locale.lang)}</button></>}
+        {prenatal?<><button onClick={()=>add('note')}><Tile type="note"/><span className="qk-copy"><strong>Add a note</strong><small className="qk-hint" aria-hidden="true">Questions &amp; feelings</small></span></button><button onClick={()=>go('Pregnancy studio')}><Tile type="kick"/><span className="qk-copy"><strong>Track movement</strong><small className="qk-hint" aria-hidden="true">Kicks &amp; 3D view</small></span></button></>:
+          <><button onClick={repeat}><Tile type="feed"/><span className="qk-copy"><strong>{lastBottle?tr('Repeat bottle',locale.lang):'Log bottle'}</strong><small className="qk-hint" aria-hidden="true">{lastBottle?.value?`${lastBottle.value} mL · one tap`:'Formula or milk'}</small></span></button><button onClick={()=>add('nappy')}><Tile type="nappy"/><span className="qk-copy"><strong>{tr('Log nappy',locale.lang)}</strong><small className="qk-hint" aria-hidden="true">Wet, dirty or mixed</small></span></button><button onClick={()=>go('Sleep tracker')}><Tile type="sleep"/><span className="qk-copy"><strong>{tr('Time sleep',locale.lang)}</strong><small className="qk-hint" aria-hidden="true">Naps &amp; bedtime</small></span></button></>}
     </div>}
     {!prenatal&&<Priorities {...{lastFeed,timer,next,tick,openEntry,openRem,go}}/>}
 

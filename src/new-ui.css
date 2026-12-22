@@ -1,42 +1,44 @@
-/* LifeLog 1-of-1 Redesigned UI System — Loaded Final Across Web & Mobile */
+/* LifeLog Complete Top-to-Bottom Flagship Horizon UI */
 
 :root {
   --nui-font-display: 'Bricolage Grotesque Variable', 'DM Sans Variable', system-ui, sans-serif;
   --nui-font-body: 'DM Sans Variable', system-ui, -apple-system, sans-serif;
-  --nui-canvas: #fdfaf5;
-  --nui-surface: rgba(255, 255, 255, 0.92);
+  --nui-canvas: #faf6f0;
+  --nui-surface: rgba(255, 255, 255, 0.94);
   --nui-surface-elevated: #ffffff;
-  --nui-border: rgba(168, 85, 132, 0.16);
-  --nui-border-strong: rgba(157, 23, 77, 0.26);
-  --nui-ink: #271a33;
-  --nui-sub: #584764;
+  --nui-surface-soft: #f6eff5;
+  --nui-border: rgba(131, 24, 67, 0.14);
+  --nui-border-strong: rgba(131, 24, 67, 0.28);
+  --nui-ink: #24162e;
+  --nui-sub: #594667;
   --nui-cta-bg: #831843;
-  --nui-cta-grad: linear-gradient(135deg, #9d174d 0%, #7e22ce 60%, #6d28d9 100%);
-  --nui-shadow-soft: 0 14px 36px -22px rgba(74, 21, 75, 0.22), 0 2px 6px rgba(74, 21, 75, 0.04);
-  --nui-shadow-lift: 0 22px 48px -20px rgba(157, 23, 77, 0.24), 0 4px 12px rgba(74, 21, 75, 0.06);
+  --nui-cta-grad: linear-gradient(135deg, #9d174d 0%, #6d28d9 62%, #4338ca 100%);
+  --nui-shadow-soft: 0 12px 32px -20px rgba(74, 21, 75, 0.20), 0 2px 6px rgba(74, 21, 75, 0.04);
+  --nui-shadow-lift: 0 22px 48px -20px rgba(157, 23, 77, 0.22), 0 4px 14px rgba(74, 21, 75, 0.06);
 }
 
 :root[data-theme="dark"] {
-  --nui-canvas: #120e1c;
-  --nui-surface: rgba(29, 23, 45, 0.92);
-  --nui-surface-elevated: #211a34;
+  --nui-canvas: #100c1a;
+  --nui-surface: rgba(26, 20, 42, 0.94);
+  --nui-surface-elevated: #1e1732;
+  --nui-surface-soft: #2a2042;
   --nui-border: rgba(244, 180, 212, 0.20);
-  --nui-border-strong: rgba(244, 180, 212, 0.34);
-  --nui-ink: #faf5ff;
-  --nui-sub: #d7cae3;
-  --nui-shadow-soft: 0 18px 40px -20px rgba(0, 0, 0, 0.62);
-  --nui-shadow-lift: 0 26px 54px -18px rgba(0, 0, 0, 0.72);
+  --nui-border-strong: rgba(244, 180, 212, 0.36);
+  --nui-ink: #fcf7ff;
+  --nui-sub: #dccde8;
+  --nui-shadow-soft: 0 18px 40px -20px rgba(0, 0, 0, 0.65);
+  --nui-shadow-lift: 0 26px 54px -18px rgba(0, 0, 0, 0.78);
 }
 
-/* 1. Ambient Canvas & Typography */
+/* 1. Ground-Up Ambient Canvas & Editorial Typography */
 :root[data-palette="nursery"] body,
 :root[data-palette="nursery"] :is(.app, .m-shell) {
   font-family: var(--nui-font-body);
   background-color: var(--nui-canvas);
   background-image:
-    radial-gradient(960px 540px at 94% -4%, rgba(251, 207, 232, 0.42), transparent 58%),
-    radial-gradient(840px 520px at 6% 12%, rgba(186, 230, 253, 0.38), transparent 54%),
-    radial-gradient(760px 460px at 56% 94%, rgba(167, 243, 208, 0.28), transparent 58%);
+    radial-gradient(1000px 560px at 94% -6%, rgba(251, 207, 232, 0.45), transparent 58%),
+    radial-gradient(880px 540px at 4% 12%, rgba(186, 230, 253, 0.40), transparent 54%),
+    radial-gradient(780px 480px at 56% 96%, rgba(167, 243, 208, 0.30), transparent 58%);
   background-attachment: fixed;
 }
 
@@ -44,72 +46,105 @@
 :root[data-palette="nursery"][data-theme="dark"] :is(.app, .m-shell) {
   background-color: var(--nui-canvas);
   background-image:
-    radial-gradient(960px 540px at 94% -4%, rgba(190, 24, 93, 0.22), transparent 58%),
-    radial-gradient(840px 520px at 6% 12%, rgba(56, 189, 248, 0.16), transparent 54%),
-    radial-gradient(760px 460px at 56% 94%, rgba(16, 185, 129, 0.14), transparent 58%);
+    radial-gradient(1000px 560px at 94% -6%, rgba(190, 24, 93, 0.22), transparent 58%),
+    radial-gradient(880px 540px at 4% 12%, rgba(56, 189, 248, 0.16), transparent 54%),
+    radial-gradient(780px 480px at 56% 96%, rgba(16, 185, 129, 0.14), transparent 58%);
 }
 
-:root :is(.app h1, .app h2, .m-shell h1, .m-shell h2) {
+:root :is(.app h1, .app h2, .app h3, .m-shell h1, .m-shell h2) {
   font-family: var(--nui-font-display);
 }
 
-/* 2. Frosted Studio Command Topbar */
+/* 2. Floating Topbar Command Bridge (preserving < 64px height on <= 720px) */
 :root .app .topbar {
   min-height: 64px;
-  background: color-mix(in srgb, var(--nui-surface-elevated) 84%, transparent);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  background: color-mix(in srgb, var(--nui-surface-elevated) 86%, transparent);
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
   border-bottom: 1px solid var(--nui-border);
-  box-shadow: 0 10px 28px -22px rgba(74, 21, 75, 0.24);
+  box-shadow: 0 10px 28px -22px rgba(74, 21, 75, 0.26);
+}
+
+@media (min-width: 960px) {
+  :root .app .topbar {
+    margin: 14px 20px 0;
+    border-radius: 22px;
+    border: 1px solid var(--nui-border);
+    padding: 0 18px;
+    box-shadow: var(--nui-shadow-soft);
+  }
 }
 
 :root .app .topbar .workspace-location {
-  background: color-mix(in srgb, var(--tint, #fce7f3) 70%, var(--nui-surface-elevated));
+  background: color-mix(in srgb, var(--rose, #fce7f3) 48%, var(--nui-surface-elevated));
   border: 1px solid var(--nui-border);
   border-radius: 999px;
-  padding: 5px 12px;
+  padding: 6px 13px;
   color: var(--ink);
+  font-weight: 700;
 }
 
 :root .app .topbar .workspace-search {
   border-radius: 999px;
   border: 1px solid var(--nui-border);
+  background: var(--nui-surface-soft);
+  padding: 6px 15px;
+  min-height: 38px;
+  font-weight: 600;
+}
+
+:root .app .topbar .iconbtn {
+  border-radius: 12px;
+  border: 1px solid var(--nui-border);
   background: var(--nui-surface-elevated);
-  padding: 6px 14px;
-  min-height: 36px;
 }
 
 @media (max-width: 720px) {
   :root .app .topbar {
+    margin: 0;
+    border-radius: 0;
     min-height: 54px !important;
     height: 54px !important;
+    padding: 0 10px;
   }
 }
 
-/* 3. Sculpted Floating Nursery Sidebar (preserving tideline right-rail & moonrise compact layout) */
+/* 3. Sculpted Floating Studio Rail (preserving tideline right-rail & moonrise layout) */
 @media (min-width: 841px) {
   :root:is([data-palette="nursery"], [data-palette="aurora"], :not([data-palette])) .app .side {
     inset: 14px auto 14px 14px;
-    width: 248px;
-    border-radius: 28px;
+    width: 254px;
+    border-radius: 30px;
     background: var(--nui-surface);
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(185%);
+    -webkit-backdrop-filter: blur(24px) saturate(185%);
     border: 1px solid var(--nui-border);
     box-shadow: var(--nui-shadow-soft);
     padding: 18px 14px 14px;
   }
   :root:is([data-palette="nursery"], [data-palette="aurora"], :not([data-palette])) .app .workspace {
-    margin-left: 274px;
+    margin-left: 280px;
   }
 }
 
+:root .app .side .brand {
+  padding: 4px 6px 14px;
+  border-bottom: 1px solid var(--nui-border);
+}
+
 :root .app .side .profileSelect {
-  border-radius: 20px;
+  border-radius: 22px;
   border: 1px solid var(--nui-border);
-  background: linear-gradient(125deg, color-mix(in srgb, var(--rose, #fce7f3) 48%, var(--nui-surface-elevated)), color-mix(in srgb, var(--blue, #e0f2fe) 45%, var(--nui-surface-elevated)));
+  background: linear-gradient(128deg, color-mix(in srgb, var(--rose, #fce7f3) 54%, var(--nui-surface-elevated)), color-mix(in srgb, var(--blue, #e0f2fe) 48%, var(--nui-surface-elevated)));
   box-shadow: var(--nui-shadow-soft);
-  padding: 11px 12px;
+  padding: 12px 12px;
+  margin: 14px 0 16px;
+}
+
+:root .app .side .nav {
+  border-radius: 16px;
+  padding: 7px 10px;
+  font-weight: 600;
 }
 
 :root[data-palette="nursery"] .app .side .nav.active,
@@ -121,29 +156,38 @@
   box-shadow: 0 12px 24px -12px rgba(157, 23, 77, 0.56);
 }
 
-/* 4. Today Morning Studio Greeting Header & Subpage Banners */
+:root[data-palette="nursery"] .app .side .nav.active[data-tone] > svg:first-child {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+/* 4. Today Greeting Sanctuary Header & Subpage Illustrated Banners */
 :root .app main {
-  padding-bottom: 98px;
+  padding-top: clamp(18px, 2.4vw, 28px);
+  padding-bottom: 102px;
 }
 
 :root .app .day-heading.nui-today-banner {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  padding: 18px 22px;
+  padding: 20px 24px;
   margin-bottom: 20px;
-  border-radius: 28px;
+  border-radius: 30px;
   border: 1px solid var(--nui-border);
-  background: linear-gradient(112deg, var(--nui-surface-elevated) 0%, color-mix(in srgb, var(--rose, #fce7f3) 56%, var(--nui-surface-elevated)) 54%, color-mix(in srgb, var(--blue, #e0f2fe) 54%, var(--nui-surface-elevated)) 100%);
+  border-top: 3px solid color-mix(in srgb, #ec4899 38%, transparent);
+  background: linear-gradient(114deg, var(--nui-surface-elevated) 0%, color-mix(in srgb, var(--rose, #fce7f3) 56%, var(--nui-surface-elevated)) 52%, color-mix(in srgb, var(--blue, #e0f2fe) 54%, var(--nui-surface-elevated)) 100%);
   box-shadow: var(--nui-shadow-soft);
 }
 
 :root .app .day-heading.nui-today-banner .nui-today-left {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 15px;
   min-width: 0;
 }
 
@@ -157,7 +201,7 @@
   align-items: center;
   gap: 6px;
   width: fit-content;
-  padding: 3px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 700;
@@ -170,16 +214,26 @@
 
 :root .app .day-heading.nui-today-banner h1 {
   margin: 0;
-  font-size: clamp(28px, 3vw, 40px);
-  line-height: 1.05;
+  font-size: clamp(28px, 3vw, 42px);
+  line-height: 1.04;
   letter-spacing: -0.045em;
+}
+
+:root .app .day-heading.nui-today-banner .nui-today-sub {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--nui-sub);
+  font-weight: 500;
 }
 
 @media (max-width: 540px) {
   :root .app .day-heading.nui-today-banner {
     display: flex;
-    padding: 14px 16px;
+    padding: 15px 16px;
     gap: 10px;
+  }
+  :root .app .day-heading.nui-today-banner .nui-today-sub {
+    display: none;
   }
   :root .app .day-heading.nui-today-banner button {
     margin-left: auto;
@@ -187,17 +241,17 @@
 }
 
 :root[data-palette="nursery"] .app .pagehead {
-  border-radius: 28px;
+  border-radius: 30px;
   border: 1px solid var(--nui-border);
   border-top: 3px solid color-mix(in srgb, #ec4899 42%, transparent);
   background: linear-gradient(112deg, var(--nui-surface-elevated) 0%, color-mix(in srgb, var(--rose, #fce7f3) 48%, var(--nui-surface-elevated)) 52%, color-mix(in srgb, var(--blue, #e0f2fe) 48%, var(--nui-surface-elevated)) 100%);
   box-shadow: var(--nui-shadow-soft);
 }
 
-/* 5. Top Sanctuary Split Row: Child Hero + Daily Snapshot Bento */
+/* 5. Top Sanctuary Split: Arch-Framed Teddy Portrait + Day at a Glance Bento */
 :root .app .today-lead {
   display: grid;
-  grid-template-columns: minmax(0, 1.38fr) minmax(300px, 1fr);
+  grid-template-columns: minmax(0, 1.38fr) minmax(305px, 1fr);
   gap: 18px;
   align-items: stretch;
 }
@@ -209,14 +263,82 @@
 }
 
 :root[data-palette="nursery"] .app .care-hero.hero {
+  position: relative;
+  overflow: hidden;
   border-radius: 30px;
-  border: 1px solid rgba(251, 207, 232, 0.36);
+  border: 1px solid rgba(251, 207, 232, 0.38);
   background-color: #3d1d4a;
   background-image:
-    radial-gradient(circle at 84% 18%, rgba(251, 207, 232, 0.32), transparent 44%),
-    radial-gradient(circle at 12% 88%, rgba(147, 197, 253, 0.24), transparent 46%),
+    radial-gradient(circle at 84% 18%, rgba(251, 207, 232, 0.34), transparent 44%),
+    radial-gradient(circle at 12% 88%, rgba(147, 197, 253, 0.26), transparent 46%),
     linear-gradient(132deg, #371944 0%, #5b225d 52%, #234363 100%);
   box-shadow: 0 24px 52px -22px rgba(74, 21, 75, 0.56);
+}
+
+:root .app .today-lead .hero-media-frame {
+  position: absolute;
+  inset: 14px 14px 14px auto;
+  width: 46%;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 18px 40px -16px rgba(17, 10, 32, 0.55);
+  pointer-events: none;
+}
+
+:root .app .today-lead .hero-media-frame .care-hero-art {
+  position: relative;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: none;
+}
+
+:root .app .today-lead .care-hero-copy {
+  position: relative;
+  z-index: 2;
+  width: 54%;
+  padding: clamp(18px, 4cqw, 34px);
+}
+
+:root .app .today-lead .herostats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+:root .app .today-lead .herostats i {
+  display: none;
+}
+
+:root .app .today-lead .hero-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff9f5;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  :root .app .today-lead .hero-media-frame {
+    inset: 0 0 0 auto;
+    width: 62%;
+    border-radius: 0;
+    border: 0;
+    opacity: 0.55;
+  }
+  :root .app .today-lead .hero-media-frame .care-hero-art {
+    mask-image: linear-gradient(90deg, transparent, #000 58%);
+  }
+  :root .app .today-lead .care-hero-copy {
+    width: 78%;
+  }
 }
 
 :root .app .today-snapshot {
@@ -239,7 +361,7 @@
 }
 
 :root .app .today-snapshot .metric {
-  border-radius: 20px;
+  border-radius: 22px;
   border: 1px solid var(--nui-border);
   padding: 13px 14px;
   transition: transform 0.18s ease, box-shadow 0.18s ease;
@@ -250,7 +372,7 @@
   box-shadow: var(--nui-shadow-lift);
 }
 
-/* 6. Tactile Quick Action Command Dock */
+/* 6. Tactile 2-Line Quick Care Command Dock */
 :root .app .today-layout .today-quick {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -269,15 +391,35 @@
   align-items: center;
   justify-content: flex-start;
   text-align: left;
-  gap: 10px;
-  min-height: 58px;
+  gap: 12px;
+  min-height: 66px;
   padding: 13px 15px;
   border-radius: 22px;
   border: 1px solid var(--nui-border);
   background: var(--nui-surface-elevated);
   box-shadow: var(--nui-shadow-soft);
-  font-weight: 700;
   color: var(--ink);
+}
+
+:root .app .today-layout .today-quick .qk-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+:root .app .today-layout .today-quick .qk-copy strong {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+:root .app .today-layout .today-quick .qk-hint {
+  font-size: 0.75rem;
+  color: var(--nui-sub);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 :root .app .today-layout .today-quick button:nth-child(1) {
@@ -292,28 +434,7 @@
   background: linear-gradient(135deg, var(--nui-surface-elevated), color-mix(in srgb, var(--violet, #ede9fe) 50%, var(--nui-surface-elevated)));
 }
 
-:root .app .widget-drawer {
-  border-radius: 24px;
-  border: 1px solid var(--nui-border);
-  background: var(--nui-surface);
-  box-shadow: var(--nui-shadow-soft);
-}
-
-:root .app .care-week button[aria-pressed=true] {
-  background-color: var(--nui-cta-bg);
-  background-image: var(--nui-cta-grad);
-  color: #ffffff;
-  border-radius: 14px;
-}
-
-:root .app .today-tools button {
-  border-radius: 20px;
-  border: 1px solid var(--nui-border);
-  background: var(--nui-surface-elevated);
-  box-shadow: var(--nui-shadow-soft);
-}
-
-/* 7. Unified Bento Cards & Pastel Surface Elevation */
+/* 7. Unified Bento Cards, Priority Capsules, Form Controls & Modals Across ALL Screens */
 :root :is(.app, .m-shell) :is(.card, .today-activity, .guidance-banner, .platform-card, .live-widgets, .m-next-card, .m-mini-card, .m-sleep-card, .m-info-card, .m-sum-card) {
   border-radius: 26px;
   border: 1px solid var(--nui-border);
@@ -333,21 +454,68 @@
   border-radius: 18px;
 }
 
-/* 8. High-Contrast Signature Berry-Plum Primary Buttons & Assistant Launcher */
+:root .app .widget-drawer {
+  border-radius: 26px;
+  border: 1px solid var(--nui-border);
+  background: var(--nui-surface);
+  box-shadow: var(--nui-shadow-soft);
+}
+
+:root .app .care-week button[aria-pressed="true"],
+:root .m-shell .care-week button[aria-pressed="true"] {
+  background-color: var(--nui-cta-bg);
+  background-image: var(--nui-cta-grad);
+  color: #ffffff;
+  border-radius: 14px;
+}
+
+:root .app .today-tools button {
+  border-radius: 22px;
+  border: 1px solid var(--nui-border);
+  background: var(--nui-surface-elevated);
+  box-shadow: var(--nui-shadow-soft);
+}
+
+:root :is(.app, .m-shell) :is(.seg, .report-tabs, .catalogue-categories, .sleep-studio-nav) {
+  border-radius: 999px;
+  border: 1px solid var(--nui-border);
+  background: var(--nui-surface-soft);
+  padding: 5px;
+}
+
+:root :is(.app, .m-shell) :is(.seg, .report-tabs, .catalogue-categories, .sleep-studio-nav) button {
+  border-radius: 999px;
+}
+
+:root :is(.app, .m-shell) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  border-radius: 14px;
+  border: 1px solid var(--nui-border);
+  background: var(--nui-surface-elevated);
+  padding: 10px 13px;
+}
+
+:root :is(.app, .m-shell) dialog {
+  border-radius: 30px !important;
+  border: 1px solid var(--nui-border-strong) !important;
+  background: var(--nui-surface-elevated);
+  box-shadow: 0 32px 84px -20px rgba(24, 14, 48, 0.48) !important;
+}
+
+/* 8. High-Contrast Signature Berry-Plum Primary Buttons & Floating Assistant */
 :root :is(.app, .m-shell) :is(.primary, .headadd, .m-primary-cta) {
   background-color: var(--nui-cta-bg);
   background-image: var(--nui-cta-grad);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 999px;
-  box-shadow: 0 12px 26px -10px rgba(157, 23, 77, 0.52);
+  box-shadow: 0 12px 26px -10px rgba(157, 23, 77, 0.54);
 }
 
 :root :is(.app, .m-shell) :is(.primary, .headadd, .m-primary-cta):hover:not(:disabled) {
   background-color: #701a3a;
-  background-image: linear-gradient(135deg, #831843 0%, #6b21a8 100%);
+  background-image: linear-gradient(135deg, #831843 0%, #5b21b6 100%);
   transform: translateY(-1px);
-  box-shadow: 0 16px 32px -10px rgba(157, 23, 77, 0.65);
+  box-shadow: 0 16px 32px -10px rgba(157, 23, 77, 0.66);
 }
 
 :root .app .assistant-dock-trigger,
@@ -356,7 +524,7 @@
   background-image: var(--nui-cta-grad) !important;
   color: #ffffff !important;
   border-radius: 999px !important;
-  box-shadow: 0 14px 30px -8px rgba(157, 23, 77, 0.56) !important;
+  box-shadow: 0 14px 30px -8px rgba(157, 23, 77, 0.58) !important;
 }
 
 :root .m-shell .assistant-dock-trigger {
@@ -373,7 +541,7 @@
   }
 }
 
-/* 10. Distinct Native Mobile Greeting Header & Tactile Polish */
+/* 10. Flagship Native Mobile App Experience */
 :root .m-shell .m-main .m-greeting-block {
   padding: 16px 18px !important;
   border-radius: 26px !important;
@@ -417,7 +585,7 @@
   margin: 0 12px 10px;
   border-radius: 28px;
   border: 1px solid var(--nui-border);
-  background: color-mix(in srgb, var(--nui-surface-elevated) 90%, transparent);
+  background: color-mix(in srgb, var(--nui-surface-elevated) 92%, transparent);
   backdrop-filter: blur(22px) saturate(185%);
   -webkit-backdrop-filter: blur(22px) saturate(185%);
   box-shadow: 0 18px 40px -14px rgba(74, 21, 75, 0.24);
@@ -438,14 +606,9 @@
   box-shadow: 0 8px 18px -6px rgba(157, 23, 77, 0.56);
 }
 
-:root .app .footer-spacer,
-:root .m-shell .m-footer {
-  margin-bottom: 6px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   :root .app .today-snapshot .metric,
-  :root .app .today-quick button,
+  :root .app .today-layout .today-quick button,
   :root :is(.app, .m-shell) :is(.primary, .headadd, .m-primary-cta) {
     transition: none !important;
   }

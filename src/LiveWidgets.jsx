@@ -71,7 +71,10 @@ export function LiveWidgetsStrip({ p, entries, reminders, state, add, repeat, go
     try {
       const r = await fetch('/api/weather?' + new URLSearchParams({ city }), { cache: 'no-store' });
       const data = await r.json();
-      if (r.ok) setWeather(data);
+      if (r.ok) {
+        setWeather(data);
+        try { sessionStorage.setItem('lifelog-weather:' + city, JSON.stringify(data)); } catch {}
+      }
     } catch {}
     finally { setWBusy(false); }
   }

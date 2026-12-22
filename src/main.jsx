@@ -98,6 +98,7 @@ function PageHeader({route,tick,canEdit,onAdd}){
       <div className="nui-today-copy">
         <span className="nui-date-pill"><CalendarDays size={12} aria-hidden="true"/>{stamp(tick,{weekday:'long',day:'numeric',month:'long'})}</span>
         <h1>Today</h1>
+        <p className="nui-today-sub">Shared family workspace · feeds, sleep &amp; milestones in one calm view.</p>
       </div>
     </div>
     {canEdit&&<button className="primary" onClick={onAdd}><Plus size={17}/>Add entry</button>}
