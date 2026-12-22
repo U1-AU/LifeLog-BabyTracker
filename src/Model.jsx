@@ -46,15 +46,16 @@ export default function Model({week}) {
 
     const scene=new T.Scene();
     const camera=new T.PerspectiveCamera(34,1,.1,30);
-    scene.add(new T.HemisphereLight(0xffe7dc,0x7d2948,1.08));
-    const keyLight=new T.DirectionalLight(0xfff1eb,2.55);
-    keyLight.position.set(-2.1,2.9,4.5);
+    // Warm HD-live 4D studio lighting for natural newborn skin translucency
+    scene.add(new T.HemisphereLight(0xfff0e8,0x8a3a52,1.15));
+    const keyLight=new T.DirectionalLight(0xfff3eb,2.35);
+    keyLight.position.set(-2.2,2.8,4.6);
     scene.add(keyLight);
-    const rimLight=new T.DirectionalLight(0xffbca4,3.4);
-    rimLight.position.set(2.8,1.3,-2.1);
+    const rimLight=new T.DirectionalLight(0xffad94,3.15);
+    rimLight.position.set(2.8,1.3,-2.2);
     scene.add(rimLight);
-    const fillLight=new T.DirectionalLight(0xffcae8,0.68);
-    fillLight.position.set(2.2,-1.3,3.2);
+    const fillLight=new T.DirectionalLight(0xffd0e6,0.82);
+    fillLight.position.set(2.1,-1.3,3.3);
     scene.add(fillLight);
 
     // Warm translucent amniotic backdrop halo & golden stardust particles (disposed on cleanup)
