@@ -622,6 +622,12 @@
   max-width: 100%;
 }
 
+@media (max-width: 1120px) {
+  :root .pregnancy-studio .pregnancy-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 :root .app .topbar .workspace-search {
   min-width: 0;
 }
