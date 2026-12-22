@@ -760,13 +760,188 @@
   }
 }
 
+/* 12. Whole-App Animation Choreography (Honouring Interface Animation & Reduced Motion) */
+@keyframes nuiSoftRise {
+  from { opacity: 0.72; transform: translate3d(0, 10px, 0) scale(0.992); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes nuiCrestBob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2px) scale(1.03); }
+}
+
+@keyframes nuiBannerShimmer {
+  0%, 100% { opacity: 0.45; transform: translate3d(0, 0, 0) scale(1); }
+  50% { opacity: 0.85; transform: translate3d(-14px, 6px, 0) scale(1.08); }
+}
+
+@keyframes nuiTeddyBreathe {
+  0%, 100% { transform: scale(1) translateY(0); }
+  50% { transform: scale(1.028) translateY(-2px); }
+}
+
+@keyframes nuiSparkWave {
+  0%, 100% { transform: scaleY(0.92); opacity: 0.86; }
+  50% { transform: scaleY(1.08); opacity: 1; }
+}
+
+@keyframes nuiNowBeacon {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(190, 24, 93, 0.42); }
+  50% { box-shadow: 0 0 0 6px rgba(190, 24, 93, 0); }
+}
+
+@keyframes nuiGlowPulse {
+  0%, 100% { box-shadow: 0 12px 26px -8px rgba(157, 23, 77, 0.52); }
+  50% { box-shadow: 0 16px 34px -4px rgba(190, 24, 93, 0.74); }
+}
+
+@keyframes nuiFloatOrb {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes nuiStagePulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.45); opacity: 1; }
+}
+
+@keyframes nuiEqualizer {
+  0%, 100% { transform: scaleY(0.55); opacity: 0.75; }
+  50% { transform: scaleY(1.12); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Staggered card & page arrival */
+  :root:not([data-motion="off"]) .app main > :not(.pagehead),
+  :root:not([data-motion="off"]) .m-shell .m-main .m-screen-stack > *,
+  :root:not([data-motion="off"]) .studio-stack > *,
+  :root:not([data-motion="off"]) .stack > .card {
+    animation: nuiSoftRise 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  :root:not([data-motion="off"]) .m-shell .m-main .m-screen-stack > :nth-child(2),
+  :root:not([data-motion="off"]) .app .today-layout .today-main > :nth-child(2),
+  :root:not([data-motion="off"]) .stack > .card:nth-child(2) { animation-delay: 45ms; }
+  :root:not([data-motion="off"]) .m-shell .m-main .m-screen-stack > :nth-child(3),
+  :root:not([data-motion="off"]) .app .today-layout .today-main > :nth-child(3),
+  :root:not([data-motion="off"]) .stack > .card:nth-child(3) { animation-delay: 90ms; }
+  :root:not([data-motion="off"]) .m-shell .m-main .m-screen-stack > :nth-child(4),
+  :root:not([data-motion="off"]) .app .today-layout .today-main > :nth-child(4),
+  :root:not([data-motion="off"]) .stack > .card:nth-child(4) { animation-delay: 135ms; }
+
+  /* Subtle ambient glow halo on Today & Mobile greeting cards */
+  :root:not([data-motion="off"]) .app .day-heading.nui-today-banner::after,
+  :root:not([data-motion="off"]) .m-shell .m-main .m-greeting-block::after {
+    content: "";
+    position: absolute;
+    inset: -35% -8% auto auto;
+    width: 240px;
+    height: 240px;
+    border-radius: 999px;
+    background: radial-gradient(circle, rgba(251, 207, 232, 0.45), transparent 70%);
+    pointer-events: none;
+    animation: nuiBannerShimmer 7.5s ease-in-out infinite;
+  }
+
+  :root:not([data-motion="off"]) .m-shell .m-main .m-greeting-block {
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Gentle breathing brand logo & theme badges */
+  :root:not([data-motion="off"]) :is(.brand, .m-brand) .lifelog-mark {
+    animation: nuiCrestBob 4.2s ease-in-out infinite;
+  }
+
+  :root:not([data-motion="off"]) :is(.nui-today-banner .theme-emoji, .pagehead .theme-emoji) {
+    animation: nuiFloatOrb 3.8s ease-in-out infinite;
+  }
+
+  /* Alive Hero portrait & newborn stage indicator */
+  :root:not([data-motion="off"]) .app .today-lead .hero-media-frame .care-hero-art,
+  :root:not([data-motion="off"]) .m-shell .m-child-card .m-child-art {
+    animation: nuiTeddyBreathe 6.5s ease-in-out infinite;
+  }
+
+  :root:not([data-motion="off"]) .app .care-hero .care-stage span {
+    animation: nuiStagePulse 2.4s ease-in-out infinite;
+  }
+
+  /* Live timeline Now beacon, floating bubbles & animated bar sparklines */
+  :root:not([data-motion="off"]) .rhythm-now {
+    animation: nuiNowBeacon 2.2s ease-in-out infinite;
+  }
+
+  :root:not([data-motion="off"]) .care-spark i,
+  :root:not([data-motion="off"]) .m-sparkline i {
+    transform-origin: bottom;
+    animation: nuiSparkWave 2.8s ease-in-out infinite;
+  }
+  :root:not([data-motion="off"]) :is(.care-spark, .m-sparkline) i:nth-child(2n) { animation-delay: 0.35s; }
+  :root:not([data-motion="off"]) :is(.care-spark, .m-sparkline) i:nth-child(3n) { animation-delay: 0.7s; }
+
+  /* Floating Live Notch icon & pulsing Ask LifeLog launcher glow */
+  :root:not([data-motion="off"]) .live-notch .notch-care-icon {
+    animation: nuiFloatOrb 2.8s ease-in-out infinite;
+  }
+
+  :root:not([data-motion="off"]) :is(.app, .m-shell) .assistant-dock-trigger {
+    animation: nuiGlowPulse 3.6s ease-in-out infinite;
+  }
+
+  :root:not([data-motion="off"]) .m-shell .m-tab-add-icon {
+    animation: nuiGlowPulse 3.4s ease-in-out infinite;
+  }
+
+  /* Sound player visualizer bars */
+  :root:not([data-motion="off"]) .sound-bars span {
+    transform-origin: bottom;
+    animation: nuiEqualizer 1.6s ease-in-out infinite;
+  }
+
+  /* Tactile hover micro-interactions across rows, tiles, pills & dialogs */
+  :root:not([data-motion="off"]) :is(.card, .lw-tile, .platform-card, .today-tools button, .m-chip-btn, .m-mini-card, .m-next-card, .m-sleep-card, .clinic-card, .doctor-card, .retail-product, .bubble-chip, .rhythm-chip) {
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  :root:not([data-motion="off"]) :is(.lw-tile, .today-tools button, .m-chip-btn, .m-mini-card, .m-next-card, .m-sleep-card, .clinic-card, .doctor-card, .retail-product, .bubble-chip, .rhythm-chip):hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: var(--nui-shadow-lift);
+  }
+
+  :root:not([data-motion="off"]) :is(.today-quick button, .m-chip-btn):hover .tile,
+  :root:not([data-motion="off"]) :is(.activityrow, .plannerrow):hover > :first-child {
+    transform: scale(1.08) rotate(-4deg);
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  :root:not([data-motion="off"]) dialog[open] {
+    animation: nuiSoftRise 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+/* Complete stillness under both reduced motion and Interface animation off */
+:root[data-motion="off"] :is(.nui-today-banner::after, .m-greeting-block::after, .lifelog-mark, .theme-emoji, .care-hero-art, .m-child-art, .care-stage span, .rhythm-now, .care-spark i, .m-sparkline i, .notch-care-icon, .assistant-dock-trigger, .m-tab-add-icon, .sound-bars span, .fetal-heart-dot, dialog[open]),
+:root[data-motion="off"] .app main > *,
+:root[data-motion="off"] .m-shell .m-main .m-screen-stack > *,
+:root[data-motion="off"] .studio-stack > *,
+:root[data-motion="off"] .stack > .card {
+  animation: none !important;
+  transition: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root .app .today-snapshot .metric,
   :root .app .today-layout .today-quick button,
-  :root :is(.app, .m-shell) :is(.primary, .headadd, .m-primary-cta) {
+  :root :is(.app, .m-shell) :is(.primary, .headadd, .m-primary-cta, .card, .lw-tile, .platform-card, .today-tools button, .m-chip-btn, .m-mini-card, .m-next-card, .m-sleep-card, .clinic-card, .doctor-card, .retail-product, .bubble-chip, .rhythm-chip) {
     transition: none !important;
+    animation: none !important;
   }
-  :root .pregnancy-studio .fetal-heart-dot {
+  :root :is(.nui-today-banner::after, .m-greeting-block::after, .lifelog-mark, .theme-emoji, .care-hero-art, .m-child-art, .care-stage span, .rhythm-now, .care-spark i, .m-sparkline i, .notch-care-icon, .assistant-dock-trigger, .m-tab-add-icon, .sound-bars span, .fetal-heart-dot, dialog[open]),
+  :root .app main > *,
+  :root .m-shell .m-main .m-screen-stack > *,
+  :root .studio-stack > *,
+  :root .stack > .card {
     animation: none !important;
   }
 }
