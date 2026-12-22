@@ -1,15 +1,27 @@
 import React,{useEffect,useRef,useState} from 'react';
 import * as T from 'three';
-import {buildModel,disposeModel} from './fetalModel.js';
+import {animateModel,buildModel,disposeModel} from './fetalModel.js';
 import FetalPreview from './FetalPreview.jsx';
 
-const defaultView={angle:0.18,tilt:0.02,zoom:1,spin:false};
+const defaultView={angle:0.22,tilt:0.03,zoom:1.02,spin:false};
 const adjustments=[['Rotate left',-.24,0],['Rotate right',.24,0],['Zoom in',0,.14],['Zoom out',0,-.14]];
+const poses=[['float','Calm float'],['kick','Playful kick'],['wave','Wave hello']];
+
+function babyStageNote(week,pose){
+  if(pose==='kick')return 'Playful womb kicks';
+  if(pose==='wave')return 'Curled wave & turn';
+  if(week<16)return 'Gentle early stretches';
+  if(week<24)return 'Practice breaths & flutters';
+  if(week<32)return 'Active stretches & dreams';
+  return 'Cozy breathing & kicks';
+}
 
 export default function Model({week}) {
   const host=useRef(null);
   const viewport=useRef(null);
   const requestedWeek=useRef(week);
+  const [pose,setPose]=useState('float');
+  const requestedPose=useRef('float');
   const [attempt,setAttempt]=useState(0);
   const [status,setStatus]=useState('loading');
   const [spinning,setSpinning]=useState(false);
@@ -29,21 +41,44 @@ export default function Model({week}) {
     setSpinning(false);
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
     renderer.toneMapping=T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure=1.06;
+    renderer.toneMappingExposure=1.08;
     el.appendChild(canvas);
 
     const scene=new T.Scene();
     const camera=new T.PerspectiveCamera(34,1,.1,30);
-    scene.add(new T.HemisphereLight(0xffe1d3,0x812c49,1.03));
-    const keyLight=new T.DirectionalLight(0xffeee8,2.45);
-    keyLight.position.set(-2.2,2.8,4.6);
+    scene.add(new T.HemisphereLight(0xffe7dc,0x7d2948,1.08));
+    const keyLight=new T.DirectionalLight(0xfff1eb,2.55);
+    keyLight.position.set(-2.1,2.9,4.5);
     scene.add(keyLight);
-    const rimLight=new T.DirectionalLight(0xffb8a1,3.3);
-    rimLight.position.set(2.8,1.2,-2.2);
+    const rimLight=new T.DirectionalLight(0xffbca4,3.4);
+    rimLight.position.set(2.8,1.3,-2.1);
     scene.add(rimLight);
-    const fillLight=new T.DirectionalLight(0xffc4e6,0.55);
-    fillLight.position.set(2.2,-1.4,3.2);
+    const fillLight=new T.DirectionalLight(0xffcae8,0.68);
+    fillLight.position.set(2.2,-1.3,3.2);
     scene.add(fillLight);
+
+    // Warm translucent amniotic backdrop halo & golden stardust particles (disposed on cleanup)
+    const cocoonGeo=new T.SphereGeometry(1.18,32,24);
+    const cocoonMat=new T.MeshBasicMaterial({color:0xf9a8d4,transparent:true,opacity:.09,side:T.BackSide,depthWrite:false});
+    const cocoonMesh=new T.Mesh(cocoonGeo,cocoonMat);
+    scene.add(cocoonMesh);
+
+    const particleCount=44;
+    const pPositions=new Float32Array(particleCount*3);
+    const pSeeds=new Float32Array(particleCount);
+    for(let i=0;i<particleCount;i++){
+      const angle=(i*2.39996)%6.283;
+      const radius=.52+((i*17)%100)/140;
+      pPositions[i*3]=Math.cos(angle)*radius;
+      pPositions[i*3+1]=(((i*31)%100)/100-.5)*1.55;
+      pPositions[i*3+2]=Math.sin(angle)*radius*.85-.15;
+      pSeeds[i]=i*.73;
+    }
+    const pGeo=new T.BufferGeometry();
+    pGeo.setAttribute('position',new T.BufferAttribute(pPositions,3));
+    const pMat=new T.PointsMaterial({color:0xfde68a,size:.026,transparent:true,opacity:.68,depthWrite:false});
+    const dust=new T.Points(pGeo,pMat);
+    scene.add(dust);
 
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
     const orbit=new T.Group();
@@ -69,7 +104,6 @@ export default function Model({week}) {
           model=next;
           orbit.add(model);
           renderedWeek=targetWeek;
-
           changed=time;
         }
         if(view.spin&&!drag&&last){
@@ -88,19 +122,37 @@ export default function Model({week}) {
           camera.lookAt(0,0,0);
           camera.updateProjectionMatrix();
         }
-        const reveal=still()?1:Math.min(1,(time-changed)/220);
-        const breath=still()?0:Math.sin(time*0.0014);
-        const sway=still()?0:Math.sin(time*0.00085)*0.035;
+        const reduced=still();
+        const reveal=reduced?1:Math.min(1,(time-changed)/220);
+        const breath=reduced?0:Math.sin(time*0.0014);
+        const sway=reduced?0:Math.sin(time*0.00072)*0.045;
         const yaw=view.angle+sway;
-        const pitch=T.MathUtils.clamp(view.tilt+breath*0.015,-0.36,0.36);
+        const pitch=T.MathUtils.clamp(view.tilt+breath*0.016,-0.36,0.36);
+
+        animateModel(model,time,requestedPose.current,reduced);
+
         orbit.rotation.set(pitch,yaw,0);
-        orbit.position.y=breath*0.016;
+        orbit.position.y=breath*0.022;
         orbit.scale.setScalar(view.zoom*(0.97+0.03*T.MathUtils.smootherstep(reveal,0,1)));
         rimLight.position.x=2.6*Math.cos(yaw*1.4);
+
+        // Gently drift golden amniotic motes & pulse halo
+        cocoonMat.opacity=reduced?.08:(.075+.03*Math.sin(time*.0024));
+        if(!reduced){
+          const arr=pGeo.attributes.position.array;
+          for(let i=0;i<particleCount;i++){
+            const seed=pSeeds[i];
+            const drift=((seed+time*.000045)%1)-.5;
+            arr[i*3+1]=drift*1.6;
+          }
+          pGeo.attributes.position.needsUpdate=true;
+          dust.rotation.y=time*.00006;
+        }
+
         renderer.render(scene,camera);
         if(canvas.dataset.week!==String(renderedWeek))canvas.dataset.week=renderedWeek;
         if(!ready){ready=true;setStatus('ready');}
-        if(view.spin||reveal<1||!still())draw();
+        if(view.spin||reveal<1||!reduced)draw();
       } catch {
         unavailable();
       }
@@ -196,6 +248,8 @@ export default function Model({week}) {
       canvas.removeEventListener('webglcontextlost',onContextLost);
       canvas.removeEventListener('webglcontextrestored',onContextRestored);
       document.removeEventListener('visibilitychange',draw);
+      cocoonGeo.dispose();cocoonMat.dispose();
+      pGeo.dispose();pMat.dispose();
       if(model)disposeModel(model);
       renderer.dispose();
       renderer.forceContextLoss();
@@ -208,22 +262,38 @@ export default function Model({week}) {
     viewport.current?.draw();
   },[week]);
 
+  useEffect(()=>{
+    requestedPose.current=pose;
+    viewport.current?.draw();
+  },[pose]);
+
   const preview=status==='unavailable';
   const adjust=detail=>viewport.current?.adjust(detail);
+  const bpm=Math.round(158-Math.min(20,Math.max(0,(week-12)*0.75)));
   return <div className="modelwrap fetal-view">
     <div className="fetal-stage">
       <div className="modelcanvas" ref={host} data-status={status}
         role={preview?undefined:'img'} aria-label={preview?undefined:'3D development illustration for week '+week}>
-        <span className="fetal-view-label">Week {week} · {week<5?'Early development':week<9?'Embryo':'Fetal development'}</span>
+        <span className="fetal-view-label">Week {week} · {week<5?'Early development':week<9?'Embryo':'Live 3D Baby'}</span>
+        {!preview&&status==='ready'&&<span className="fetal-live-hud" aria-hidden="true">
+          <i className="fetal-heart-dot"/>
+          <span>{babyStageNote(week,pose)} · ~{bpm} bpm ref</span>
+        </span>}
       </div>
       {preview&&<FetalPreview week={week} onRetry={()=>{setStatus('loading');setAttempt(value=>value+1);}}/>}
       {!preview&&status==='loading'&&<p className="fetal-loading" role="status">Loading 3D model…</p>}
     </div>
     {status==='ready'&&<div className="modelcontrols">
-      <small className="model-hint">Artistic 3D model · Drag to rotate, pinch to zoom</small>
-      {adjustments.map(([label,angle,zoom])=><button key={label} className="btn" onClick={()=>adjust({angle,zoom})}>{label}</button>)}
-      <button className="btn" aria-pressed={spinning} onClick={()=>adjust({spin:true})}>{spinning?'Pause rotation':'Auto-rotate'}</button>
-      <button className="btn" onClick={()=>adjust({reset:true})}>Reset view</button>
+      <div className="fetal-pose-bar" role="group" aria-label="Baby animation mode">
+        {poses.map(([id,label])=><button key={id} type="button" className={'btn fetal-pose-btn'+(pose===id?' is-selected':'')}
+          aria-pressed={pose===id} onClick={()=>setPose(id)}>{label}</button>)}
+      </div>
+      <div className="wrap" style={{justifyContent:'center'}}>
+        {adjustments.map(([label,angle,zoom])=><button key={label} className="btn" onClick={()=>adjust({angle,zoom})}>{label}</button>)}
+        <button className="btn" aria-pressed={spinning} onClick={()=>adjust({spin:true})}>{spinning?'Pause rotation':'Auto-rotate'}</button>
+        <button className="btn" onClick={()=>adjust({reset:true})}>Reset view</button>
+      </div>
+      <small className="model-hint">Interactive 3D Baby · Tap Calm float, Playful kick or Wave hello, drag to orbit</small>
     </div>}
   </div>;
 }

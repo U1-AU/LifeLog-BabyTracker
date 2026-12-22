@@ -9,6 +9,15 @@ const weeks=new Intl.NumberFormat('en-AU');
 const atlasWeeks=[4,8,12,20,28,36,40];
 const weightPoints=weightSeries.map(({week,weight})=>[(week-14)*10+8,65-weight*.016]);
 
+function weekMilestoneNote(week){
+  if(week<9)return 'Tiny bud limbs and early heart rhythm are beginning to form.';
+  if(week<14)return 'Baby is flexing arms and legs gently as fingers and toes take shape.';
+  if(week<20)return 'Fine movements, swallowing amniotic fluid and tiny stretches emerge.';
+  if(week<28)return 'Baby can hear soothing voices, suck thumbs and cycle through active sleep.';
+  if(week<35)return 'Eyelids blink softly, practice breathing deepens and playful kicks grow stronger.';
+  return 'Cheeks round out, lanugo softens and baby practises rhythmic womb breathing for birth.';
+}
+
 function WeightTrend({week,weight}) {
   const point=weightPoints[week-14];
   const previous=weekReference(week-1).weight;
@@ -114,6 +123,10 @@ export default function DevelopmentExplorer({p,week,setWeek,currentWeek}) {
           {ref.femur!==undefined&&<Measurement icon={Bone} colour="peach" label="Median thigh bone length" value={ref.femur} unit="mm" source={WHO_FEMUR_SOURCE} sourceName="WHO study"/>}
         </div>
         <WeightTrend week={week} weight={ref.weight}/>
+        <div className="fetal-milestone-note">
+          <strong>Week {week} development highlight</strong>
+          <p>{weekMilestoneNote(week)}</p>
+        </div>
         <p className="contextline">Published reference figures describe how babies typically grow. Your care team can interpret measurements from your scans.</p>
         <a className="link" href={guides.pregnancy} target="_blank" rel="noreferrer">Australian week-by-week guide <ArrowUpRight size={14}/></a>
       </div>
