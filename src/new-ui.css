@@ -608,6 +608,24 @@
 }
 
 /* 11. Rebuilt Pregnancy Studio & Living 3D Animated Baby Stage */
+:root .app .workspace {
+  min-width: 0;
+  overflow-x: clip;
+}
+
+:root .pregnancy-studio .pregnancy-explorer > *,
+:root .pregnancy-studio .pregnancy-grid,
+:root .pregnancy-studio .pregnancy-grid > *,
+:root .pregnancy-studio .atlas-viewport,
+:root .pregnancy-studio .reference-panel {
+  min-width: 0;
+  max-width: 100%;
+}
+
+:root .app .topbar .workspace-search {
+  min-width: 0;
+}
+
 :root .pregnancy-studio .pregnancy-opening {
   border-radius: 30px;
   border: 1px solid rgba(251, 207, 232, 0.34);
