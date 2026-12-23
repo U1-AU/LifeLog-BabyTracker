@@ -1,6 +1,6 @@
 import {GrowthRings} from './Identity.jsx';
 import {shiftDay} from './domain.js';
-import React,{useState,useEffect} from 'react';import {Orbit,Timer,Footprints,Plus,ArrowUpRight,CalendarDays,ArrowRight,BookOpen,HeartHandshake} from 'lucide-react';
+import React,{useState,useEffect} from 'react';import {Orbit,Timer,Footprints,Plus,ArrowUpRight,CalendarDays,ArrowRight,BookOpen,HeartHandshake,Sparkles,ClipboardCheck} from 'lucide-react';
 import {ActivityRow,Empty,Tile} from './ui.jsx';import {profileInfo,dateLabel,dayDiff,localDay} from './domain.js';
 import {australianAntenatalWeek,sizeComparison} from './pregnancyReference.js';
 import PregnancyPlan from './PregnancyPlan.jsx';
@@ -41,12 +41,13 @@ export default function Pregnancy({p,state,selectProfile,owner,setModal,canEdit,
  return <div className="studio-stack pregnancy-studio">
    <section className="pregnancy-opening studio-reveal">
      <div className="pregnancy-opening-copy">
-       <span className="studio-kicker"><Orbit size={15}/> {active?'Pregnancy journal':'Pregnancy development'}</span>
+       <span className="studio-kicker"><Orbit size={15}/> {active?'Pregnancy+ journal':'Pregnancy+ 3D studio'}</span>
        <h2>{active?p.name:'Week by week'}</h2>
-       <p>{active?info.age+' · Due '+dateLabel(p.date):'Explore development in 3D, or open a pregnancy profile to keep a journal and plan appointments.'}</p>
+       <p>{active?info.age+' · Due '+dateLabel(p.date):'Explore real-look volumetric 3D fetal development week by week, or open a pregnancy profile to keep a journal, kick log and birth plan.'}</p>
        <div className="pregnancy-reference-tags wrap">
          <span className="pregnancy-size-pill">{sizeGuide.trimester}</span>
          <span className="pregnancy-size-pill is-analogy">Illustrative size: {sizeGuide.label}</span>
+         <span className="pregnancy-size-pill is-milestone">{Math.min(100,Math.max(5,Math.round((week/40)*100)))}% of 40w</span>
        </div>
        {!active&&<div className="pregnancy-profile-links">
          {profiles.map(f=><button key={f.id} className="profileChoice" onClick={()=>selectProfile(f.id)}><Tile icon={BookOpen} colour="violet"/><span><strong>{f.name}</strong><small>{profileInfo(f).age}</small></span><ArrowRight size={16}/></button>)}
@@ -62,6 +63,18 @@ export default function Pregnancy({p,state,selectProfile,owner,setModal,canEdit,
      </div>
    </section>
    <DevelopmentExplorer p={active?p:null} week={week} setWeek={setWeek} currentWeek={info.week}/>
+   {!active&&<section className="card pregnancy-plus-preview-card">
+     <div className="spread">
+       <div className="control-label"><Tile icon={Sparkles} colour="violet"/><div><small className="eyedate">Pregnancy+ Suite</small><h2>Maternal journal, kick counter &amp; birth plan</h2></div></div>
+       {profiles[0]?<button className="btn primary" onClick={()=>selectProfile(profiles[0].id)}>Open {profiles[0].name} <ArrowRight size={15}/></button>:
+         owner&&<button className="btn primary" onClick={()=>setModal({kind:'profile',profileKind:'pregnancy'})}><Plus size={15}/>Add pregnancy profile</button>}
+     </div>
+     <div className="pregnancy-plus-grid">
+       <div className="pregnancy-plus-tile"><Tile icon={Footprints} colour="rose"/><div><strong>Movement journal</strong><small>Track pattern sessions &amp; review calmly</small></div></div>
+       <div className="pregnancy-plus-tile"><Tile icon={Timer} colour="violet"/><div><strong>Contraction timer</strong><small>One-tap elapsed timer saved straight to timeline</small></div></div>
+       <div className="pregnancy-plus-tile"><Tile icon={ClipboardCheck} colour="mint"/><div><strong>Hospital bag &amp; birth plan</strong><small>Customizable packing &amp; maternity discussion export</small></div></div>
+     </div>
+   </section>}
    {active&&<section className="card spread week-calendar">
      <div><small className="eyedate">Week {week} · Estimated dates</small>
        <h2>{dateLabel(shiftDay(p.date,(week-40)*7))} – {dateLabel(shiftDay(p.date,(week-40)*7+6))}</h2>

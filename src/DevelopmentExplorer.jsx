@@ -18,6 +18,34 @@ function weekMilestoneNote(week){
   return 'Cheeks round out, lanugo softens and baby practises rhythmic womb breathing for birth.';
 }
 
+function weekSystemsSummary(week){
+  if(week<13)return [
+    ['Organ formation','Major organs & neural tube establishing'],
+    ['Limbs','Tiny fingers, toes & subtle flexes'],
+    ['Heart rate','Rapid rhythmic fetal beat'],
+  ];
+  if(week<20)return [
+    ['Movement','Early fluid glides & gentle stretches'],
+    ['Senses','Taste buds & light sensitivity begin'],
+    ['Skeleton','Soft cartilage hardening into bone'],
+  ];
+  if(week<28)return [
+    ['Hearing','Recognises muted voice & heartbeat'],
+    ['Sleep cycles','Alternating quiet rest & playful rolls'],
+    ['Breathing','Practising rhythmic chest expansion'],
+  ];
+  if(week<35)return [
+    ['Vision','Eyelids open & respond to soft glow'],
+    ['Brain','Rapid cortical folding & dream sleep'],
+    ['Growth','Adding healthy subcutaneous warmth'],
+  ];
+  return [
+    ['Position','Settling deeper into newborn posture'],
+    ['Lungs','Surfactant & practice breaths maturing'],
+    ['Readiness','Plump cheeks, grasping & sucking reflex'],
+  ];
+}
+
 function WeightTrend({week,weight}) {
   const point=weightPoints[week-14];
   const previous=weekReference(week-1).weight;
@@ -126,6 +154,11 @@ export default function DevelopmentExplorer({p,week,setWeek,currentWeek}) {
         <div className="fetal-milestone-note">
           <strong>Week {week} development highlight</strong>
           <p>{weekMilestoneNote(week)}</p>
+          <div className="fetal-system-pills">
+            {weekSystemsSummary(week).map(([title,detail])=><div className="fetal-system-pill" key={title}>
+              <small>{title}</small><span>{detail}</span>
+            </div>)}
+          </div>
         </div>
         <p className="contextline">Published reference figures describe how babies typically grow. Your care team can interpret measurements from your scans.</p>
         <a className="link" href={guides.pregnancy} target="_blank" rel="noreferrer">Australian week-by-week guide <ArrowUpRight size={14}/></a>
