@@ -1,6 +1,6 @@
-## U1 Personal Hub — Automatic Discord Update Logging
+## PLANET U1 — Automatic Discord Update Logging
 
-Whenever you complete a meaningful build, feature update, bugfix, git commit/push, release, or UI screenshot capture in this repo, automatically log it to **U1 Personal Hub** on Discord:
+Whenever you complete a meaningful build, feature update, bugfix, git commit/push, release, or UI screenshot capture in this repo, automatically log it to **PLANET U1** on Discord:
 
 ```bash
 node /Users/u1/Documents/Antigravity/discord-server/log-update.mjs \
