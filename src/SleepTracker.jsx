@@ -60,7 +60,7 @@ export default function SleepTracker({p,state,entries,canEdit,mutate,openEntry,a
             {!timer&&<label>Sleep category<select name="sleepKind"><option value="nap">Daytime nap</option><option value="night">Night sleep</option></select></label>}
             <label>Feed before sleep<select name="feedBefore" defaultValue={timer?.feedBefore||'none'}>{Object.entries(sleepFeedOptions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
             <label>Vomit / sickness check<select name="sleepHealth" defaultValue={timer?.sleepHealth||'none'}>{Object.entries(sleepHealthOptions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-            <label>Sleep notes (optional)<input name="detail" maxLength={180} defaultValue={timer?.detail||''} placeholder="e.g. Burped well, settled after cuddle"/></label>
+            <label>Sleep notes (optional)<input name="detail" maxLength={180} defaultValue={timer?.detail||''} placeholder="Burped well, settled calmly"/></label>
           </div>
         </AsyncForm>
       </section>}

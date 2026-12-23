@@ -54,7 +54,6 @@ export default function Report({p,entries}) {
      <div className="wrap screenonly">
        <button className="primary" disabled={busy} onClick={exportReport}><Download size={16}/>Export PDF</button>
        <button className="btn" onClick={()=>window.print()}><Printer size={15}/>Print report</button>
-       <a className="btn" href="/LifeLog-Presentation.mp4" download="LifeLog-Presentation.mp4"><Download size={15}/>Download demo video (MP4)</a>
      </div>
      <div className="privacy-reassurance-card">
        <span className="guidance-ic" aria-hidden="true"><ShieldCheck size={18}/></span>

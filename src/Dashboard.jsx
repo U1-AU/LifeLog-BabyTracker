@@ -45,8 +45,12 @@ function Stats({entries,allEntries,day,open}) {
     for(const row of rows)values[Math.floor(Number(stamp(row.at,{hour:'2-digit',hourCycle:'h23'}))/3)]+=row.value||1;
     const max=Math.max(1,...values);
     const value=type==='feed'?Number(sum.toFixed(2)):type==='sleep'?duration(sum):rows.length;
+    const wetCount=type==='nappy'?rows.filter(r=>/\bwet\b/i.test(r.detail||'')).length:0;
+    const dirtyCount=type==='nappy'?rows.filter(r=>/\bdirty|soiled|poo\b/i.test(r.detail||'')).length:0;
+    const mixedCount=type==='nappy'?rows.filter(r=>/\bmixed|both\b/i.test(r.detail||'')).length:0;
+    const nappyParts=[wetCount&&`${wetCount} wet`,dirtyCount&&`${dirtyCount} dirty`,mixedCount&&`${mixedCount} mixed`].filter(Boolean);
     const sub=type==='nappy'
-      ?'Recorded changes'
+      ?(nappyParts.length?nappyParts.join(' · '):(rows.length?`${rows.length} logged`:'No changes yet'))
       :type==='feed'
       ?rows.length+' feeds'+(nursing.length?' · '+nursing.length+' nursing/pump':'')
       :rows.length+' sessions';

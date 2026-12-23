@@ -254,8 +254,9 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
   const average=feedEntries.length?Math.round(feedEntries.reduce((sum,f)=>sum+f.value,0)/feedEntries.length):0;
   const maxBar=Math.max(1,...feedEntries.map(f=>f.value));
 
-  return <div className="stack">
+  return <div className="stack feeding-studio">
     <FeedingProgress key={p.id} {...{p,entries,go}}/>
+    <div className="feed-bento-pair">
     {p.kind==='born'&&<section className="card stack" aria-label="Recent bottle volumes">
       <div className="spread">
         <div>
@@ -284,6 +285,8 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
       <p className="contextline">Nutrition estimates cover {measure(summary.covered)} mL with a prepared-formula label.</p>
       <div className="nutritiongrid">{nutrients.map(([key,label,unit]) => <div className="nutrient" key={key}><small>{label}</small><strong>{summary.covered ? measure(summary.totals[key])+' '+unit : '—'}</strong></div>)}</div>
     </section>
+    </div>
+    <div className="feed-bento-pair feed-tools-pair">
     {canEdit && p.kind === 'born' && <section className="card stack">
       <div className="control-label"><Tile icon={Clock3} colour="peach"/><h2>Nursing &amp; pumping timer</h2></div>
       {timer ? <>
@@ -343,6 +346,7 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
         {(matched?.category==='Formula'||labelReading?.kind==='formula') && !demoFormula && <p>Confirm the product and transcribe the label values for prepared formula below.</p>}
       </div>}
     </section>
+    </div>
     {canEdit && <section className="card stack">
       <div className="control-label"><Tile icon={Milk} colour="mint"/><h2>Log a formula feed</h2></div>
       <p className="contextline">Use the label values per 100 mL of prepared formula and the volume actually drunk. Bottle capacity is listed separately. Use fictional entries in this workspace.</p>
@@ -601,7 +605,6 @@ export function Devices({p,entries=[],reminders=[],state={}}) {
         <div className="wrap">
           <a className="primary" href="/mobile/"><Smartphone size={15}/>Open Mobile App Build (/mobile/)</a>
           {canInstall && <button type="button" className="btn" onClick={installApp}><Download size={15}/>Install LifeLog App</button>}
-          <a className="btn" href="/LifeLog-Presentation.mp4" download="LifeLog-Presentation.mp4"><Download size={14}/>Download demo video (MP4)</a>
         </div>
       </div>
       {installNote && <p className="contextline" role="status">{installNote}</p>}

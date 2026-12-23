@@ -170,56 +170,65 @@ function Assistant({p,entries,reminders,openEntry,openRem,add,go,canEdit,state,s
   }
   useEffect(()=>()=>{endVoice(recRef);},[]);
   useEffect(()=>{if(chat.length)end.current?.scrollIntoView({block:'nearest'});},[chat]);
-  return <section className="card stack assistant">
-    <div className="market-banner assistant-hero">
-      <BrandMark/>
-      <h2>Ask about {p.name.split(' ')[0]}’s care</h2>
-      <p>Private voice &amp; session-memory support — clears when you lock or leave.</p>
-      <div className="wrap" role="group" aria-label="Voice assistant controls">
-        <button type="button" className="btn" aria-pressed={listening} onClick={toggleVoiceInput}>{listening?<MicOff size={15}/>:<Mic size={15}/>}{listening?'Stop listening':'Voice ask'}</button>
-        <button type="button" className="btn" aria-pressed={speakReply} onClick={()=>setSpeakReply(v=>!v)}>{speakReply?<Volume2 size={15}/>:<VolumeX size={15}/>}{speakReply?'Voice replies on':'Read replies aloud'}</button>
-        {chat.length>0&&<button type="button" className="btn" onClick={()=>setChat([])}>Clear session memory</button>}
+  return <div className="assistant-shell">
+    <section className="card stack assistant assistant-primary">
+      <div className="assistant-hero-bar">
+        <div className="assistant-hero-id">
+          <BrandMark/>
+          <div>
+            <h2>Ask about {p.name.split(' ')[0]}’s care</h2>
+            <p className="contextline">Private voice &amp; session-memory support — clears when you lock or leave.</p>
+          </div>
+        </div>
+        <div className="wrap" role="group" aria-label="Voice assistant controls">
+          <button type="button" className="btn" aria-pressed={listening} onClick={toggleVoiceInput}>{listening?<MicOff size={15}/>:<Mic size={15}/>}{listening?'Stop listening':'Voice ask'}</button>
+          <button type="button" className="btn" aria-pressed={speakReply} onClick={()=>setSpeakReply(v=>!v)}>{speakReply?<Volume2 size={15}/>:<VolumeX size={15}/>}{speakReply?'Voice replies on':'Read replies aloud'}</button>
+          {chat.length>0&&<button type="button" className="btn" onClick={()=>setChat([])}>Clear session memory</button>}
+        </div>
+        {voiceNote&&<p role="status" className="contextline">{voiceNote}</p>}
       </div>
-      {voiceNote&&<p role="status" className="contextline">{voiceNote}</p>}
-    </div>
-    <ConcernSupport key={p.id}/>
-    <div className="card stack" style={{gap:8}} role="region" aria-label="Public EMS and after-hours services">
-      <strong>Public EMS, Medicare Urgent Care Clinics &amp; After-Hours Services</strong>
-      <div className="wrap">
-        <a className="btn" href="https://www.health.gov.au/find-a-medicare-ucc" target="_blank" rel="noreferrer">Medicare Urgent Care Clinics ↗</a>
-        <a className="btn" href="tel:1800022222">After-Hours GP · 1800 022 222</a>
-        <a className="btn" href="tel:131126">Poisons Info · 13 11 26</a>
-        <a className="btn" href="tel:1300726306">PANDA · 1300 726 306</a>
-        <a className="btn" href="tel:1800882436">Pregnancy, Birth &amp; Baby · 1800 882 436</a>
-        <a className="btn" href="tel:131114">Lifeline 24/7 · 13 11 14</a>
+      <div className="assistant-prompts" role="group" aria-label="Suggested questions">{['Summarise today’s log','When was the last feed?','What was the latest weight?','Summarise sleep in the last 7 days','Help me prepare for a visit','I feel overwhelmed'].map(prompt=><button key={prompt} className="btn assistant-prompt-chip" onClick={()=>submit(prompt)}>{prompt}</button>)}</div>
+      <div className="chat" aria-live="polite">{chat.length?chat.map((message,i)=>{
+        const records=(message.recordIds||[]).map(id=>entries.find(row=>row.id===id)).filter(Boolean);
+        const reminder=reminders.find(row=>row.id===message.reminderId);
+        return <React.Fragment key={i}><p className="question">{message.q}</p>
+        <div className="answer"><Sparkles size={15}/><div>{message.basis&&<small className="assistant-basis">{message.basis}</small>}<p>{message.text}</p>
+            {canEdit&&message.draft&&<button className="btn" onClick={()=>setModal(message.draft)}>Review bottle</button>}
+          {message.url&&<a href={message.url} target="_blank" rel="noreferrer">{message.sourceName||'Read the Australian source'} ↗</a>}
+          {records.length>0&&<div className="assistant-records"><small>{message.matchedRecords>records.length?'Recent records used':'Records used'}</small>{records.map(row=><button className="link" key={row.id} onClick={()=>openEntry(row)}>{kinds[row.type].title} · {dateLabel(row.at)} · {clock(row.at)} <ArrowRight size={14}/></button>)}</div>}
+          {reminder&&<button className="link" onClick={()=>openRem(reminder)}>Open {reminder.title} <ArrowRight size={14}/></button>}
+        </div></div>
+      </React.Fragment>;})
+      :<div className="answer assistant-welcome"><Sparkles size={16}/><div><small className="assistant-basis">Ready on this device</small><p>Tap a prompt above or ask anything about {p.name.split(' ')[0]}’s bottles, nappies, sleep patterns, growth check-ups, or support when feeling overwhelmed.</p></div></div>}<div ref={end}/></div>
+      <form onSubmit={e=>{e.preventDefault();submit(q);}} className="ask assistant-composer">
+        <input aria-label="Assistant question" value={q} maxLength={400} onChange={e=>setQ(e.target.value)} placeholder="Ask a parenting or log question…"/>
+        <button className="primary" aria-label="Send question" disabled={!q.trim()}><Send size={16}/></button>
+      </form>
+      <div className="assistant-actions" role="group" aria-label="Quick care shortcuts">
+        <button type="button" className="btn" onClick={()=>canEdit?add('feed'):go('Feeding lab')}><Milk size={15}/>Log Feed</button>
+        <button type="button" className="btn" onClick={()=>canEdit?add('symptom'):go('Daily log')}><Activity size={15}/>Log Symptom</button>
+        <button type="button" className="btn" onClick={()=>go('Care planner')}><CalendarDays size={15}/>Set Reminder</button>
+        <button type="button" className="btn" onClick={()=>go('Health reports')}><FileText size={15}/>View Report</button>
       </div>
-    </div>
-    <CalmBreathBubble/>
-    <div className="assistant-prompts" role="group" aria-label="Suggested questions">{['Summarise today’s log','When was the last feed?','What was the latest weight?','Summarise sleep in the last 7 days','Help me prepare for a visit','I feel overwhelmed'].map(prompt=><button key={prompt} className="btn assistant-prompt-chip" onClick={()=>submit(prompt)}>{prompt}</button>)}</div>
-    <div className="chat" aria-live="polite">{chat.map((message,i)=>{
-      const records=(message.recordIds||[]).map(id=>entries.find(row=>row.id===id)).filter(Boolean);
-      const reminder=reminders.find(row=>row.id===message.reminderId);
-      return <React.Fragment key={i}><p className="question">{message.q}</p>
-      <div className="answer"><Sparkles size={15}/><div>{message.basis&&<small className="assistant-basis">{message.basis}</small>}<p>{message.text}</p>
-          {canEdit&&message.draft&&<button className="btn" onClick={()=>setModal(message.draft)}>Review bottle</button>}
-        {message.url&&<a href={message.url} target="_blank" rel="noreferrer">{message.sourceName||'Read the Australian source'} ↗</a>}
-        {records.length>0&&<div className="assistant-records"><small>{message.matchedRecords>records.length?'Recent records used':'Records used'}</small>{records.map(row=><button className="link" key={row.id} onClick={()=>openEntry(row)}>{kinds[row.type].title} · {dateLabel(row.at)} · {clock(row.at)} <ArrowRight size={14}/></button>)}</div>}
-        {reminder&&<button className="link" onClick={()=>openRem(reminder)}>Open {reminder.title} <ArrowRight size={14}/></button>}
-      </div></div>
-    </React.Fragment>;})}<div ref={end}/></div>
-    <div className="assistant-actions" role="group" aria-label="Quick care shortcuts">
-      <button type="button" className="btn" onClick={()=>canEdit?add('feed'):go('Feeding lab')}><Milk size={15}/>Log Feed</button>
-      <button type="button" className="btn" onClick={()=>canEdit?add('symptom'):go('Daily log')}><Activity size={15}/>Log Symptom</button>
-      <button type="button" className="btn" onClick={()=>go('Care planner')}><CalendarDays size={15}/>Set Reminder</button>
-      <button type="button" className="btn" onClick={()=>go('Health reports')}><FileText size={15}/>View Report</button>
-    </div>
-    <form onSubmit={e=>{e.preventDefault();submit(q);}} className="ask">
-      <input aria-label="Assistant question" value={q} maxLength={400} onChange={e=>setQ(e.target.value)} placeholder="Ask a parenting or log question…"/>
-      <button className="primary" aria-label="Send question" disabled={!q.trim()}><Send size={16}/></button>
-    </form>
-    <AssistantIdeas state={state}/>
-    <p className="contextline">Questions stay on this device and clear when you leave. For health advice call <a href="tel:1800022222">healthdirect on 1800 022 222</a>. In an emergency call <a href="tel:000">000</a>.</p>
-  </section>;
+      <AssistantIdeas state={state}/>
+      <p className="contextline">Questions stay on this device and clear when you leave. For health advice call <a href="tel:1800022222">healthdirect on 1800 022 222</a>. In an emergency call <a href="tel:000">000</a>.</p>
+    </section>
+    <aside className="stack assistant-support-rail" aria-label="Calm parent & clinical support">
+      <ConcernSupport key={p.id}/>
+      <div className="card stack ems-support-card" role="region" aria-label="Public EMS and after-hours services">
+        <strong>After-hours, Urgent Care &amp; Support</strong>
+        <div className="ems-links-grid">
+          <a className="btn" href="https://www.health.gov.au/find-a-medicare-ucc" target="_blank" rel="noreferrer">Medicare Urgent Care ↗</a>
+          <a className="btn" href="tel:1800022222">After-Hours GP · 1800 022 222</a>
+          <a className="btn" href="tel:131126">Poisons · 13 11 26</a>
+          <a className="btn" href="tel:1300726306">PANDA · 1300 726 306</a>
+          <a className="btn" href="tel:1800882436">Pregnancy &amp; Baby · 1800 882 436</a>
+          <a className="btn" href="tel:131114">Lifeline 24/7 · 13 11 14</a>
+        </div>
+      </div>
+      <CalmBreathBubble/>
+    </aside>
+  </div>;
 }
 function Team({state,setModal,owner}){
   return <section className="card stack team-panel">
