@@ -4,8 +4,8 @@ import {MarchingCubes} from 'three/examples/jsm/objects/MarchingCubes.js';
 // High-resolution anatomical baby torso with natural fetal spinal curve, clavicles,
 // ribcage, soft navel dimple, plump waist creases and blended shoulder/hip sockets.
 export function bodySurface(group,skin,m){
-  const n=96,span=1.22,step=span/n,cy=-.16;
-  const grid=new MarchingCubes(n,skin,false,false,58000);
+  const n=68,span=1.22,step=span/n,cy=-.16;
+  const grid=new MarchingCubes(n,skin,false,false,32000);
   grid.isolation=0;
   grid.field.fill(-1);
   function volume(x,y,z,rx,ry=rx,rz=rx,blend=.015){
@@ -59,7 +59,7 @@ export function bodySurface(group,skin,m){
   geo.computeBoundingBox();
 
   // Apply gentle anatomical navel dimple, subtle clavicle depression and skin UVs
-  const p=new T.Vector3(),normal=new T.Vector3();
+  const p=new T.Vector3(),normal=new T.Vector3(),sampleProbe=new T.Vector3();
   const posAttr=geo.attributes.position;
   const normAttr=geo.attributes.normal;
   const uvs=new Float32Array(grid.count*2);
@@ -83,7 +83,7 @@ export function bodySurface(group,skin,m){
 
     const chin=Math.max(0,1-Math.hypot(p.x+.095,p.y-.315,p.z)/.36);
     const bellyWarmth=Math.max(0,1-Math.hypot(p.x+.12,p.y+.21,p.z)/.34);
-    const sampleProbe=p.clone().addScaledVector(normal,.062);
+    sampleProbe.copy(p).addScaledVector(normal,.062);
     const cell=v=>Math.max(0,Math.min(n-1,Math.round(v/step+n/2)));
     const sample=grid.field[(cell(sampleProbe.z)*n+cell(sampleProbe.y-cy))*n+cell(sampleProbe.x)];
     const creaseShade=Math.min(.42,chin*.92+.24*T.MathUtils.smoothstep(sample,-.046,.028));

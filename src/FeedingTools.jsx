@@ -307,7 +307,7 @@ export function FeedingLab({p, entries, mutate, canEdit, toast, state, day, setD
       <p>Start typing a barcode or product name for instant local matches, scan with the camera, or identify unknown items with Google Search.</p>
       <Scanner enabled={state.features?.camera} onRead={lookup} onLabel={reviewLabel}/>
       <form className="ask" onSubmit={e=>{e.preventDefault();if(autoMatches.length===1&&!isDigits)pickSuggestion(autoMatches[0]);else lookup(cleanSearch);}}>
-        <input aria-label="Product barcode" type="search" value={code} onChange={e=>handleSearchChange(e.target.value)} maxLength={80} placeholder="Barcode or product name (e.g. NAN Comfort)" required/>
+        <input aria-label="Product barcode" type="search" value={code} onChange={e=>handleSearchChange(e.target.value)} maxLength={80} placeholder="Barcode or product (e.g. NAN)" required/>
         <button className="btn">Look up</button>
       </form>
       <button className="link" onClick={()=>lookup(products[0].code)}>Try a fictional formula barcode</button>

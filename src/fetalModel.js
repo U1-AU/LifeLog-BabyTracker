@@ -4,44 +4,48 @@ import * as T from 'three';
 // Anatomically sculpted real-looking living 3D human baby (illustrative visual, never diagnostic data).
 const bell=(x,y,w,h)=>Math.exp(-((x/w)**2+(y/h)**2));
 
+let cachedTexBuffers=null;
 function createSkinTextures(){
-  const size=128;
-  const bumpData=new Uint8Array(size*size*4);
-  const mottlingData=new Uint8Array(size*size*4);
-  const hash=(x,y)=>{
-    const n=Math.sin(x*127.1+y*311.7)*43758.5453123;
-    return n-Math.floor(n);
-  };
-  const noise=(x,y)=>{
-    const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
-    const ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy);
-    const a=hash(ix%size,iy%size),b=hash((ix+1)%size,iy%size);
-    const c=hash(ix%size,(iy+1)%size),d=hash((ix+1)%size,(iy+1)%size);
-    return a+(b-a)*ux+(c-a)*uy+(a-b-c+d)*ux*uy;
-  };
-  for(let y=0;y<size;y++){
-    for(let x=0;x<size;x++){
-      const idx=(y*size+x)*4;
-      const micro=noise(x*.46,y*.46)*.65+noise(x*.9,y*.9)*.35;
-      const mottle=noise(x*.08,y*.08)*.6+noise(x*.18,y*.18)*.4;
-      const bVal=Math.round(122+micro*26);
-      bumpData[idx]=bVal;bumpData[idx+1]=bVal;bumpData[idx+2]=bVal;bumpData[idx+3]=255;
-      mottlingData[idx]=Math.min(255,Math.round(246+mottle*9));
-      mottlingData[idx+1]=Math.min(255,Math.round(234+mottle*16));
-      mottlingData[idx+2]=Math.min(255,Math.round(228+mottle*18));
-      mottlingData[idx+3]=255;
+  const size=96;
+  if(!cachedTexBuffers){
+    const bumpData=new Uint8Array(size*size*4);
+    const mottlingData=new Uint8Array(size*size*4);
+    const hash=(x,y)=>{
+      const n=Math.sin(x*127.1+y*311.7)*43758.5453123;
+      return n-Math.floor(n);
+    };
+    const noise=(x,y)=>{
+      const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
+      const ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy);
+      const a=hash(ix%size,iy%size),b=hash((ix+1)%size,iy%size);
+      const c=hash(ix%size,(iy+1)%size),d=hash((ix+1)%size,(iy+1)%size);
+      return a+(b-a)*ux+(c-a)*uy+(a-b-c+d)*ux*uy;
+    };
+    for(let y=0;y<size;y++){
+      for(let x=0;x<size;x++){
+        const idx=(y*size+x)*4;
+        const micro=noise(x*.46,y*.46)*.65+noise(x*.9,y*.9)*.35;
+        const mottle=noise(x*.08,y*.08)*.6+noise(x*.18,y*.18)*.4;
+        const bVal=Math.round(122+micro*26);
+        bumpData[idx]=bVal;bumpData[idx+1]=bVal;bumpData[idx+2]=bVal;bumpData[idx+3]=255;
+        mottlingData[idx]=Math.min(255,Math.round(246+mottle*9));
+        mottlingData[idx+1]=Math.min(255,Math.round(234+mottle*16));
+        mottlingData[idx+2]=Math.min(255,Math.round(228+mottle*18));
+        mottlingData[idx+3]=255;
+      }
     }
+    cachedTexBuffers={bumpData,mottlingData};
   }
   const wrap=(data)=>{
-    const tex=new T.DataTexture(data,size,size,T.RGBAFormat);
+    const tex=new T.DataTexture(new Uint8Array(data),size,size,T.RGBAFormat);
     tex.wrapS=T.RepeatWrapping;
     tex.wrapT=T.RepeatWrapping;
     tex.needsUpdate=true;
     return tex;
   };
-  const bumpMap=wrap(bumpData);
+  const bumpMap=wrap(cachedTexBuffers.bumpData);
   bumpMap.repeat.set(7,7);
-  const skinMap=wrap(mottlingData);
+  const skinMap=wrap(cachedTexBuffers.mottlingData);
   skinMap.colorSpace=T.SRGBColorSpace;
   skinMap.repeat.set(3,3);
   return {bumpMap,skinMap};
@@ -357,7 +361,7 @@ export function buildModel(week){
   const group=new T.Group();
   const {bumpMap,skinMap}=createSkinTextures();
 
-  // Velvety natural newborn skin with gentle matte warmth (never shiny toy plastic)
+  // Velvety natural newborn skin with fast GPU shader footprint
   const skinColor=new T.Color(0xda8c7c).lerp(new T.Color(0xf6c3b0),m);
   const skin=new T.MeshPhysicalMaterial({
     color:skinColor,
@@ -368,50 +372,36 @@ export function buildModel(week){
     sheen:.56,
     sheenRoughness:.68,
     sheenColor:new T.Color(0xffe1d4),
-    clearcoat:.05,
-    clearcoatRoughness:.52,
   });
-  const softWarm=new T.MeshPhysicalMaterial({
+  const softWarm=new T.MeshStandardMaterial({
     color:new T.Color(0xcf7b70).lerp(new T.Color(0xeba899),m),
-    roughness:.55,
-    sheen:.42,
-    sheenColor:new T.Color(0xffd2ca),
+    roughness:.56,
   });
-  const lipMat=new T.MeshPhysicalMaterial({
+  const lipMat=new T.MeshStandardMaterial({
     color:new T.Color(0xc06a69).lerp(new T.Color(0xdc8280),m),
-    roughness:.44,
-    clearcoat:.14,
-    clearcoatRoughness:.35,
+    roughness:.42,
   });
-  const lidMat=new T.MeshPhysicalMaterial({
+  const lidMat=new T.MeshStandardMaterial({
     color:new T.Color(0xc97b71).lerp(new T.Color(0xefad9b),m),
     roughness:.54,
-    sheen:.45,
-    sheenColor:new T.Color(0xffe2d8),
   });
   const lashMat=new T.MeshStandardMaterial({
     color:0x66413a,
     roughness:.76,
   });
-  const hairMat=new T.MeshPhysicalMaterial({
+  const hairMat=new T.MeshStandardMaterial({
     color:0x573b32,
     roughness:.78,
-    sheen:.35,
-    sheenColor:new T.Color(0x8c6454),
   });
-  const nailMat=new T.MeshPhysicalMaterial({
+  const nailMat=new T.MeshStandardMaterial({
     color:0xf9e5df,
     roughness:.30,
-    clearcoat:.42,
-    clearcoatRoughness:.22,
   });
-  const jellyMat=new T.MeshPhysicalMaterial({
+  const jellyMat=new T.MeshStandardMaterial({
     color:0xf2ced4,
-    roughness:.24,
+    roughness:.28,
     transparent:true,
     opacity:.62,
-    clearcoat:.65,
-    clearcoatRoughness:.18,
   });
   const veinMat=new T.MeshStandardMaterial({color:0x7b4c80,roughness:.48});
   const arteryMat=new T.MeshStandardMaterial({color:0xa84152,roughness:.48});

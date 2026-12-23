@@ -108,8 +108,12 @@ html {
 
 /* 2. Full-Viewport Monolithic Unlock Sanctuary Gate */
 :root .gate {
+  margin: 0 !important;
+  max-width: none !important;
   min-height: 100dvh;
-  width: 100%;
+  width: 100% !important;
+  border: 0 !important;
+  border-radius: 0 !important;
   display: grid;
   place-items: center;
   padding: 24px;
@@ -431,7 +435,7 @@ html {
     -webkit-backdrop-filter: blur(22px) saturate(175%);
     border: 1px solid var(--nui-border);
     box-shadow: var(--nui-shadow-soft);
-    padding: 14px 12px 12px;
+    padding: 12px 11px 10px;
   }
   :root:is([data-palette="nursery"], [data-palette="aurora"], :not([data-palette])) .app .workspace {
     margin-left: 272px;
@@ -439,37 +443,65 @@ html {
 }
 
 :root .app .side .brand {
-  padding: 2px 6px 10px;
+  padding: 0 4px 8px;
+  gap: 9px;
   border-bottom: 1px solid var(--nui-border);
 }
 
+:root .app .side .brand .lifelog-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+}
+
+:root .app .side .brand b {
+  font-size: 1.45rem;
+}
+
 :root .app .side .profileSelect {
-  border-radius: 18px;
+  border-radius: 16px;
   border: 1px solid var(--nui-border);
   background: linear-gradient(128deg, color-mix(in srgb, var(--rose, #fce7f3) 45%, var(--nui-surface-elevated)), color-mix(in srgb, var(--blue, #e0f2fe) 42%, var(--nui-surface-elevated)));
   box-shadow: none;
-  padding: 9px 11px;
-  margin: 10px 0 10px;
+  padding: 7px 10px;
+  margin: 8px 0 8px;
 }
 
 :root .app .side nav > div + div {
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
-:root .app .side .nav {
-  border-radius: 12px;
-  min-height: 32px;
-  padding: 5px 10px;
-  font-size: 0.87rem;
+:root .app .side .nav,
+:root[data-palette] .app .side .nav[data-tone] {
+  border-radius: 11px;
+  min-height: 29px;
+  padding: 3px 8px;
+  gap: 8px;
+  font-size: 0.82rem;
   font-weight: 600;
+  margin: 1px 0;
+}
+
+:root .app .side .nav span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root[data-palette] .app .side .nav[data-tone] > svg:first-child {
+  width: 23px;
+  height: 23px;
+  padding: 4px;
+  border-radius: 8px;
 }
 
 :root .app .side .rail-disclosure {
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--nui-sub);
-  min-height: 28px;
+  min-height: 24px;
+  padding: 2px 8px;
 }
 
 :root[data-palette="nursery"] .app .side .nav.active,
@@ -477,7 +509,7 @@ html {
   background-color: var(--nui-cta-bg);
   background-image: var(--nui-cta-grad);
   color: #ffffff;
-  border-radius: 12px;
+  border-radius: 11px;
   box-shadow: 0 8px 18px -10px rgba(157, 23, 77, 0.56);
 }
 
@@ -487,12 +519,13 @@ html {
 }
 
 :root .app .side .sidebottom {
-  padding-top: 8px;
+  padding-top: 6px;
 }
 
 :root .app .side .account {
-  margin-top: 6px;
-  padding: 9px 8px 4px;
+  margin-top: 4px;
+  padding: 7px 6px 2px;
+  min-height: 40px;
 }
 
 @media (max-width: 840px) {
@@ -611,6 +644,12 @@ html {
   opacity: 0.16;
   pointer-events: none;
   z-index: 0 !important;
+}
+
+:root .m-shell .m-main > .page-atmosphere > b {
+  top: 10px;
+  right: 16px;
+  opacity: 0.22;
 }
 
 :root .m-shell .m-main > .m-screen-stack,
@@ -933,6 +972,10 @@ html {
   }
 }
 
+:root .app .feeding-studio .nutritiongrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 :root .app .feed-bento-pair {
   display: grid;
   gap: 16px;
@@ -941,7 +984,11 @@ html {
 }
 
 @media (max-width: 1060px) {
-  :root .app .feed-bento-pair {
+  :root .app .feeding-studio .nutritiongrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+:root .app .feed-bento-pair {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -39,7 +39,7 @@ export default function Model({week}) {
     }
     setStatus('loading');
     setSpinning(false);
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
     renderer.toneMapping=T.ACESFilmicToneMapping;
     renderer.toneMappingExposure=1.08;
     el.appendChild(canvas);
