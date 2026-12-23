@@ -1,5 +1,5 @@
 # Auto-posts every push to main/master, merged PR, and published release
-# straight to its matching channel in U1 Personal Hub on Discord.
+# straight to its matching channel in U1-AU Business & IT on Discord.
 # Safe default: skips cleanly (exit 0) until DISCORD_WEBHOOK_PROJECT is set in
 # Repo → Settings → Secrets and variables → Actions.
 #
@@ -24,7 +24,7 @@ jobs:
   notify-discord:
     runs-on: ubuntu-latest
     steps:
-      - name: Send GitHub event to U1 Personal Hub
+      - name: Send GitHub event to U1-AU Business & IT
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_ACTION: ${{ github.event.action }}
