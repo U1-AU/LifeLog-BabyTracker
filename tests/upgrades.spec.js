@@ -7,8 +7,10 @@ async function openDemo(page) {
 
 async function openRailPage(page,name,group){
   const rail=page.getByRole('navigation',{name:'Workspace',exact:true});
+  const groupBtn=rail.getByRole('button',{name:group,exact:true});
+  await groupBtn.waitFor();
   const item=rail.getByRole('button',{name,exact:true});
-  if(!await item.isVisible())await rail.getByRole('button',{name:group,exact:true}).click();
+  if((await groupBtn.getAttribute('aria-expanded'))!=='true'||!(await item.isVisible()))await groupBtn.click();
   await item.click();
 }
 
