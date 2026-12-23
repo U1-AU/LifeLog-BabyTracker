@@ -197,7 +197,7 @@ function App(){
    {p.kind!=='pregnancy'&&<LiveNotch p={p} entries={entries} reminders={reminders} state={state} go={go}/>}
    <div className="topbar-actions">
      <button className="workspace-search" type="button" aria-label="Find a screen" onClick={()=>setModal({kind:'search'})}>
-       <Search size={16}/><span className="search-label">Find a screen</span><kbd className="search-kbd" aria-hidden="true">⌘K</kbd>
+       <Search size={16}/><span className="search-label">Find a screen</span><kbd className="search-kbd" aria-hidden="true"/>
      </button>
      <AssistantDock key={p.id} inline {...{p,entries,reminders,page,go,openEntry,state,setModal,canEdit}}/>
      <button className="iconbtn" onClick={()=>setDark(!dark)} aria-label={dark?'Switch to light mode':'Switch to dark mode'}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button>
