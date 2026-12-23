@@ -30,6 +30,42 @@
   --nui-shadow-lift: 0 24px 48px -16px rgba(0, 0, 0, 0.84);
 }
 
+:root[data-theme="dark"] :is(.app .day-heading.nui-today-banner, .app .pagehead, .m-shell .m-main .m-greeting-block) {
+  background: linear-gradient(120deg, #161927 0%, #241934 55%, #152236 100%) !important;
+  color: var(--nui-ink);
+}
+
+:root[data-theme="dark"] .app .side .profileSelect {
+  background: linear-gradient(130deg, #211932, #182336);
+}
+
+:root[data-theme="dark"] .app .today-layout .today-quick button:nth-child(1) {
+  background: linear-gradient(135deg, #161927, #142824);
+}
+
+:root[data-theme="dark"] .app .today-layout .today-quick button:nth-child(2) {
+  background: linear-gradient(135deg, #161927, #152338);
+}
+
+:root[data-theme="dark"] .app .today-layout .today-quick button:nth-child(3) {
+  background: linear-gradient(135deg, #161927, #221a38);
+}
+
+:root[data-theme="dark"][data-palette="nursery"] .m-shell .m-tab.active {
+  background: rgba(157, 23, 77, 0.28);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .pregnancy-studio .fetal-milestone-note,
+:root[data-theme="dark"] .pregnancy-studio .pregnancy-tracker-card {
+  background: linear-gradient(145deg, #161927, #221830);
+}
+
+:root[data-theme="dark"] .pregnancy-studio .antenatal-checks li {
+  background: #142624;
+  color: #e6fffa;
+}
+
 /* 1. Ground-Up Atmospheric Canvas & Typography */
 :root[data-palette="nursery"] body,
 :root[data-palette="nursery"] :is(.app, .m-shell) {
