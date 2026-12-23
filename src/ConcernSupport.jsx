@@ -86,8 +86,8 @@ export default function ConcernSupport(){
     <div className="concern-contacts">
       <a className="btn" href="tel:1800022222"><Phone size={15}/>Healthdirect · 1800 022 222</a>
       <a className="btn concern-urgent" href="tel:000">Life-threatening emergency · Call 000</a>
-      <a className="link" href="https://www.pregnancybirthbaby.org.au/video-call" target="_blank" rel="noreferrer">
-        Video call with a maternal child health nurse <ExternalLink size={14}/>
+      <a className="btn" href="https://www.pregnancybirthbaby.org.au/video-call" target="_blank" rel="noreferrer">
+        Video call nurse <ExternalLink size={14}/>
       </a>
     </div>
     <div id={panel} hidden={!open}>
