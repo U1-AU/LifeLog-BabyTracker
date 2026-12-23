@@ -1,0 +1,20 @@
+## U1 Personal Hub — Automatic Discord Update Logging
+
+Whenever you complete a meaningful build, feature update, bugfix, git commit/push, release, or UI screenshot capture in this repo, automatically log it to **U1 Personal Hub** on Discord:
+
+```bash
+node /Users/u1/Documents/Antigravity/discord-server/log-update.mjs \
+  --project lifelog \
+  --version "<version, tag, or date>" \
+  --title "<concise headline>" \
+  --added "<new feature>" \
+  --changed "<change summary>" \
+  --fixed "<bug fixed>" \
+  --source "Claude Code" \
+  --mirror
+```
+
+- For git commits/pushes, prefer `--from-git --repo . --source "Claude Code" --mirror`.
+- Attach non-sensitive build screenshots, previews, or logs with repeatable `--attach <path>` flags (max 10 files, 8 MB each; first image embeds in the card).
+- **Safety:** Never attach `.env*`, API keys, tokens, webhook URLs, `.sqlite*`, `.db*`, credentials, real personal/family health data, or child photos (`log-update.mjs` blocks secret/database filenames automatically).
+- If no webhook URL is saved locally yet, do not fail the task—finish the work and note it in one line.
