@@ -85,19 +85,22 @@ export default function MobileApp() {
   if (!state) {
     return (
       <div className="gate">
-        <BrandMark/>
-        <h1>LifeLog Mobile</h1>
-        <p>{locked ? 'Unlock your private workspace' : error || 'Opening your mobile family care…'}</p>
-        {locked && (
-          <>
-            <AsyncForm button="Unlock workspace" save={(v) => enter(v.code)}>
-              <label>Workspace access key<input name="code" type="password" required autoComplete="off" /></label>
-            </AsyncForm>
-               {location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname)&&
-              <button type="button" className="btn" onClick={()=>enter().catch(err=>setError(err.message))}>Explore fictional demo</button>}
-            {error && <p role="alert">{error}</p>}
-          </>
-        )}
+        <div className="gate-card">
+          <BrandMark/>
+          <span className="gate-trust-pill"><LockKeyhole size={12} aria-hidden="true"/>Encrypted Private Vault</span>
+          <h1>LifeLog Mobile</h1>
+          <p>{locked ? 'Unlock your private workspace' : error || 'Opening your mobile family care…'}</p>
+          {locked && (
+            <>
+              <AsyncForm button="Unlock workspace" save={(v) => enter(v.code)}>
+                <label>Workspace access key<input name="code" type="password" required autoComplete="off" placeholder="Enter your private key" /></label>
+              </AsyncForm>
+              {location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname)&&
+                <button type="button" className="btn gate-demo-btn" onClick={()=>enter().catch(err=>setError(err.message))}>Explore fictional demo</button>}
+              {error && <p role="alert">{error}</p>}
+            </>
+          )}
+        </div>
       </div>
     );
   }
@@ -167,21 +170,20 @@ export default function MobileApp() {
           <div className="m-brand">
             <BrandMark/>
             <span>LifeLog</span>
-            <ThemeEmoji/>
           </div>
         ) : (
           <div className="m-header-route">
             <button type="button" className="iconbtn" aria-label="Go back" onClick={() => go(backTarget)}>
               <ChevronLeft size={20} />
             </button>
-            <BrandMark/>
             <span className="m-route-title">{ROUTE_TITLES[page]}</span>
             <ThemeEmoji kind={mood}/>
           </div>
         )}
 
-        <LiveNotch p={p} entries={entries} reminders={reminders} state={state} go={go} compact/>
+        {(isHome||page==='Overview')&&<LiveNotch p={p} entries={entries} reminders={reminders} state={state} go={go} compact/>}
         <div className="m-header-actions">
+          <AssistantDock key={p.id} inline compact {...{p,entries,reminders,page,go,openEntry,state,setModal,canEdit}}/>
           <button type="button" className="iconbtn" onClick={() => setDark(!dark)} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}>
             {dark ? <Sun size={17} /> : <Moon size={17} />}
           </button>
@@ -218,7 +220,6 @@ export default function MobileApp() {
         </footer>
       </main>
 
-      <AssistantDock key={p.id} {...{p,entries,reminders,page,go,openEntry,state,setModal,canEdit}}/>
       <nav className="m-tabbar" aria-label="Mobile navigation">
         {[
           ['Overview', 'Home', Home],

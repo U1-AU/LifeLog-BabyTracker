@@ -177,9 +177,7 @@ function App(){
    return ()=>window.removeEventListener('keydown',shortcut);
  },[canSearch]);
  const go=n=>{setDrawer(false);setModal(null);setPage(n);location.hash=encodeURIComponent(n);window.scrollTo(0,0);if(drawer)requestAnimationFrame(()=>document.getElementById('main-content')?.focus());};
- if(!state)return <div className="gate"><div className="gate-card"><BrandMark/><h1>LifeLog</h1><p>{locked?'Unlock your private workspace':error||'Opening your family workspace…'}</p>{locked&&<><AsyncForm button="Unlock workspace" save={v=>enter(v.code)}><label>Workspace access key<input name="code" type="password" required autoComplete="off"/></label></AsyncForm>   {location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname)&&
-              <button type="button" className="btn" onClick={()=>enter().catch(err=>setError(err.message))}>Explore fictional demo</button>}
-            {error&&<p role="alert">{error}</p>}</>}{!locked&&error&&<button onClick={()=>location.reload()}>Try again</button>}</div></div>;
+ if(!state)return <div className="gate"><div className="gate-card"><BrandMark/><span className="gate-trust-pill"><LockKeyhole size={12} aria-hidden="true"/>AES-256-GCM · Private Household Vault</span><h1>LifeLog</h1><p>{locked?'Unlock your family care workspace':error||'Opening your family workspace…'}</p>{locked&&<><AsyncForm button="Unlock workspace" save={v=>enter(v.code)}><label>Workspace access key<input name="code" type="password" required autoComplete="off" placeholder="Enter your private key"/></label></AsyncForm>{location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname)&&<button type="button" className="btn gate-demo-btn" onClick={()=>enter().catch(err=>setError(err.message))}>Explore fictional demo</button>}{error&&<p role="alert">{error}</p>}</>}{!locked&&error&&<button className="primary" onClick={()=>location.reload()}>Try again</button>}</div></div>;
  if(!state.profiles.length)return <div className="gate"><BrandMark/><h1>No profiles shared</h1><p>Ask the workspace owner to share an active family profile.</p><AsyncForm button="Lock workspace" save={logout}/></div>;
  const p=state.profiles.find(x=>x.id===id)||state.profiles[0],info=profileInfo(p),reminders=state.reminders.filter(r=>r.profile===p.id).sort((a,b)=>a.due.localeCompare(b.due)),canEdit=state.me.role!=='viewer',owner=state.me.role==='owner';
  const records=recent(state.entries.filter(row=>row.profile===p.id));
@@ -195,13 +193,16 @@ function App(){
  <div className="workspace" inert={mobile&&drawer}><header className="topbar">
    <button ref={menuButton} className="mobilemenu iconbtn" aria-label="Open menu" aria-controls="workspace-navigation" aria-expanded={drawer} onClick={()=>setDrawer(true)}><Menu size={21}/></button>
    <div className="mobile-brand"><BrandMark/><strong>LifeLog</strong></div>
-   <div className="workspace-location" aria-hidden="true">{route.section}<ChevronRight size={13}/><b>{route.title||route.id}</b></div>
+   <div className="workspace-location" aria-hidden="true"><span className="loc-section">{route.section}</span><ChevronRight className="loc-sep" size={13}/><b>{route.title||route.id}</b></div>
    {p.kind!=='pregnancy'&&<LiveNotch p={p} entries={entries} reminders={reminders} state={state} go={go}/>}
-   <button className="workspace-search" type="button" aria-label="Find a screen" onClick={()=>setModal({kind:'search'})}>
-     <Search size={17}/><span>Find a screen</span>
-   </button>
-   <button className="iconbtn" onClick={()=>setDark(!dark)} aria-label={dark?'Switch to light mode':'Switch to dark mode'}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button>
-   <button className="iconbtn bell" aria-label="Open reminders" onClick={()=>go('Care planner')}><Bell size={18}/>{due.length>0&&<i/>}</button>
+   <div className="topbar-actions">
+     <button className="workspace-search" type="button" aria-label="Find a screen" onClick={()=>setModal({kind:'search'})}>
+       <Search size={16}/><span className="search-label">Find a screen</span><kbd className="search-kbd" aria-hidden="true">⌘K</kbd>
+     </button>
+     <AssistantDock key={p.id} inline {...{p,entries,reminders,page,go,openEntry,state,setModal,canEdit}}/>
+     <button className="iconbtn" onClick={()=>setDark(!dark)} aria-label={dark?'Switch to light mode':'Switch to dark mode'}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button>
+     <button className="iconbtn bell" aria-label="Open reminders" onClick={()=>go('Care planner')}><Bell size={18}/>{due.length>0&&<i/>}</button>
+   </div>
  </header>
  {page!=='Sleep tracker'&&state.sleepTimers?.[p.id]&&<ActiveSleep timer={state.sleepTimers[p.id]} go={go}/>}
  {page!=='Feeding lab'&&state.feedTimers?.[p.id]&&<ActiveFeed timer={state.feedTimers[p.id]} go={go}/>}
@@ -213,7 +214,6 @@ function App(){
  {page==='Growth & profile'&&<StageRibbon stage={info.stage}/>}
  {page==='Overview'?<Dashboard {...props}/>:<Pages key={p.id+page} {...props} page={page}/>}
  <footer><span><LockKeyhole size={12}/> Private family workspace</span><span>LifeLog · Australia</span></footer></main></div>
- <AssistantDock key={p.id} {...{p,entries,reminders,page,go,openEntry,state,setModal,canEdit}}/>
  <MobileTabs page={page} go={go} inactive={mobile&&drawer} canEdit={canEdit} openLog={()=>setModal({kind:'logpicker'})} openMenu={()=>setDrawer(true)}/>
  {modal?.kind==='search'&&<Modal title="Find a screen" close={()=>setModal(null)}>
    <WorkspaceDirectory go={go} includePreviews={!simDevice} focusSearch/>
