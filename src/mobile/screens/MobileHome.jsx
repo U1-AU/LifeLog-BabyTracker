@@ -37,6 +37,13 @@ export default function MobileHome({ p, entries, reminders, day, setDay, tick, a
         : `in ${duration(remDeltaMin)}`)
     : 'All caught up';
 
+  const nappyWet = todayNappies.filter((e) => /\bwet\b/i.test(e.detail || '')).length;
+  const nappyDirty = todayNappies.filter((e) => /\bdirty|soiled|poo\b/i.test(e.detail || '')).length;
+  const nappyMixed = todayNappies.filter((e) => /\bmixed|both\b/i.test(e.detail || '')).length;
+  const nappyMeta = [nappyWet && `${nappyWet} wet`, nappyDirty && `${nappyDirty} dirty`, nappyMixed && `${nappyMixed} mixed`]
+    .filter(Boolean)
+    .join(' · ') || (todayNappies.length ? `${todayNappies.length} logged` : 'Tap to log');
+
   const spark = Array.from({ length: 7 }, (_, i) => {
     const target = shiftDay(day, i - 6);
     return entries
@@ -67,15 +74,14 @@ export default function MobileHome({ p, entries, reminders, day, setDay, tick, a
       </div>
 
       <button type="button" className="m-child-card" data-profile-kind={p.kind} onClick={() => setModal({ kind: 'switch' })}>
-        {!prenatal&&<CareHeroArt/>}
+        {!prenatal&&<span className="m-hero-media" aria-hidden="true"><CareHeroArt/></span>}
         <GrowthRings/>
         <span className="m-child-art" aria-hidden="true">
           <Avatar id={p.avatar || (prenatal ? 'moon' : 'bear')} />
         </span>
         <div className="m-child-meta">
           <strong>{p.name}</strong>
-          <small>{info.age}</small>
-          {latestWeight && <span className="m-child-wt">{latestWeight.value} kg</span>}
+          <small>{info.age}{latestWeight ? ` · ${latestWeight.value} kg` : ''}</small>
           <span className="m-stage-tag">{info.stage}</span>
         </div>
         <ChevronRight size={16} aria-hidden="true" />
@@ -147,7 +153,7 @@ export default function MobileHome({ p, entries, reminders, day, setDay, tick, a
               <small>Nappy changes</small>
             </div>
             <strong>{todayNappies.length} {isToday?'today':'logged'}</strong>
-            <span>Recorded</span>
+            <span>{nappyMeta}</span>
           </button>
         </div>
       )}
