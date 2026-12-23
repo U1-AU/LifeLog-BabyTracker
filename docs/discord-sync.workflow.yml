@@ -1,0 +1,115 @@
+# Auto-posts every push to main/master, merged PR, and published release
+# straight to its matching channel in U1 Personal Hub on Discord.
+# Safe default: skips cleanly (exit 0) until DISCORD_WEBHOOK_PROJECT is set in
+# Repo → Settings → Secrets and variables → Actions.
+#
+# Secrets:
+#   - DISCORD_WEBHOOK_PROJECT: project's #<prefix>-updates webhook URL (required to post)
+#   - DISCORD_WEBHOOK_GLOBAL:  public #changelog webhook URL (leave UNSET on private repos!)
+
+name: Sync Updates to Discord
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    types: [opened, closed]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  notify-discord:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send GitHub event to U1 Personal Hub
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_ACTION: ${{ github.event.action }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PROJECT_NAME: ${{ github.event.repository.name }}
+          IS_PRIVATE: ${{ github.event.repository.private }}
+          COMMIT_SHA: ${{ github.sha }}
+          COMMIT_URL: ${{ github.event.head_commit.url }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          PUSHER: ${{ github.actor }}
+          BRANCH: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_NAME: ${{ github.event.release.name }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          PROJECT_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_PROJECT }}
+          GLOBAL_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_GLOBAL }}
+        run: |
+          node -e '
+            const projectUrl = (process.env.PROJECT_WEBHOOK || "").trim();
+            const globalUrl = (process.env.GLOBAL_WEBHOOK || "").trim();
+            const isPrivate = process.env.IS_PRIVATE === "true";
+            if (!projectUrl) {
+              console.log("DISCORD_WEBHOOK_PROJECT is not configured yet — skipping Discord sync cleanly.");
+              process.exit(0);
+            }
+            const valid = (u) => /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+$/.test(u);
+            const post = async (url, embed) => {
+              if (!url || !valid(url)) return;
+              const res = await fetch(url + "?wait=true", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ embeds: [embed] })
+              });
+              if (!res.ok) throw new Error("Discord webhook failed: " + res.status);
+            };
+            (async () => {
+              const now = new Date().toISOString();
+              const repo = process.env.PROJECT_NAME;
+              const event = process.env.EVENT_NAME;
+              let embed;
+              let mirror = !isPrivate;
+              if (event === "release") {
+                const tag = process.env.RELEASE_TAG;
+                const name = process.env.RELEASE_NAME || tag;
+                embed = {
+                  title: `${repo} ${tag} — ${name}`.slice(0, 250),
+                  description: (process.env.RELEASE_BODY || "New release published.").slice(0, 3500),
+                  url: process.env.RELEASE_URL,
+                  color: 0x10B981,
+                  timestamp: now,
+                  footer: { text: `${repo} · GitHub Release` }
+                };
+              } else if (event === "pull_request") {
+                const merged = process.env.PR_MERGED === "true";
+                const action = merged ? "Merged" : process.env.PR_ACTION;
+                if (action !== "opened" && action !== "Merged" && action !== "closed") process.exit(0);
+                embed = {
+                  title: `${repo} · PR #${process.env.PR_NUMBER} ${action} — ${process.env.PR_TITLE}`.slice(0, 250),
+                  description: (process.env.PR_BODY || `PR #${process.env.PR_NUMBER} ${action.toLowerCase()} by **${process.env.PUSHER}**`).slice(0, 1800),
+                  url: process.env.PR_URL,
+                  color: merged ? 0x6366F1 : 0x38BDF8,
+                  timestamp: now,
+                  footer: { text: `${repo} · Pull Request` }
+                };
+                mirror = !isPrivate && merged;
+              } else {
+                const shortSha = (process.env.COMMIT_SHA || "").slice(0, 7);
+                const lines = (process.env.COMMIT_MSG || "Push to " + process.env.BRANCH).split("\n");
+                const headline = lines[0].slice(0, 220);
+                const details = lines.slice(1).join("\n").trim().slice(0, 1500);
+                embed = {
+                  title: `${repo} · ${shortSha} — ${headline}`.slice(0, 250),
+                  description: details || `Pushed to \`${process.env.BRANCH}\` by **${process.env.PUSHER}**`,
+                  url: process.env.COMMIT_URL,
+                  color: 0x2DD4BF,
+                  timestamp: now,
+                  footer: { text: `GitHub Push · ${process.env.BRANCH}` }
+                };
+              }
+              await post(projectUrl, embed);
+              if (mirror && globalUrl) await post(globalUrl, embed);
+            })();
+          '
