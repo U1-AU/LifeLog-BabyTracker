@@ -293,11 +293,7 @@ html {
 }
 
 @media (max-width: 1120px) {
-  :root .app .topbar .workspace-search .search-kbd::after {
-  content: "⌘K";
-}
-
-:root .app .topbar .workspace-search .search-kbd {
+  :root .app .topbar .workspace-search .search-kbd {
     display: none;
   }
 }
