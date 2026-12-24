@@ -1,0 +1,66 @@
+# After each push to the default branch: takes pictures of the current build and posts them to Discord with what changed.
+# Pull requests and releases are posted by discord-sync.yml.
+name: Post Build Update to Discord
+
+on:
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+# Quick pushes in a row: a post that is running finishes, and only the newest waiting one follows it.
+concurrency:
+  group: build-update
+  cancel-in-progress: false
+
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Take pictures of the current build
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund --ignore-scripts playwright-core@1.66.1
+          PLAYWRIGHT_DIR="$RUNNER_TEMP/pw" node .github/build-update/capture.mjs .github/build-update/recipe.json "$RUNNER_TEMP/pictures"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/pictures
+          retention-days: 1
+          if-no-files-found: ignore
+
+  post:
+    needs: pictures
+    permissions:
+      contents: read
+      actions: read # finds the last update that was posted
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/build-update
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: pictures
+          path: pictures
+      - name: Post to Discord
+        env:
+          PROJECT_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_PROJECT }}
+          GLOBAL_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_GLOBAL }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/build-update/post.mjs
