@@ -43,7 +43,7 @@
 You need [Node.js](https://nodejs.org) 24 or newer.
 
 ```bash
-git clone https://github.com/U1-OS/LifeLog-BabyTracker.git
+git clone https://github.com/U1-AU/LifeLog-BabyTracker.git
 cd LifeLog-BabyTracker
 npm ci
 npm run build
