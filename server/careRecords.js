@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
-import {recordAudit} from './store.js';
+import {recordAudit} from './audit.js';
 import {fields,str,choice,instant,profileDate,entry,fail} from './validation.js';
-import {nextDue,sleepFeedOptions,sleepHealthOptions} from '../src/domain.js';
+import {kinds,nextDue,sleepFeedOptions,sleepHealthOptions} from '../src/domain.js';
 import {amendEntry} from './entryHistory.js';
 import {DOCTOR_ROLES} from '../src/australianDoctors.js';
 
@@ -9,12 +9,12 @@ export function writeCareRecord({store,path,b,m,members,canAccessProfile}){
  if(m.role==='viewer')fail(403,'Read-only access.');
  let entryId;
  store.mutate(m.family,s=>{
- if(path==='/api/profile'){if(m.role!=='owner')fail(403,'Owner access required.');fields(b,['name','kind','date']);if(s.profiles.length>=20)fail(400,'Profile limit reached.');const kind=choice(b.kind,['born','pregnancy']);s.profiles.push({id:randomUUID(),name:str(b.name,48),kind,date:profileDate(b.date,kind)});return;}
+ if(path==='/api/profile'){if(m.role!=='owner')fail(403,'Owner access required.');fields(b,['name','kind','date']);if(s.profiles.length>=20)fail(400,'Profile limit reached.');const kind=choice(b.kind,['born','pregnancy']);const added={id:randomUUID(),name:str(b.name,48),kind,date:profileDate(b.date,kind)};s.profiles.push(added);recordAudit(s,m.name,'PROFILE_CREATED','Added profile '+added.name);return;}
  const p=s.profiles.find(p=>p.id===b.profile);if(!p)fail(404,'Profile unavailable.');
  if(!canAccessProfile(p.id))fail(403,'You do not have access to this profile.');
- if(path==='/api/profile-update'){fields(b,['profile','name','date']);if(b.name!==undefined)p.name=str(b.name,48);if(b.date!==undefined)p.date=profileDate(b.date,p.kind);recordAudit(s,m,'PROFILE_UPDATED',{profile:p.id});return;}
- if(path==='/api/profile-delete'){if(m.role!=='owner')fail(403,'Owner access required.');fields(b,['profile']);if(s.profiles.length<=1)fail(400,'Keep at least one family profile.');s.profiles=s.profiles.filter(x=>x.id!==p.id);s.entries=s.entries.filter(e=>e.profile!==p.id);s.reminders=s.reminders.filter(r=>r.profile!==p.id);if(s.sleepTimers)delete s.sleepTimers[p.id];if(s.feedTimers)delete s.feedTimers[p.id];if(s.doctors)s.doctors=s.doctors.filter(d=>d.profile!==p.id);recordAudit(s,m,'PROFILE_DELETED',{profile:p.id});return;}
- if(path==='/api/birth'){if(m.role!=='owner')fail(403,'Owner access required.');fields(b,['profile','date','name']);if(p.kind!=='pregnancy')fail(400,'Birth already recorded.');const born=profileDate(b.date,'born');if(Math.abs(Date.parse(born)-Date.parse(p.date))>280*86400000)fail(400,'Check birth date against due date.');p.dueDate=p.date;p.date=born;p.kind='born';p.name=str(b.name,48);}
+ if(path==='/api/profile-update'){fields(b,['profile','name','date']);const before={name:p.name,date:p.date};if(b.name!==undefined)p.name=str(b.name,48);if(b.date!==undefined)p.date=profileDate(b.date,p.kind);const changed=['name','date'].filter(key=>p[key]!==before[key]);if(changed.length)recordAudit(s,m.name,'PROFILE_UPDATED','Changed the '+changed.join(' and ')+' for '+p.name);return;}
+ if(path==='/api/profile-delete'){if(m.role!=='owner')fail(403,'Owner access required.');fields(b,['profile']);if(s.profiles.length<=1)fail(400,'Keep at least one family profile.');s.profiles=s.profiles.filter(x=>x.id!==p.id);s.entries=s.entries.filter(e=>e.profile!==p.id);s.reminders=s.reminders.filter(r=>r.profile!==p.id);if(s.sleepTimers)delete s.sleepTimers[p.id];if(s.feedTimers)delete s.feedTimers[p.id];if(s.doctors)s.doctors=s.doctors.filter(d=>d.profile!==p.id);for(const seen of Object.values(s.handoffSeen??{}))delete seen[p.id];store.forgetRestorePoint(m.family);recordAudit(s,m.name,'PROFILE_DELETED','Deleted profile '+p.name+' and its care records');return;}
+ if(path==='/api/birth'){if(m.role!=='owner')fail(403,'Owner access required.');fields(b,['profile','date','name']);if(p.kind!=='pregnancy')fail(400,'Birth already recorded.');const born=profileDate(b.date,'born');if(Math.abs(Date.parse(born)-Date.parse(p.date))>280*86400000)fail(400,'Check birth date against due date.');p.dueDate=p.date;p.date=born;p.kind='born';p.name=str(b.name,48);recordAudit(s,m.name,'BIRTH_RECORDED','Recorded the birth of '+p.name);}
  else if(path==='/api/sleep-start'){
    fields(b,['profile','sleepKind','feedBefore','sleepHealth','detail']);
    if(p.kind!=='born')fail(400,'Select a child profile to track sleep.');
@@ -58,7 +58,8 @@ export function writeCareRecord({store,path,b,m,members,canAccessProfile}){
    if(s.entries.length>=50000)fail(400,'Local demo capacity reached.');
    const at=new Date().toISOString();
    const minutes=Math.max(1,Math.round((Date.parse(at)-Date.parse(timer.at))/60000));
-   const value=timer.kind==='pump'?(Number.isFinite(b.value)&&b.value>0?b.value:minutes):minutes;
+   if(b.value!=null&&(!Number.isFinite(b.value)||b.value<=0||b.value>kinds[timer.kind].max))fail(400,'Enter a positive measurement within the field limit.');
+   const value=timer.kind==='pump'?(b.value??minutes):minutes;
    const sideLabel=timer.side==='left'?'Left side':timer.side==='right'?'Right side':'Both sides';
    entryId=randomUUID();
    s.entries.push({
@@ -112,7 +113,7 @@ export function writeCareRecord({store,path,b,m,members,canAccessProfile}){
    if(s.doctors.length===before)fail(404,'Doctor record unavailable.');
    recordAudit(s,m.name,'DOCTOR_UNLINKED','Removed linked doctor for '+p.name);
  }
- else if(path==='/api/reminder'){fields(b,['profile','title','category','due','repeat','assignee']);if(s.reminders.length>=2000)fail(400,'Reminder capacity reached.');const person=members().find(v=>v.id===b.assignee);if(!person&&b.assignee!=='')fail(400,'Choose a care team member.');s.reminders.push({id:randomUUID(),profile:p.id,title:str(b.title,80),category:choice(b.category,['Feeding','Sleep','Medication','Vaccination','Appointment','Task']),repeat:choice(b.repeat,['none','daily','weekly']),due:instant(b.due),assignee:person?.name||'Shared',assigneeId:person?.id||null,done:false});}
+ else if(path==='/api/reminder'){fields(b,['profile','title','category','due','repeat','assignee']);if(s.reminders.length>=2000)fail(400,'Reminder capacity reached.');const person=members().find(v=>v.id===b.assignee);if(!person&&b.assignee!=='')fail(400,'Choose a care team member.');if(person?.allowedProfiles&&!person.allowedProfiles.includes(p.id))fail(400,person.name+' cannot see this profile. Choose another care team member.');s.reminders.push({id:randomUUID(),profile:p.id,title:str(b.title,80),category:choice(b.category,['Feeding','Sleep','Medication','Vaccination','Appointment','Task']),repeat:choice(b.repeat,['none','daily','weekly']),due:instant(b.due),assignee:person?.name||'Shared',assigneeId:person?.id||null,done:false});}
  else if(path==='/api/task-claim'||path==='/api/task-release'){
    fields(b,['profile','id','due']);
    const task=s.reminders.find(r=>r.profile===p.id&&r.id===b.id&&r.category==='Task');

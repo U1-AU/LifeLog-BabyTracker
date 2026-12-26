@@ -73,6 +73,15 @@ const liveSearchStores = [
   ['babykingdom', 'https://www.babykingdom.com.au/'],
 ];
 
+// Shop responses are outside data: only follow links that stay on that shop's website.
+function productLink(value, origin) {
+  if (!value) return null;
+  try {
+    const url = new URL(String(value).replace(/^\/+/, ''), origin);
+    return url.origin === new URL(origin).origin ? url.href : null;
+  } catch {return null;}
+}
+
 export async function searchLiveAustralianStores(query, request = fetch) {
   const clean = String(query || '').trim();
   if (clean.length < 2) return [];
@@ -89,14 +98,14 @@ export async function searchLiveAustralianStores(query, request = fetch) {
       const products = data?.resources?.results?.products || [];
       return products.slice(0, 5).map((item, idx) => {
         const rawPrice = Number(item.price);
-        const path = String(item.url || '').replace(/^\/+/, '');
+        const link = productLink(item.url, origin);
         return {
           id: `${storeId}:${item.id || item.handle || idx}`,
           title: String(item.title || '').trim(),
           store: storeId,
           storeName: stores[storeId]?.name || storeId,
           price: Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : null,
-          url: path ? new URL(path, origin).href : `${origin}search?q=${encoded}`,
+          url: link || `${origin}search?q=${encoded}`,
           chemistWarehouseUrl: chemistWarehouseSearchUrl(item.title || clean),
         };
       }).filter(item => item.title);
