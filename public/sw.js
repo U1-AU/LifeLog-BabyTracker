@@ -1,4 +1,4 @@
-const CACHE = 'lifelog-shell-v4';
+const CACHE = 'lifelog-shell-v5';
 const RECEIPTS = 'lifelog-push-receipts';
 
 self.addEventListener('install', event => {
@@ -18,8 +18,11 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
-  const isPage = request.mode === 'navigate';
-  const isAsset = /^\/(mobile\/)?assets\//.test(url.pathname);
+  // Hash routes all share one of two HTML shells. Visiting an asset directly
+  // must never replace the cached HTML used to restart the app offline.
+  const navigation = request.mode === 'navigate';
+  const isPage = navigation && ['/', '/index.html', '/mobile', '/mobile/', '/mobile/index.html'].includes(url.pathname);
+  const isAsset = !navigation && /^\/(mobile\/)?assets\//.test(url.pathname);
   if (!isPage && !isAsset) return;
   const shell = url.pathname.startsWith('/mobile') ? '/mobile/' : '/';
 
