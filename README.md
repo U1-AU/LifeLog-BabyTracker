@@ -66,6 +66,7 @@ The loopback address is reachable only on the computer running LifeLog. For a se
 The [Quality workflow](https://github.com/U1-AU/lifelog-care/actions/workflows/quality.yml) checks the locked dependency install, both builds, unit/API tests, automated browser workflows and accessibility. Automated checks do not establish clinical safety, security, or accessibility conformance.
 
 ```bash
+npm run build                  # API tests exercise generated web/mobile assets
 npm test                       # unit and encrypted API tests
 npx playwright install chromium firefox webkit
 npm run test:ui                # browser tests
