@@ -49,18 +49,15 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - name: Sleep sounds in Firefox with no sound device
-        if: matrix.browser == 'firefox'
-        continue-on-error: true
-        run: npm run test:ui -- --project=desktop-firefox sleep-output
       # Runners have no sound card, and Firefox will not start audio without one.
       - name: Add a silent virtual speaker
+        if: matrix.browser == 'firefox'
         run: |
           sudo apt-get install -y --no-install-recommends pulseaudio
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=silent
           pactl set-default-sink silent
-      - run: npm run test:ui -- ${{ matrix.projects }}
+      - run: npm run test:ui -- --reporter=list ${{ matrix.projects }}
 
   accessibility:
     runs-on: ubuntu-latest
