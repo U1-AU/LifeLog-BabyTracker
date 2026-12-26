@@ -11,7 +11,7 @@ name: Sync Updates to Discord
 
 on:
   pull_request:
-    types: [opened, closed]
+    types: [opened, reopened, synchronize, closed]
   release:
     types: [published]
 
@@ -55,11 +55,13 @@ jobs:
             }
             const valid = (u) => /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+$/.test(u);
             const post = async (url, embed) => {
-              if (!url || !valid(url)) return;
+              if (!url) return;
+              if (!valid(url)) throw new Error("Invalid Discord webhook format; update NOT delivered");
               const res = await fetch(url + "?wait=true", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ embeds: [embed] })
+                body: JSON.stringify({ allowed_mentions: { parse: [] }, embeds: [embed] }),
+                signal: AbortSignal.timeout(20000)
               });
               if (!res.ok) throw new Error("Discord webhook failed: " + res.status);
             };
@@ -83,7 +85,7 @@ jobs:
               } else if (event === "pull_request") {
                 const merged = process.env.PR_MERGED === "true";
                 const action = merged ? "Merged" : process.env.PR_ACTION;
-                if (action !== "opened" && action !== "Merged" && action !== "closed") process.exit(0);
+                if (!["opened", "reopened", "synchronize", "Merged", "closed"].includes(action)) process.exit(0);
                 embed = {
                   title: `${repo} · PR #${process.env.PR_NUMBER} ${action} — ${process.env.PR_TITLE}`.slice(0, 250),
                   description: (process.env.PR_BODY || `PR #${process.env.PR_NUMBER} ${action.toLowerCase()} by **${process.env.PUSHER}**`).slice(0, 1800),
@@ -108,6 +110,7 @@ jobs:
                 };
               }
               await post(projectUrl, embed);
+              console.log("Discord project update delivered successfully.");
               if (mirror && globalUrl) await post(globalUrl, embed);
             })();
           '
