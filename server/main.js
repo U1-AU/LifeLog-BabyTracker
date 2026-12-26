@@ -2,8 +2,9 @@ import http from 'node:http';
 import {readJson,replyJson,requestUrl,securityHeaders,serveAsset,sessionToken,setSessionCookie} from './http.js';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {openStore,digest,recordAudit} from './store.js';
-import {RESTORE_BODY_LIMIT} from './backup.js';
+import {openStore,digest} from './store.js';
+import {recordAudit} from './audit.js';
+import {RESTORE_BODY_LIMIT,readBackup} from './backup.js';
 import {fields,str,choice,instant,fail} from './validation.js';
 import {kinds,localDay,recent,sleepFeedOptions,sleepHealthOptions} from '../src/domain.js';
 import {retailProducts} from '../src/retail.js';
@@ -37,14 +38,19 @@ export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath,pushC
  }
  const b=req.method==='POST'?await readJson(req,url.origin,isRestore?RESTORE_BODY_LIMIT:4096):{};
  if(req.method==='POST'&&path==='/api/demo'){fields(b,[]);if(transport)fail(403,'Use your caregiver access key.');if(!store.auth(token)){limited('demo',demoLimit);sessionCookie(store.demo());}return out({ok:true});}
- if(req.method==='POST'&&path==='/api/login'){fields(b,['code']);limited('login',10);const member=store.db.prepare('SELECT id FROM member WHERE credential=?').get(digest(str(b.code,60)));if(!member)fail(401,'Invalid access key.');sessionCookie(store.start(member.id));return out({ok:true});}
+ if(req.method==='POST'&&path==='/api/login'){fields(b,['code']);limited('login',10);const member=store.db.prepare('SELECT id,family FROM member WHERE credential=?').get(digest(str(b.code,60)));if(!member)fail(401,'Invalid access key.');
+   sessionCookie(store.mutate(member.family,s=>{
+     recordAudit(s,store.members(member.family).find(person=>person.id===member.id).name,'SIGNED_IN','Signed in with an access key');
+     return store.start(member.id);
+   }));
+   return out({ok:true});}
  const m=store.auth(token);if(!m)fail(401,'Your workspace is locked.');
  const members=()=>store.members(m.family);
  const allowedSet=Array.isArray(m.allowedProfiles)?new Set(m.allowedProfiles):null;
  const canAccessProfile=id=>!allowedSet||allowedSet.has(id);
  if(req.method==='GET'&&path==='/api/state'){
    const {handoffSeen,audit,...family}=store.data(m.family);
-   const roster=members();
+   const roster=members().map(person=>person.allowedProfiles?{...person,allowedProfiles:person.allowedProfiles.filter(canAccessProfile)}:person);
    const active=new Set(roster.map(person=>person.id));
    const profiles=family.profiles.filter(p=>canAccessProfile(p.id));
    const entries=family.entries.filter(e=>canAccessProfile(e.profile));
@@ -59,7 +65,7 @@ export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath,pushC
    const doctors=(family.doctors||[]).filter(d=>canAccessProfile(d.profile));
    const seen={};
    for(const [pid,val] of Object.entries(handoffSeen?.[m.id]||{}))if(canAccessProfile(pid))seen[pid]=val;
-   return out({memberAvatars:family.memberAvatars||{},profiles,entries,reminders,sleepTimers,feedTimers,doctors,handoffSeen:seen,serverAt:new Date().toISOString(),members:roster,me:{id:m.id,name:m.name,role:m.role,allowedProfiles:m.allowedProfiles},csrf:m.csrf,features:{camera,localIdeas:Boolean(localIdeas)}});
+   return out({memberAvatars:family.memberAvatars||{},profiles,entries,reminders,sleepTimers,feedTimers,doctors,handoffSeen:seen,serverAt:new Date().toISOString(),members:roster,me:{id:m.id,name:m.name,role:m.role,allowedProfiles:m.allowedProfiles,...(m.role==='owner'?{keyIssued:store.keyIssued({...family,audit})}:{})},csrf:m.csrf,features:{camera,localIdeas:Boolean(localIdeas)}});
  }
  if(req.method==='GET'&&path==='/api/entries'){
    const pid=url.searchParams.get('profile');
@@ -160,7 +166,7 @@ export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath,pushC
    sessionCookie(renewed);
    return out({code});
  }
- if(path==='/api/revoke'){fields(b,['id']);const target=members().find(a=>a.id===b.id&&a.role!=='owner');if(!target)fail(404,'Member unavailable.');store.db.prepare('DELETE FROM member WHERE id=? AND family=?').run(target.id,m.family);store.mutate(m.family,s=>recordAudit(s,m.name,'MEMBER_REVOKED','Revoked caregiver '+target.name));return out({ok:true});}
+ if(path==='/api/revoke'){fields(b,['id']);const target=members().find(a=>a.id===b.id&&a.role!=='owner');if(!target)fail(404,'Member unavailable.');store.mutate(m.family,s=>{store.db.prepare('DELETE FROM member WHERE id=? AND family=?').run(target.id,m.family);recordAudit(s,m.name,'MEMBER_REVOKED','Revoked caregiver '+target.name);});return out({ok:true});}
  fields(b,['name','role','allowedProfiles']);if(members().length>=12)fail(400,'Care team limit reached.');
  let scoped=null;
  if(b.allowedProfiles!==undefined&&b.allowedProfiles!==null){
@@ -169,9 +175,11 @@ export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath,pushC
    if(b.allowedProfiles.some(id=>typeof id!=='string'||!familyIds.has(id)))fail(400,'Choose valid household profiles.');
    scoped=[...new Set(b.allowedProfiles)];
  }
- const created=store.addMember(m.family,choice(b.role,['editor','viewer']),str(b.name,48),scoped);
- store.mutate(m.family,s=>recordAudit(s,m.name,'MEMBER_ADDED','Invited '+b.role+' '+str(b.name,48)));
- return out(created);
+ const role=choice(b.role,['editor','viewer']),name=str(b.name,48);
+ return out(store.mutate(m.family,s=>{
+   recordAudit(s,m.name,'MEMBER_ADDED','Invited '+role+' '+name);
+   return store.addMember(m.family,role,name,scoped);
+ }));
  }
  if(path==='/api/backup/export'){
    if(m.role!=='owner')fail(403,'Owner access required.');
@@ -185,11 +193,16 @@ export function createApp(dir,transport,{camera=false,demoLimit=20,keyPath,pushC
    if(m.role!=='owner')fail(403,'Owner access required.');
    fields(b,['passphrase','backup']);
    const pass=str(b.passphrase,120,10);
-   try{
-     store.importEncryptedBackup(m.family,pass,b.backup,m.name);
-   }catch{
-     fail(400,'Backup verification failed. Check the passphrase, file and record structure.');
-   }
+   let restored;
+   try{restored=readBackup(pass,b.backup);}
+   catch{fail(400,'Backup verification failed. Check the passphrase, file and record structure.');}
+   store.restoreBackup(m.family,restored,m.name);
+   return out({ok:true});
+ }
+ if(path==='/api/backup/undo-restore'){
+   if(m.role!=='owner')fail(403,'Owner access required.');
+   fields(b,[]);
+   if(!store.undoRestore(m.family,m.name))fail(409,'There is no restore from the last 24 hours to undo.');
    return out({ok:true});
  }
  if(path==='/api/handoff-seen'){

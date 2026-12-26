@@ -56,7 +56,8 @@ Then open <http://127.0.0.1:4173>. The first start makes a private workspace wit
 
 - Records are encrypted with AES-256-GCM in a database on your computer. There are no ads or trackers.
 - Each caregiver is an owner, editor or viewer, and changes are kept in an audit log.
-- Backups are encrypted with your passphrase.
+- Backups are encrypted with your passphrase. An owner can undo a restore for 24 hours.
+- Lost your owner key? Run `npm run recover` on the computer that stores the records.
 - The weather widget asks Open-Meteo for the forecast of the Australian city you chose. Price checks, maps and links go online when you use them.
 
 ## Develop

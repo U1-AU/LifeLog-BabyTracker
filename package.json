@@ -19,6 +19,7 @@
     "build:mobile": "vite build --config vite.mobile.config.js",
     "test:ui": "playwright test",
     "start:trusted": "node server/trusted.js",
+    "recover": "node server/recover.js",
     "sync:github": "node scripts/auto-sync-github.mjs --once",
     "watch:github": "node scripts/auto-sync-github.mjs",
     "desktop": "npx electron desktop/main.cjs",
